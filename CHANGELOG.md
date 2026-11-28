@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.1
+- Safer in combat: Picky's buttons that cast Pick Lock (the right-click area on boxes in your bags, the box button) no longer run any Picky code inside their click. Reports of blocked action bars in combat ("ADDON_ACTION_BLOCKED ... MultiBarBottomRight", "ADDON_ACTION_FORBIDDEN CastSpellByName()") pointed there. The cause is not proven yet, so please report it if you still see one (with your Picky version and your other addons).
+- Which box is being picked is now noticed when the cast starts, from the Picky button under your mouse. Nothing is remembered in combat.
+- Removed again for now: the guard against clicking twice while a pick runs (it needed code inside the click). A second quick click can cancel the running pick again.
+- The box button moves to the next box when the cast or the bags change, not right at the click.
+- Tests: the global check ignores tooltip lines that the game creates by itself (false alarm in the game); new tests and mutations for the new pick start handling.
+
 ## 1.3.0
 - Back: the box button in the Picky window. It picks or opens the next box with one click, with cooldown swipe, tooltip and box count.
 - Safer in combat: Picky no longer does anything with the mouse in combat that could disturb Blizzard's UI. No mouse-focus queries, no tooltip building or refreshing and no click hooks while you fight. Bag slots keep working as they do without the addon.
