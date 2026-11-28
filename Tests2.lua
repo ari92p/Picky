@@ -275,7 +275,7 @@ local CHAT2 = {
     { "WTS rogue lockbox", false, false },                    -- only the sale word
     { "where is a rogue for my chest", false, false },        -- only "where"
     -- customers who use an offer word: the word only marks an ad when nobody is being asked
-    { "Kann mir jemand umsonst meine Kisten öffnen", false, true },
+    { "Kann jemand umsonst Kisten öffnen", false, true },
     { "wer kann mir kostenlos eine Kiste aufmachen?", false, true },
     { "can someone open my lockbox for free pls", false, true },
     { "any rogue available to open a lockbox", false, true },
@@ -296,6 +296,7 @@ local CHAT2 = {
     { "LF rogue", false, false },
     -- real case: a typo made "schurke in " (an ad phrase) out of a question; the question mark says somebody is asking
     { "schurke in if der mir [Eisenschließkassette] öffnen kann ?", false, true },
+    { "Schurke in Orgrimmar, Kisten öffnen?", false, true },        -- only the question mark
     { "Schurke in Orgrimmar, öffne alle Kisten", false, false },   -- the same phrase as a real ad (no question)
     -- real case (yell): an advertisement that says "Can open all lockboxes"; "can" must not turn it into a request
     { "Nephz' lockpicking services are now available! Can open all lockboxes. Tips are accepted! :)", false, false },
@@ -310,6 +311,11 @@ local CHAT2 = {
     { "need a rogue that can open lockboxes", false, true },                    -- describes the wanted rogue (no "?")
     { "need a rogue who can unlock lockboxes", false, true },
     { "Rogue, can open lockboxes?", false, true },                              -- a question: the question mark wins
+    -- real case: "öffnet" (an ad word) in a question about a rogue who is present
+    { "Schurke anwesend der mir 2 x [Stahlschließkassette] für je 25 s öffnet?", false, true },
+    { "Schurke anwesend der mir 2 x [Stahlschließkassette] für je 25 s öffnet", false, true },   -- the same without "?": only "der mir"
+    { "Schurke anwesend, öffnet meine Stahlkiste", false, true },                                -- only "meine"
+    { "Schurke anwesend, öffnet Kisten", false, false },                                         -- an offer: nobody is asked
     -- whispers (a box or an open request is enough)
     { "can you open my box", true, true },
     { "Hi, do you open lockboxes?", true, true },

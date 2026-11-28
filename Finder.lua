@@ -29,7 +29,8 @@ local LOCKSUB = { "lockpick", "pick lock", "schlossknack", "schlösser", "knack"
 local ACT_SUB = { "lockpick", "pick lock", "schlossknack", "öffn", "aufmach", "aufbrech", "knack", "aufschlie", "aufsperr" }
 local SEEK = { "lf", "lf1", "suche", "suchen", "sucht", "gesucht", "need", "needs", "brauche", "braucht", "wer", "jemand",
     "anyone", "anybody", "someone", "wtb", "pls", "plz", "bitte", "please", "help", "hilfe", "can", "could", "would",
-    "looking", "needed", "wanted", "any" }
+    "looking", "needed", "wanted", "any",
+    "der mir", "die mir", "meine", "meinen", "meiner", "meinem" }   -- "(a rogue) who ... for ME", "MY chests": a customer, not an offer ("öffne eure")
 local EXCL = { "lfm", "dps", "tank", "tanks", "healer", "heal", "wts", "wtt", "biete", "bietet", "bieten", "offering",
     "offers", "boost", "raid", "sell", "verkaufe", "where", "wo", "how", "wie", "quest", "quests" }
 
