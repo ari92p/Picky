@@ -1143,17 +1143,23 @@ local function GlobalSnapshot()
     for k, v in pairs(_G) do g[k] = v end
     return g
 end
-local function GlobalChanges(before)
+-- The game creates the text lines of a tooltip (GameTooltipTextLeft7, ShoppingTooltip1TextRight19) the first time a tooltip needs that many
+-- lines, for example while you hover over gear during the test run. That is not Picky changing a global.
+local function IsTooltipLine(name) return name:find("Tooltip%d*Text%a+%d+$") ~= nil end
+local function GlobalChanges(before, now)
+    now = now or _G
     local changed = {}
     for k, v in pairs(before) do
-        if _G[k] ~= v then changed[#changed + 1] = tostring(k) .. " (changed)" end
+        if now[k] ~= v then changed[#changed + 1] = tostring(k) .. " (changed)" end
     end
-    for k in pairs(_G) do
-        if before[k] == nil and not tostring(k):find("^Picky") then changed[#changed + 1] = tostring(k) .. " (added)" end
+    for k in pairs(now) do
+        local name = tostring(k)
+        if before[k] == nil and not name:find("^Picky") and not IsTooltipLine(name) then changed[#changed + 1] = name .. " (added)" end
     end
     table.sort(changed)
     return changed
 end
+LP.GlobalChanges = GlobalChanges   -- the self tests check it with stand-in tables
 
 -- Run -------------------------------------------------------------------------------------------------------------------
 -- opts.seed: run the tests in a shuffled order (a test that only passes in the usual order depends on another one)

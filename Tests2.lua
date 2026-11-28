@@ -1932,6 +1932,13 @@ T("spam click: a click while a cast runs does nothing (it would cancel the runni
         end)
     end)
 end)
+T("global check: tooltip lines the game creates by itself are no change, anything else is", function()
+    local before = { A = 1 }
+    eq(#LP.GlobalChanges(before, { A = 1, ShoppingTooltip1TextLeft18 = {}, GameTooltipTextRight7 = {}, PickyThing = {} }), 0, "tooltip lines or Picky names counted")
+    eq(table.concat(LP.GlobalChanges(before, { A = 1, SomeNewGlobal = true }), ","), "SomeNewGlobal (added)", "new global not found")
+    eq(table.concat(LP.GlobalChanges(before, { A = 2 }), ","), "A (changed)", "changed global not found")
+    eq(table.concat(LP.GlobalChanges(before, {}), ","), "A (changed)", "removed global not found")
+end)
 T("box button: it reacts to both mouse buttons", function()
     WithBoxButton({}, function(b)
         local clicks = rawget(b, "__clicks")   -- only the test runner records this; the real game has no way to read it back
