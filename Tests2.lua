@@ -1454,6 +1454,60 @@ local function WithFloater(fn)   -- a secure button and a placeholder frame (as 
     LP.SyncFloaters()
     if not ok then error(err, 0) end
 end
+-- 15) The box button itself: what one click is set up to do ----------------------------------------------------------------------------------------
+local function WithBoxButton(boxes, fn)   -- builds the window if needed (and puts it back as it was), sets LP.boxes, runs fn(button); restores everything
+    local before = _G.PickyFrame
+    local wasShown = before and before:IsShown()
+    local tab = LP.UITab()
+    local pos = LP.db.ui and LP.db.ui.winPos
+    local keepBoxes, keepHigh, keepTarget = LP.boxes, LP.boxesTooHigh, LP.lastPickTarget
+    local ok, err = pcall(function()
+        LP.ShowUI()
+        LP.boxes, LP.boxesTooHigh = boxes, 0
+        LP.ApplyBoxButton()
+        fn(_G.PickyBoxButton)
+    end)
+    LP.boxes, LP.boxesTooHigh, LP.lastPickTarget = keepBoxes, keepHigh, keepTarget
+    LP.ApplyBoxButton()
+    LP.UITab(tab)
+    local win = _G.PickyFrame
+    if win and not wasShown then win:Hide() end
+    if LP.db.ui then LP.db.ui.winPos = pos end
+    if not ok then error(err, 0) end
+end
+T("box button: a locked box is set up for Pick Lock on exactly that slot", function()
+    WithBoxButton({ { bag = 2, slot = 5, id = 4634, action = "pick", req = 70 } }, function(b)
+        eq(b:GetAttribute("type"), "spell", "type")
+        eq(b:GetAttribute("spell"), LP.PickName(), "spell")
+        eq(b:GetAttribute("target-bag"), 2, "bag")
+        eq(b:GetAttribute("target-slot"), 5, "slot")
+        eq(b:GetAttribute("macrotext"), nil, "no macro")
+        truthy(b.glow:IsShown(), "ring is on")
+    end)
+end)
+T("box button: an open box is set up to be used, and the pick attributes are gone", function()
+    WithBoxButton({ { bag = 2, slot = 5, id = 4634, action = "pick", req = 70 } }, function(b)
+        LP.boxes = { { bag = 1, slot = 3, id = 4634, action = "open", req = 70 } }
+        LP.ApplyBoxButton()
+        eq(b:GetAttribute("type"), "macro", "type")
+        eq(b:GetAttribute("macrotext"), "/use 1 3", "macro")
+        eq(b:GetAttribute("spell"), nil, "spell cleared")
+        eq(b:GetAttribute("target-bag"), nil, "bag cleared")
+        eq(b:GetAttribute("target-slot"), nil, "slot cleared")
+        LP.boxes = { { bag = 2, slot = 5, id = 4634, action = "pick", req = 70 } }
+        LP.ApplyBoxButton()
+        eq(b:GetAttribute("type"), "spell", "and back to picking")
+        eq(b:GetAttribute("macrotext"), nil, "macro cleared")
+    end)
+end)
+T("box button: it floats over a placeholder in the window and is not a child of the window", function()
+    WithBoxButton({ { bag = 2, slot = 5, id = 4634, action = "pick", req = 70 } }, function(b)
+        truthy(b.holder, "has a placeholder in the window")
+        truthy(b.holder ~= b, "placeholder is another frame")
+        truthy(b:GetParent() == UIParent, "the secure button hangs on UIParent")
+        truthy(b.holder:GetParent() == _G.PickyFrame, "the placeholder is in the window")
+    end)
+end)
 -- Protected (secure) frames must stay out of the window: a protected child makes the window protected, and Blizzard's own code is then
 -- blocked in combat ("PickyFrame:Hide()", "SetPassThroughButtons"). These run in the game too, against the real frames.
 local function Ancestors(f)
@@ -1477,7 +1531,11 @@ T("protection: the window itself is not protected, and no secure frame is its de
             for _, a in ipairs(Ancestors(f)) do truthy(a ~= win, "the click area is a descendant of the window") end
             truthy(f:GetParent() == UIParent, "the click area does not hang on UIParent")
         end
-        falsy(_G.PickyBoxButton, "the box button is back")
+        local bb = _G.PickyBoxButton
+        if bb then
+            for _, a in ipairs(Ancestors(bb)) do truthy(a ~= win, "the box button is a descendant of the window") end
+            truthy(bb:GetParent() == UIParent, "the box button does not hang on UIParent")
+        end
     end)
     LP.UITab(tab)
     local win = _G.PickyFrame
@@ -1529,6 +1587,27 @@ T("click area: a locked box gets it, set up for Pick Lock on exactly that slot, 
         eq(area:GetAttribute("target-slot"), 5, "slot")
         truthy(area.target == focus, "remembers what it covers")
         truthy(area:GetParent() == UIParent, "parent is UIParent")
+    end)
+end)
+T("scenario: hover a box, the fight starts, move the mouse around, move the box: the area stays on its slot, nothing is asked, afterwards it follows", function()
+    WithArea({ locked = true }, function(focus, area)
+        LP.CheckOverlayRaw(focus)
+        truthy(area:IsShown() and area.bag == 2 and area.slot == 5, "area over slot 2/5 before the fight")
+        local asked, other = 0, FakeFocus(3, 7)
+        WithGame({ InCombat = function() return true end, MouseFocus = function() asked = asked + 1 return other end }, function()
+            -- the mouse enters the area in combat: it still shows its tooltip (the slot below it cannot)
+            area:GetScript("OnEnter")(area)
+            truthy(GameTooltip:GetOwner() == area, "no tooltip over the area in combat")
+            -- an item tooltip elsewhere (the game's hook calls this): nothing is asked, the area does not move
+            LP.CheckOverlayAtMouse()
+            Tick(area)
+            eq(asked, 0, "the mouse focus was asked in combat")
+            truthy(area.bag == 2 and area.slot == 5, "the area moved in combat")
+            truthy(area:IsShown(), "the area was hidden in combat (impossible)")
+        end)
+        -- the fight is over: the same call now looks at the mouse again
+        WithGame({ MouseFocus = function() asked = asked + 1 return other end }, function() LP.CheckOverlayAtMouse() end)
+        truthy(asked >= 1, "the mouse focus is not asked after the fight")
     end)
 end)
 T("click area: a box that is not locked (already picked, or no box at all) gets none", function()
@@ -1687,6 +1766,237 @@ T("floating button: it is placed over the placeholder, outside the window", func
     end)
 end)
 
+T("box button: without boxes it does nothing and the ring is off", function()
+    WithBoxButton({ { bag = 2, slot = 5, id = 4634, action = "pick", req = 70 } }, function(b)
+        LP.boxes = {}
+        LP.ApplyBoxButton()
+        eq(b:GetAttribute("type"), nil, "no action")
+        falsy(b.glow:IsShown(), "ring is off")
+        eq(b.count:GetText() or "", "", "no number")
+    end)
+end)
+T("box button: the number is the count of all boxes, shown from two on", function()
+    local one = { bag = 1, slot = 1, id = 4634, action = "pick", req = 70 }
+    WithBoxButton({ one }, function(b)
+        eq(b.count:GetText() or "", "", "one box: no number")
+        LP.boxes = { one, { bag = 1, slot = 2, id = 4634, action = "open", req = 70 }, { bag = 1, slot = 3, id = 4634, action = "pick", req = 70 } }
+        LP.ApplyBoxButton()
+        eq(b.count:GetText(), "3", "three boxes")
+    end)
+end)
+-- A number the client marks as secret: any comparison or arithmetic on it is an error from tainted code. The metamethods count such attempts.
+local function SecretNumbers(hits)   -- one shared metatable: Lua 5.1 only calls __lt/__le when both sides have the same function
+    local mt = { __lt = function() hits.n = hits.n + 1 return false end, __le = function() hits.n = hits.n + 1 return false end,
+        __sub = function() hits.n = hits.n + 1 return 0 end }
+    return setmetatable({}, mt), setmetatable({}, mt)
+end
+local function CooldownSpy(b, fn)   -- counts what the swipe is told; puts the button's own methods back
+    local calls, oldSet, oldClear = { n = 0 }, rawget(b.cd, "SetCooldown"), rawget(b.cd, "Clear")
+    b.cd.SetCooldown = function() calls.n = calls.n + 1 end
+    b.cd.Clear = function() calls.n = calls.n + 1 end
+    local ok, err = pcall(fn, calls)
+    b.cd.SetCooldown, b.cd.Clear = oldSet, oldClear
+    if not ok then error(err, 0) end
+end
+T("box button: secret cast times are never compared and leave the swipe alone", function()
+    WithBoxButton({ { bag = 2, slot = 5, id = 4634, action = "pick", req = 70 } }, function(b)
+        local hits = { n = 0 }
+        local s1, s2 = SecretNumbers(hits)
+        CooldownSpy(b, function(calls)
+            WithGame({ CastTimes = function() return s1, s2 end, PickCooldown = function() return 0, 0 end,
+                IsSecret = function(v) return v == s1 or v == s2 end }, function() LP.ApplyBoxButton() end)
+            eq(hits.n, 0, "a secret cast time was compared")
+            eq(calls.n, 0, "the swipe was changed from secret values")
+        end)
+    end)
+end)
+T("box button: a secret spell cooldown is never compared and leaves the swipe alone", function()
+    WithBoxButton({ { bag = 2, slot = 5, id = 4634, action = "pick", req = 70 } }, function(b)
+        local hits = { n = 0 }
+        local s1, s2 = SecretNumbers(hits)
+        CooldownSpy(b, function(calls)
+            -- "number > table" cannot be counted in Lua 5.1 (no shared metamethod), so also check that the value was asked about
+            local asked = 0
+            WithGame({ CastTimes = function() return nil end, PickCooldown = function() return s1, s2 end,
+                IsSecret = function(v) if v == s1 or v == s2 then asked = asked + 1 end return v == s1 or v == s2 end }, function() LP.ApplyBoxButton() end)
+            truthy(asked > 0, "the cooldown values were never checked for being secret")
+            eq(hits.n, 0, "a secret cooldown was compared")
+            eq(calls.n, 0, "the swipe was changed from secret values")
+        end)
+    end)
+end)
+T("box button: readable cast times still drive the swipe", function()
+    WithBoxButton({ { bag = 2, slot = 5, id = 4634, action = "pick", req = 70 } }, function(b)
+        CooldownSpy(b, function(calls)
+            WithGame({ CastTimes = function() return 10, 12 end, PickCooldown = function() return 0, 0 end }, function() LP.ApplyBoxButton() end)
+            eq(calls.n, 1, "the swipe is set once")
+        end)
+    end)
+end)
+-- ===== In combat Picky does nothing with the mouse or tooltips (no mouse focus query, no tooltip changes). =====
+local function CountMouse(inCombat, fn)
+    local n = 0
+    WithGame({ InCombat = function() return inCombat end, MouseFocus = function() n = n + 1 return nil end }, fn)
+    return n
+end
+T("combat: the tooltip/mouse check does not ask for the mouse focus", function()
+    eq(CountMouse(true, function() LP.CheckOverlayAtMouse() end), 0, "mouse focus asked in combat")
+end)
+T("combat: outside combat the same check asks for the mouse focus (the guard is not always on)", function()
+    truthy(CountMouse(false, function() LP.CheckOverlayAtMouse() end) >= 1, "mouse focus not asked outside combat")
+end)
+T("combat: the tooltip refresh does not ask for the mouse focus", function()
+    eq(CountMouse(true, function() LP.RefreshTooltip() end), 0, "mouse focus asked in combat")
+end)
+T("combat: the hover inspection does not ask for the mouse focus", function()
+    eq(CountMouse(true, function() LP.InspectHover() end), 0, "mouse focus asked in combat")
+end)
+T("combat: a click area that is already over a slot keeps its tooltip (the slot below it cannot show one)", function()
+    local ov = LP.Overlay
+    local keepB, keepS = ov.bag, ov.slot
+    ov.bag, ov.slot = 1, 1
+    local ok, err = pcall(function()
+        WithGame({ InCombat = function() return true end }, function()
+            ov:GetScript("OnEnter")(ov)
+            truthy(GameTooltip:GetOwner() == ov, "no tooltip over a slot that has a click area")
+            ov:GetScript("OnLeave")(ov)
+        end)
+    end)
+    ov.bag, ov.slot = keepB, keepS
+    if not ok then error(err, 0) end
+end)
+T("combat: the box button does not touch the tooltip when entered", function()
+    WithBoxButton({ { bag = 2, slot = 5, id = 4634, action = "pick", req = 70 } }, function(b)
+        local before = GameTooltip:GetOwner()
+        WithGame({ InCombat = function() return true end }, function() b:GetScript("OnEnter")(b) end)
+        truthy(GameTooltip:GetOwner() == before, "the tooltip got a new owner in combat")
+    end)
+end)
+T("combat: no Picky frame of its own builds a tooltip when the mouse enters it (tabs, minimap button, box button)", function()
+    WithBoxButton({ { bag = 2, slot = 5, id = 4634, action = "pick", req = 70 } }, function(b)
+        local frames = { b, _G.PickyMinimap }
+        for _, t in pairs(LP.TabFrames()) do frames[#frames + 1] = t end
+        truthy(#frames >= 3, "frames to check")
+        for i, f in ipairs(frames) do
+            local fn = f.GetScript and f:GetScript("OnEnter")
+            if fn then
+                local before = GameTooltip:GetOwner()
+                WithGame({ InCombat = function() return true end }, function() fn(f) end)
+                truthy(GameTooltip:GetOwner() == before, "frame " .. i .. " built a tooltip in combat")
+            end
+        end
+    end)
+end)
+T("combat: the game's tab template has its own OnEnter: it does not run in combat, and runs outside", function()
+    local called = 0
+    local tab = CreateFrame("Frame")
+    tab:SetScript("OnEnter", function() called = called + 1 end)   -- stands in for the template's handler
+    LP.GuardTabTooltip(tab)
+    WithGame({ InCombat = function() return true end }, function() tab:GetScript("OnEnter")(tab) end)
+    eq(called, 0, "the template's OnEnter ran in combat")
+    tab:GetScript("OnEnter")(tab)
+    eq(called, 1, "the template's OnEnter does not run outside combat")
+end)
+T("combat: a click on the box button reads and remembers nothing in combat", function()
+    WithBoxButton({ { bag = 2, slot = 5, id = 4634, action = "pick", req = 70 } }, function(b)
+        LP.lastPickTarget = nil
+        WithGame({ InCombat = function() return true end }, function() b:GetScript("PreClick")(b, "LeftButton") end)
+        eq(LP.lastPickTarget, nil, "a click in combat was remembered")
+    end)
+end)
+T("box button: a pick click remembers its target for the grace period, an open click does not", function()
+    WithBoxButton({ { bag = 2, slot = 5, id = 4634, action = "pick", req = 70 } }, function(b)
+        LP.lastPickTarget = nil
+        b:GetScript("PreClick")(b, "LeftButton")
+        truthy(LP.lastPickTarget and LP.lastPickTarget.bag == 2 and LP.lastPickTarget.slot == 5, "target remembered")
+        LP.boxes = { { bag = 1, slot = 3, id = 4634, action = "open", req = 70 } }
+        LP.ApplyBoxButton()
+        LP.lastPickTarget = nil
+        b:GetScript("PreClick")(b, "LeftButton")
+        eq(LP.lastPickTarget, nil, "open: nothing remembered")
+    end)
+end)
+T("spam click: a click while a cast runs does nothing (it would cancel the running pick), the next one works again", function()
+    WithBoxButton({ { bag = 2, slot = 5, id = 4634, action = "pick", req = 70 } }, function(b)
+        eq(b:GetAttribute("type"), "spell", "armed before")
+        WithGame({ CastTimes = function() return 10, 12 end }, function()
+            b:GetScript("PreClick")(b, "LeftButton")
+            eq(b:GetAttribute("type"), nil, "the click during a cast would act")
+            b:GetScript("PostClick")(b, "LeftButton")
+            eq(b:GetAttribute("type"), "spell", "button not armed again after the click")
+        end)
+        WithGame({ CastTimes = function() return nil end }, function()
+            b:GetScript("PreClick")(b, "LeftButton")
+            eq(b:GetAttribute("type"), "spell", "a click without a cast was switched off")
+            b:GetScript("PostClick")(b, "LeftButton")
+        end)
+    end)
+end)
+T("box button: it reacts to both mouse buttons", function()
+    WithBoxButton({}, function(b)
+        local clicks = rawget(b, "__clicks")   -- only the test runner records this; the real game has no way to read it back
+        if clicks then truthy(clicks:find("Any", 1, true), "any mouse button") end
+    end)
+end)
+
+-- ===== Test switches (Developer tab): parts of Picky that can be switched off to find the cause of blocked actions =====
+local function WithOff(name, fn)
+    local keep = LP.db.off
+    LP.db.off = { [name] = true }
+    local ok, err = pcall(fn)
+    LP.db.off = keep
+    if not ok then error(err, 0) end
+end
+T("test switches: all off by default, each one is reported by name", function()
+    local keep = LP.db.off
+    LP.db.off = {}
+    local ok, err = pcall(function()
+        for _, n in ipairs({ "tooltip", "area", "count", "box" }) do falsy(LP.Off(n), n .. " is off by default") end
+        eq(#LP.OffList(), 0, "list")
+        LP.db.off = { area = true, box = true }
+        truthy(LP.Off("area") and LP.Off("box"), "switched on")
+        falsy(LP.Off("count"), "count is not on")
+        eq(table.concat(LP.OffList(), ","), "area,box", "list")
+    end)
+    LP.db.off = keep
+    if not ok then error(err, 0) end
+end)
+T("test switches: area off = no click area on a locked box in the bags", function()
+    WithOff("area", function()
+        WithArea({ locked = true }, function(focus, area)
+            LP.CheckOverlayRaw(focus)
+            falsy(area:IsShown(), "shown although switched off")
+        end)
+    end)
+end)
+T("test switches: count off = no boxes counted (and counted when on)", function()
+    local keepBoxes, keepHigh = LP.boxes, LP.boxesTooHigh
+    local ok, err = pcall(function()
+        BoxWorld({ ["0:1"] = 4634, ["0:2"] = 4636 }, { ["0:1"] = true, ["0:2"] = true }, 100, function()
+            LP.RecountBoxes()
+            eq(#LP.boxes, 1, "the pickable box is counted when on")
+            eq(LP.boxesTooHigh, 1, "the one that needs more skill is counted when on")
+            WithOff("count", function() LP.RecountBoxes() end)
+            eq(#LP.boxes, 0, "boxes counted although switched off")
+            eq(LP.boxesTooHigh, 0, "too-high boxes counted")
+        end)
+    end)
+    LP.boxes, LP.boxesTooHigh = keepBoxes, keepHigh
+    if not ok then error(err, 0) end
+end)
+T("test switches: box off = the box button is not wanted", function()
+    WithBoxButton({ { bag = 2, slot = 5, id = 4634, action = "pick", req = 70 } }, function(b)
+        LP.ApplyBoxButton()
+        truthy(b.wanted, "not wanted when on")
+        WithOff("box", function() LP.ApplyBoxButton() end)
+        falsy(b.wanted, "wanted although switched off")
+    end)
+end)
+T("test switches: tooltip off = the hook is not wanted at login", function()
+    truthy(LP.TooltipHookWanted(), "not wanted by default")
+    WithOff("tooltip", function() falsy(LP.TooltipHookWanted(), "wanted although switched off") end)
+end)
+
 T("click area: left click and drag go through to the bag button (a pickable box can be moved), only the right button is ours", function()
     local pass = rawget(LP.Overlay, "__pass")   -- only the test runner records this; the real game has no way to read it back
     if pass then
@@ -1695,6 +2005,63 @@ T("click area: left click and drag go through to the bag button (a pickable box 
     end
     local clicks = rawget(LP.Overlay, "__clicks")
     if clicks then truthy(clicks:find("RightButton", 1, true), "right button") end
+end)
+
+-- ===== Combat probe (Developer tab): attributes blocked actions to the step that was running =====
+T("combat probe: every step runs without an error (outside combat)", function()
+    local before = _G.PickyFrame
+    local wasShown = before and before:IsShown()
+    local tab = LP.UITab()
+    local pos = LP.db.ui and LP.db.ui.winPos
+    local keepBoxes, keepHigh = LP.boxes, LP.boxesTooHigh
+    local ok, err = pcall(function()
+        truthy(#LP.ProbeSteps() >= 8, "too few steps")
+        for _, st in ipairs(LP.ProbeSteps()) do
+            local good, e = pcall(st[2])
+            truthy(good, "step '" .. st[1] .. "' failed: " .. tostring(e))
+        end
+    end)
+    LP.boxes, LP.boxesTooHigh = keepBoxes, keepHigh
+    LP.UITab(tab)
+    local win = _G.PickyFrame
+    if win and not wasShown then win:Hide() end
+    if win and wasShown then win:Show() end   -- the step 'close the window' hid it
+    if LP.db.ui then LP.db.ui.winPos = pos end
+    if not ok then error(err, 0) end
+end)
+T("combat probe: a blocked action is attributed to the running step, or to 'no step running'", function()
+    local was = LP.ProbeIsArmed()
+    Sandbox(nil, function()
+        LP.ProbeArm(true)
+        local ok, err = pcall(function()
+            LP.ProbeStep("count the boxes")
+            FireEvent("ADDON_ACTION_BLOCKED", "Picky", "Foo:Bar()")
+            LP.ProbeStep(nil)
+            FireEvent("ADDON_ACTION_FORBIDDEN", "Picky", "Baz:Qux()")
+            local h = LP.ProbeHits()
+            eq(#h, 2, "number of hits")
+            eq(h[1].step, "count the boxes", "first hit")
+            truthy(h[1].what:find("Foo:Bar()", 1, true), "first hit names the function")
+            eq(h[2].step, "(no step running)", "second hit")
+            truthy(h[2].what:find("ADDON_ACTION_FORBIDDEN", 1, true), "second hit names the event")
+        end)
+        LP.ProbeArm(was)   -- a probe you armed before the tests stays armed
+        if not ok then error(err, 0) end
+    end)
+end)
+T("combat probe: switched off, it notes nothing; arming clears the old result", function()
+    local was = LP.ProbeIsArmed()
+    Sandbox(nil, function()
+        LP.ProbeArm(false)
+        FireEvent("ADDON_ACTION_BLOCKED", "Picky", "Foo:Bar()")
+        eq(#LP.ProbeHits(), 0, "noted while off")
+        LP.ProbeArm(true)
+        FireEvent("ADDON_ACTION_BLOCKED", "Picky", "Foo:Bar()")
+        eq(#LP.ProbeHits(), 1, "not noted while armed")
+        LP.ProbeArm(true)
+        eq(#LP.ProbeHits(), 0, "old result kept after arming again")
+        LP.ProbeArm(was)
+    end)
 end)
 
 -- ===== Secret values: in some situations the client hands out texts and numbers that tainted code cannot read (error "attempt to index local
