@@ -42,7 +42,7 @@ local AD_SOFT_TOK = { "free", "available", "service", "services", "hire" }
 local AD_SOFT_SUB = { "kostenlos", "gratis", "umsonst" }   -- substrings: "kostenloses", "gratis" inside longer words
 local AD_SUB = { "tips welcome", "tip welcome", "tips appreciated", "tips are welcome", "invite me", "inv me", "just invite", "trinkgeld willkommen",
     "einfach einladen", "lade mich ein", "ich öffne", "ich knacke", "i open", "i unlock", "looking for work", "for hire",
-    "services are", "now available", "tips are accepted", "tips accepted", "can open all" }   -- "can" is also a customer word, so these must not need "nobody asked"
+    "services are", "now available", "tips are accepted", "tips accepted" }   -- "can" is also a customer word, so these must not need "nobody asked"
 
 -- Ad phrases that only count when nobody is being SEARCHED ("rogue here, will open your boxes for tips" is an ad, "lf rogue ... for tips" is a customer)
 local AD_NOSEEK = { "for tips", "for a tip", "for tip", "tip if", "tips if", "tip appreciated", "tips are appreciated", "tips greatly", "rogue here", "rogue in ",
@@ -50,6 +50,10 @@ local AD_NOSEEK = { "for tips", "for a tip", "for tip", "tip if", "tips if", "ti
     "öffnet", "knackt", "öffne alle", "öffne eure", "knacke alle", "knacke eure", "flüster mir", "flüstert mir", "anflüstern", "pn an mich" }
 -- "pm me / whisper me": contact phrases. They only mark an ad when nobody is being SEARCHED ("lf rogue ..., whisper me" is a customer).
 local CONTACT_SUB = { "pm me", "pm for", "pm if", "pm to", "whisper me", "whisper for", "whisper if", "pst me", "dm me", "msg me", "message me", "/w me", "w/ me" }
+
+-- "can open ..." as a statement is an offer ("Can open all lockboxes"). It is no offer in a question ("any rogue here that can open boxes?")
+-- or when it describes the rogue who is wanted ("rogue that can open", "rogue who can unlock").
+local CAN_OFFER = { "can open", "can unlock" }
 
 local tokPattern = {}   -- word -> pattern, built once (this runs for every chat message: no string building per call)
 local function HasTok(s, list)
@@ -131,7 +135,8 @@ local function Analyze(msg, isWhisper)
     local seek = HasTok(s, SEEK) or s:find("?", 1, true) ~= nil   -- a question mark: somebody is asking, an advertisement rarely is a question
     local act = verb or HasSub(s, ACT_SUB)
     local excl = HasTok(s, EXCL)
-    local isAd = msg:find("|Hspell:" .. tostring(LP.PICK_SPELL_ID), 1, true) ~= nil or HasTok(s, AD_TOK) or HasSub(s, AD_SUB)
+    local offersCan = not s:find("?", 1, true) and HasSub(s:gsub("that can", "that"):gsub("who can", "who"), CAN_OFFER)
+    local isAd = msg:find("|Hspell:" .. tostring(LP.PICK_SPELL_ID), 1, true) ~= nil or HasTok(s, AD_TOK) or HasSub(s, AD_SUB) or offersCan
         or (not seek and (HasSub(s, CONTACT_SUB) or HasSub(s, AD_NOSEEK) or HasTok(s, AD_SOFT_TOK) or HasSub(s, AD_SOFT_SUB)))                    -- "Rogue 300 lockpicking, PM me for lockboxes"
         or (not seek and rogue and ExplicitSkill(s) ~= nil)         -- a rogue stating HIS skill ("Rogue 300 lockpicking"), not asking for one
 

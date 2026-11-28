@@ -299,11 +299,17 @@ local CHAT2 = {
     { "Schurke in Orgrimmar, öffne alle Kisten", false, false },   -- the same phrase as a real ad (no question)
     -- real case (yell): an advertisement that says "Can open all lockboxes"; "can" must not turn it into a request
     { "Nephz' lockpicking services are now available! Can open all lockboxes. Tips are accepted! :)", false, false },
-    { "Lockpicking services are up, can open lockboxes", false, false },        -- only "services are"
-    { "Lockboxes? can open them, tips accepted", false, false },                -- only "tips accepted"
-    { "Lockbox opening now available, can open them", false, false },           -- only "now available"
-    { "Lockboxes, can open all of them", false, false },                        -- only "can open all"
-    { "Can open lockboxes if you want", false, true },                          -- plain "can open" stays possible
+    { "Lockpicking services are up, open lockboxes any time", false, false },        -- only "services are"
+    { "Lockbox opening any time, tips accepted", false, false },                -- only "tips accepted"
+    { "Lockbox opening now available, any time", false, false },           -- only "now available"
+    { "Lockboxes, can open them", false, false },                               -- only "can open": an offer
+    { "Lockboxes, can unlock them", false, false },                             -- only "can unlock"
+    { "Can open lockboxes if you want", false, false },                         -- an offer, not a request
+    { "can someone open my lockboxes", false, true },                           -- a word between "can" and "open": a customer
+    { "can you unlock my lockbox", false, true },
+    { "need a rogue that can open lockboxes", false, true },                    -- describes the wanted rogue (no "?")
+    { "need a rogue who can unlock lockboxes", false, true },
+    { "Rogue, can open lockboxes?", false, true },                              -- a question: the question mark wins
     -- whispers (a box or an open request is enough)
     { "can you open my box", true, true },
     { "Hi, do you open lockboxes?", true, true },

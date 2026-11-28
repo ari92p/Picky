@@ -140,7 +140,7 @@ local CHAT_CASES = {
     { "Biete Schlossknacken an, einfach anflüstern", false, false },
     -- more customer requests (EN)
     { "need a rogue for my chest pls", false, true },
-    { "any rogue here that can open boxes", false, true },
+    { "any rogue here that can open boxes?", false, true },
     { "rogue pls open junkbox, will tip", false, true },
     { "Looking for a rogue to pick a lock", false, true },
     -- more customer requests (DE)
