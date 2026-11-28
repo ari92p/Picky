@@ -1897,40 +1897,66 @@ T("combat: the game's tab template has its own OnEnter: it does not run in comba
     tab:GetScript("OnEnter")(tab)
     eq(called, 1, "the template's OnEnter does not run outside combat")
 end)
-T("combat: a click on the box button reads and remembers nothing in combat", function()
+-- Firing a game event into Picky (the same way the game does)
+local function FireStart(spellId)
+    local f = LP.frame
+    f:GetScript("OnEvent")(f, "UNIT_SPELLCAST_START", "player", "cast-1", spellId)
+end
+T("pick start: the target is noticed from the Picky button under the mouse, an open box or no mouse over it is not", function()
+    local keepTarget, keepAt = LP.lastPickTarget, LP.lastClickAt
     WithBoxButton({ { bag = 2, slot = 5, id = 4634, action = "pick", req = 70 } }, function(b)
+        local over = false
+        b.IsMouseOver = function() return over end
+        b.IsShown = function() return true end
         LP.lastPickTarget = nil
-        WithGame({ InCombat = function() return true end }, function() b:GetScript("PreClick")(b, "LeftButton") end)
-        eq(LP.lastPickTarget, nil, "a click in combat was remembered")
-    end)
-end)
-T("box button: a pick click remembers its target for the grace period, an open click does not", function()
-    WithBoxButton({ { bag = 2, slot = 5, id = 4634, action = "pick", req = 70 } }, function(b)
-        LP.lastPickTarget = nil
-        b:GetScript("PreClick")(b, "LeftButton")
+        FireStart(LP.PICK_SPELL_ID)
+        eq(LP.lastPickTarget, nil, "mouse not over the button: something was remembered")
+        over = true
+        FireStart(LP.PICK_SPELL_ID + 1)
+        eq(LP.lastPickTarget, nil, "another spell was remembered")
+        FireStart(LP.PICK_SPELL_ID)
         truthy(LP.lastPickTarget and LP.lastPickTarget.bag == 2 and LP.lastPickTarget.slot == 5, "target remembered")
         LP.boxes = { { bag = 1, slot = 3, id = 4634, action = "open", req = 70 } }
         LP.ApplyBoxButton()
         LP.lastPickTarget = nil
-        b:GetScript("PreClick")(b, "LeftButton")
+        FireStart(LP.PICK_SPELL_ID)
         eq(LP.lastPickTarget, nil, "open: nothing remembered")
+        b.IsMouseOver, b.IsShown = nil, nil
     end)
+    LP.lastPickTarget, LP.lastClickAt = keepTarget, keepAt
 end)
-T("spam click: a click while a cast runs does nothing (it would cancel the running pick), the next one works again", function()
+T("pick start: in combat nothing is remembered and the mouse is not asked", function()
+    local keepTarget, keepAt = LP.lastPickTarget, LP.lastClickAt
     WithBoxButton({ { bag = 2, slot = 5, id = 4634, action = "pick", req = 70 } }, function(b)
-        eq(b:GetAttribute("type"), "spell", "armed before")
-        WithGame({ CastTimes = function() return 10, 12 end }, function()
-            b:GetScript("PreClick")(b, "LeftButton")
-            eq(b:GetAttribute("type"), nil, "the click during a cast would act")
-            b:GetScript("PostClick")(b, "LeftButton")
-            eq(b:GetAttribute("type"), "spell", "button not armed again after the click")
-        end)
-        WithGame({ CastTimes = function() return nil end }, function()
-            b:GetScript("PreClick")(b, "LeftButton")
-            eq(b:GetAttribute("type"), "spell", "a click without a cast was switched off")
-            b:GetScript("PostClick")(b, "LeftButton")
-        end)
+        local asked = 0
+        b.IsMouseOver = function() asked = asked + 1 return true end
+        b.IsShown = function() return true end
+        LP.lastPickTarget = nil
+        WithGame({ InCombat = function() return true end }, function() FireStart(LP.PICK_SPELL_ID) end)
+        eq(LP.lastPickTarget, nil, "remembered in combat")
+        eq(asked, 0, "the mouse was asked in combat")
+        b.IsMouseOver, b.IsShown = nil, nil
     end)
+    LP.lastPickTarget, LP.lastClickAt = keepTarget, keepAt
+end)
+T("pick start: a secret spell id is checked before it is compared", function()
+    local keepTarget = LP.lastPickTarget
+    LP.lastPickTarget = nil
+    local secret, asked = {}, 0
+    WithGame({ IsSecret = function(v) if v == secret then asked = asked + 1 return true end return false end }, function() FireStart(secret) end)
+    truthy(asked >= 2, "IsSecret was not asked by the pick start handler as well (asked " .. asked .. "x)")
+    eq(LP.lastPickTarget, nil, "remembered")
+    LP.lastPickTarget = keepTarget
+end)
+T("click hooks: no protected Picky button runs Picky's code in its click (no PreClick or PostClick)", function()
+    WithBoxButton({}, function(b)
+        eq(b:GetScript("PreClick"), nil, "box button PreClick")
+        eq(b:GetScript("PostClick"), nil, "box button PostClick")
+    end)
+    local o = _G.PickyOverlay
+    truthy(o, "click area exists")
+    eq(o:GetScript("PreClick"), nil, "click area PreClick")
+    eq(o:GetScript("PostClick"), nil, "click area PostClick")
 end)
 T("global check: tooltip lines the game creates by itself are no change, anything else is", function()
     local before = { A = 1 }

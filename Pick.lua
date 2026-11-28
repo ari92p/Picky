@@ -127,43 +127,31 @@ overlay:Hide()
 -- showed it again about once a second after our own Hide(): the area came back over boxes that were already picked and swallowed
 -- every right-click on them.)
 
--- Spam clicking: a second click while the first Pick Lock is still being cast would start a new cast and cancel the running one,
--- sometimes a few milliseconds before it completes. While the player is casting, the secure action of this click is switched off
--- (out of combat only: a secure button cannot be changed in combat, and nobody picks locks there with these buttons).
-function LP.GuardCast(b)
-    b:HookScript("PreClick", function(self)
-        if LP.Game.InCombat() or not LP.Game.CastTimes() then return end
-        self.guardType = self:GetAttribute("type")
-        if self.guardType then self:SetAttribute("type", nil) end
-    end)
-    b:HookScript("PostClick", function(self)
-        local t = self.guardType
-        if t then
-            self.guardType = nil
-            if not LP.Game.InCombat() then self:SetAttribute("type", t) end
+-- No click hooks on Picky's secure buttons (click area, box button, test slots): PreClick/PostClick would run Picky's code inside the
+-- click of a protected button. Instead the pick target is noticed when the cast STARTS: a click on one of these buttons has the mouse over it.
+LP.pickButtons = {}
+function LP.RegisterPickButton(b, target) LP.pickButtons[#LP.pickButtons + 1] = { b = b, target = target } end
+-- What the mouse is over, among the registered buttons: { bag =, slot =, trade = } or nil
+function LP.ClickedPickTarget()
+    for _, s in ipairs(LP.pickButtons) do
+        if s.b:IsShown() and s.b:IsMouseOver() then
+            local bag, slot, trade = s.target(s.b)
+            if bag or trade then return { bag = bag, slot = slot, trade = trade } end
         end
-    end)
-end
-LP.GuardCast(overlay)
-
--- Remember WHAT was last picked via right-click (for the grace period after success)
-overlay:HookScript("PreClick", function(self, button)
-    if LP.Game.InCombat() then return end
-    if button == "RightButton" then
-        LP.lastPickTarget = { bag = self.bag, slot = self.slot, trade = self.isTrade, t = GetTime() }
-        LP.DevDebug("pick", "right-click pick started on %s", self.isTrade and "trade slot" or ("bag " .. tostring(self.bag) .. " slot " .. tostring(self.slot)))
     end
+end
+-- Remember WHAT is being picked (for the grace period after success) and when (for the diagnosis below)
+LP.On("UNIT_SPELLCAST_START", function(_, unit, _, spellId)
+    if unit ~= "player" or LP.Game.InCombat() or LP.Game.IsSecret(spellId) or spellId ~= LP.PICK_SPELL_ID then return end
+    local t = LP.ClickedPickTarget()
+    if not t then return end
+    t.t = GetTime()
+    LP.lastPickTarget, LP.lastClickAt = t, t.t
+    LP.DevDebug("pick", "pick started on %s", t.trade and "trade slot" or ("bag " .. tostring(t.bag) .. " slot " .. tostring(t.slot)))
 end)
+LP.RegisterPickButton(overlay, function(self) return self.bag, self.slot, self.isTrade end)
 
--- Diagnosis: what happened after a click on the click area (the secure action runs after PreClick). Red game errors and failed casts
--- right after a click are logged too, so "nothing happens" can be explained.
-overlay:HookScript("PostClick", function(self, button)
-    if LP.Game.InCombat() or button ~= "RightButton" then return end
-    LP.lastClickAt = GetTime()
-    LP.DevDebug("pick", "after click: type=%s spell=%s bag=%s slot=%s casting=%s targeting=%s", tostring(self:GetAttribute("type")),
-        tostring(self:GetAttribute("spell")), tostring(self:GetAttribute("target-bag")), tostring(self:GetAttribute("target-slot")),
-        tostring(UnitCastingInfo and UnitCastingInfo("player") ~= nil), tostring(SpellIsTargeting and SpellIsTargeting()))
-end)
+-- Diagnosis: red game errors and failed casts right after a pick are logged too, so "nothing happens" can be explained.
 LP.On("UI_ERROR_MESSAGE", function(_, _, msg)
     if LP.Game.IsSecret(msg) then return end
     if LP.lastClickAt and GetTime() - LP.lastClickAt < 2 then LP.DevDebug("pick", "game message right after the click: %s", tostring(msg)) end
