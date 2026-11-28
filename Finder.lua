@@ -127,7 +127,7 @@ local function Analyze(msg, isWhisper)
     local lock = linked or hint
     local verb = HasTok(s, VERB)
     local rogue = HasTok(s, ROGUE) or s:find("schurk", 1, true) ~= nil
-    local seek = HasTok(s, SEEK)
+    local seek = HasTok(s, SEEK) or s:find("?", 1, true) ~= nil   -- a question mark: somebody is asking, an advertisement rarely is a question
     local act = verb or HasSub(s, ACT_SUB)
     local excl = HasTok(s, EXCL)
     local isAd = msg:find("|Hspell:" .. tostring(LP.PICK_SPELL_ID), 1, true) ~= nil or HasTok(s, AD_TOK) or HasSub(s, AD_SUB)

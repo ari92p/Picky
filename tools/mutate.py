@@ -44,6 +44,7 @@ M = [
     ("ad phrase: pm me", "Finder.lua", '"pm me", ', ""),
     ("ad phrase: looking for work", "Finder.lua", '"looking for work", "for hire"', '"for hire"'),
     ("seek word: any", "Finder.lua", '"wanted", "any" }', '"wanted" }'),
+    ("seek: a question mark counts", "Finder.lua", 'or s:find("?", 1, true) ~= nil', ""),
     ("seek word: jemand", "Finder.lua", '"wer", "jemand",', '"wer",'),
     ("exclude word: wts", "Finder.lua", '"wts", ', ""),
     ("exclude word: where", "Finder.lua", '"where", "wo",', '"wo",'),

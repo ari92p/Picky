@@ -218,7 +218,7 @@ local CHAT2 = {
     { "LF rogue open my lockbox", false, true },
     { "LF rogue to unlock chest", false, true },
     { "rogue pls unlock this chest", false, true },
-    { "any rogue around to open a lockbox?", false, true },
+    { "any rogue around to open a lockbox", false, true },
     { "rogue needed to open junkbox", false, true },
     { "wtb rogue for lockbox", false, true },
     { "need rogue for ironforge lockbox", false, true },
@@ -275,10 +275,10 @@ local CHAT2 = {
     { "WTS rogue lockbox", false, false },                    -- only the sale word
     { "where is a rogue for my chest", false, false },        -- only "where"
     -- customers who use an offer word: the word only marks an ad when nobody is being asked
-    { "Kann mir jemand umsonst meine Kisten öffnen?", false, true },
+    { "Kann mir jemand umsonst meine Kisten öffnen", false, true },
     { "wer kann mir kostenlos eine Kiste aufmachen?", false, true },
     { "can someone open my lockbox for free pls", false, true },
-    { "any rogue available to open a lockbox?", false, true },
+    { "any rogue available to open a lockbox", false, true },
     { "need a rogue to hire for my chests pls", false, true },
     { "anyone offering lockpicking? I need a chest opened", false, false },   -- 'offering' stays an unconditional ad word   -- whispers are a direct message: still a request
     -- more real-life phrasings (added as a safety net for later changes to the word lists)
@@ -294,6 +294,9 @@ local CHAT2 = {
     { "Verkaufe Kisten", false, false },
     { "Rogue pls", false, false },
     { "LF rogue", false, false },
+    -- real case: a typo made "schurke in " (an ad phrase) out of a question; the question mark says somebody is asking
+    { "schurke in if der mir [Eisenschließkassette] öffnen kann ?", false, true },
+    { "Schurke in Orgrimmar, öffne alle Kisten", false, false },   -- the same phrase as a real ad (no question)
     -- whispers (a box or an open request is enough)
     { "can you open my box", true, true },
     { "Hi, do you open lockboxes?", true, true },
