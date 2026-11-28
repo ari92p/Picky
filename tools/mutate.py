@@ -218,16 +218,18 @@ M = [
     ("combat: click area has no tooltip in combat", "Pick.lua", 'overlay:SetScript("OnEnter", function(self)\n    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")', 'overlay:SetScript("OnEnter", function(self)\n    if LP.Game.InCombat() then return end\n    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")'),
     ("combat: box button builds a tooltip in combat", "UI.lua", "        if LP.Game.InCombat() then return end   -- no tooltip work in combat\n", ""),
     ("combat: minimap tooltip in combat", "UI.lua", "mm:SetScript(\"OnEnter\", NoCombat(MinimapTooltip))", "mm:SetScript(\"OnEnter\", MinimapTooltip)"),
+    ("pick start: the mouse is not checked", "Pick.lua", "if s.b:IsShown() and s.b:IsMouseOver() then", "if s.b:IsShown() then"),
+    ("pick start: any spell counts", "Pick.lua", "or spellId ~= LP.PICK_SPELL_ID then return end\n    local t = LP.ClickedPickTarget()", "then return end\n    local t = LP.ClickedPickTarget()"),
+    ("pick start: remembered in combat", "Pick.lua", 'if unit ~= "player" or LP.Game.InCombat() or LP.Game.IsSecret(spellId)', 'if unit ~= "player" or LP.Game.IsSecret(spellId)'),
+    ("pick start: secret spell id is compared", "Pick.lua", 'or LP.Game.IsSecret(spellId) or spellId ~= LP.PICK_SPELL_ID', 'or spellId ~= LP.PICK_SPELL_ID'),
+    ("pick start: an open box is remembered as picked", "UI.lua", 'if e and e.action == "pick" then return e.bag, e.slot end end)', 'if e then return e.bag, e.slot end end)'),
+    ("click hooks: a hook on the box button click", "UI.lua", '    b:RegisterForClicks("AnyUp", "AnyDown")', '    b:HookScript("PreClick", function() end)\n    b:RegisterForClicks("AnyUp", "AnyDown")'),
+    ("click hooks: a hook on the click area", "Pick.lua", 'overlay:EnableMouse(true)\n', 'overlay:EnableMouse(true)\noverlay:HookScript("PostClick", function() end)\n'),
     ("global check: game tooltip lines count as a change", "Tests.lua", 'and not IsTooltipLine(name) then', 'then'),
     ("global check: Picky names count as a change", "Tests.lua", 'not name:find("^Picky") and not IsTooltipLine(name)', 'not IsTooltipLine(name)'),
     ("global check: a new global is ignored", "Tests.lua", 'if before[k] == nil and not name:find("^Picky")', 'if false and not name:find("^Picky")'),
-    ("spam click: a click during a cast still acts", "Pick.lua", "if LP.Game.InCombat() or not LP.Game.CastTimes() then return end\n        self.guardType", "if true then return end\n        self.guardType"),
-    ("spam click: button stays off after the click", "Pick.lua", "if not LP.Game.InCombat() then self:SetAttribute(\"type\", t) end", ""),
-    ("spam click: a click without a cast is switched off", "Pick.lua", "if LP.Game.InCombat() or not LP.Game.CastTimes() then return end", "if LP.Game.InCombat() then return end"),
-    ("combat: box button click remembered in combat", "UI.lua", "    b:HookScript(\"PreClick\", function(self)\n        if LP.Game.InCombat() then return end\n", "    b:HookScript(\"PreClick\", function(self)\n"),
     ("combat: tab template tooltip in combat", "UI.lua", "    tab:SetScript(\"OnEnter\", function(self, ...)\n        if LP.Game.InCombat() then return end\n", "    tab:SetScript(\"OnEnter\", function(self, ...)\n"),
     ("tab template: its own OnEnter is dropped", "UI.lua", "        if orig then return orig(self, ...) end", "        return"),
-    ("button: a pick click remembers its target", "UI.lua", 'if e and e.action == "pick" then\n            LP.lastPickTarget', 'if e then\n            LP.lastPickTarget'),
 ]
 
 

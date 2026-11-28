@@ -1036,13 +1036,7 @@ local function GetRealSlot(p, i)
     b:SetSize(36, 36)
     b:RegisterForClicks("RightButtonUp", "RightButtonDown")
     b:SetAttribute("type", "spell")
-    LP.GuardCast(b)
-    b:HookScript("PreClick", function(self, button)   -- also remember here what is picked (grace period after success)
-        if LP.Game.InCombat() then return end
-        if button == "RightButton" and self.bag then
-            LP.lastPickTarget = { bag = self.bag, slot = self.slot, t = GetTime() }
-        end
-    end)
+    LP.RegisterPickButton(b, function(self) return self.bag, self.slot end)   -- the target is noticed when the cast starts (see Pick.lua)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetAllPoints()
     b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
@@ -1597,15 +1591,7 @@ local function MakeBoxButton(parent)
     b.cd = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
     b.cd:SetAllPoints()
     b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
-    LP.GuardCast(b)
-    b:HookScript("PreClick", function(self)
-        if LP.Game.InCombat() then return end
-        local e = self.entry
-        if e and e.action == "pick" then
-            LP.lastPickTarget = { bag = e.bag, slot = e.slot, t = GetTime() }   -- grace period after the pick (see Pick.lua)
-        end
-    end)
-    b:HookScript("PostClick", NoCombat(function() LP.RefreshBoxes() end))
+    LP.RegisterPickButton(b, function(self) local e = self.entry if e and e.action == "pick" then return e.bag, e.slot end end)
     b:SetScript("OnEnter", function(self)
         if LP.Game.InCombat() then return end   -- no tooltip work in combat
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
