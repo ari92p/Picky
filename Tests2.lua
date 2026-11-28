@@ -297,6 +297,13 @@ local CHAT2 = {
     -- real case: a typo made "schurke in " (an ad phrase) out of a question; the question mark says somebody is asking
     { "schurke in if der mir [Eisenschließkassette] öffnen kann ?", false, true },
     { "Schurke in Orgrimmar, öffne alle Kisten", false, false },   -- the same phrase as a real ad (no question)
+    -- real case (yell): an advertisement that says "Can open all lockboxes"; "can" must not turn it into a request
+    { "Nephz' lockpicking services are now available! Can open all lockboxes. Tips are accepted! :)", false, false },
+    { "Lockpicking services are up, can open lockboxes", false, false },        -- only "services are"
+    { "Lockboxes? can open them, tips accepted", false, false },                -- only "tips accepted"
+    { "Lockbox opening now available, can open them", false, false },           -- only "now available"
+    { "Lockboxes, can open all of them", false, false },                        -- only "can open all"
+    { "Can open lockboxes if you want", false, true },                          -- plain "can open" stays possible
     -- whispers (a box or an open request is enough)
     { "can you open my box", true, true },
     { "Hi, do you open lockboxes?", true, true },
