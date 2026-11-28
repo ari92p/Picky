@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0
+- Back: the box button in the Picky window. It picks or opens the next box with one click, with cooldown swipe, tooltip and box count.
+- Safer in combat: Picky no longer does anything with the mouse in combat that could disturb Blizzard's UI. No mouse-focus queries, no tooltip building or refreshing and no click hooks while you fight. Bag slots keep working as they do without the addon.
+- Fixed: the box button no longer compares "secret" cast times or cooldowns (they can appear in combat and caused Lua errors).
+- Fixed: spam clicking the pick button (box button, right-click on a box, test slots) no longer cancels the running Pick Lock a few milliseconds before it finishes. A click while a cast is running is ignored.
+- Developer tab: combat probe and test switches to find blocked actions.
+- Tests: many new self tests and mutations for all of the above.
+
 ## 1.2.9
 - Fixed: a box that can be picked could not be moved in your bags (picked up or dragged), because the click area over it swallowed every mouse button. Now only the right button belongs to the click area; left click and drag go through to the bag button. (Shift still hides the area.)
 - Tests: two self tests no longer fail in the game when you have right-clicked a box before (they overwrote LP.lastPickTarget and did not put it back).
