@@ -19,8 +19,6 @@ LP.Game = {
     IsSecret = function(v) return issecretvalue and issecretvalue(v) and true or false end,
     InLockdown = function() return InCombatLockdown and InCombatLockdown() and true or false end,   -- protected frames are locked
     Fighting = function() return UnitAffectingCombat and UnitAffectingCombat("player") and true or false end,   -- simply "in a fight"
-    TooltipOwner = function() return GameTooltip and GameTooltip.GetOwner and GameTooltip:GetOwner() or nil end,
-    HideTooltip = function() if GameTooltip then GameTooltip:Hide() end end,
     InCombat = function() return (LP.Game.InLockdown() or LP.Game.Fighting()) and true or false end,   -- either one (they can differ for a moment)
 
     -- What is under the mouse (modern client: GetMouseFoci, older: GetMouseFocus). Picky never asks in combat (see CheckOverlayAtMouse).
@@ -857,6 +855,11 @@ SlashCmdList["PICKY"] = function(msg)
     elseif cmd == "stats" then
         local s = LP.db.stats
         LP.Print(L["Picked: %d | Invites: %d | Total tips: %s | Thanks sent: %d"]:format(s.picked, s.invited, LP.Money(s.tips), s.thanked))
+    elseif cmd == "guard" then   -- diagnosis: works in combat too (it only prints)
+        local drv, made, nb = LP.GuardInfo()
+        local ov = _G.PickyOverlay
+        LP.Print(("guard: driver function %s | frame made %s | %d secure buttons | click area shown %s | lock %s | fight %s"):format(
+            tostring(drv), tostring(made), nb, tostring(ov and ov:IsShown()), tostring(LP.Game.InLockdown()), tostring(LP.Game.Fighting())))
     elseif cmd == "dev" then
         LP.db.dev = not LP.db.dev
         LP.Print("Developer tab: " .. (LP.db.dev and "ON" or "OFF"))

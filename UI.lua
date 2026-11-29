@@ -1374,6 +1374,9 @@ local function BuildDev(p)
             tostring(LP.skillSource), tostring(LP.skillEstimated))
         P("requests %d | feed %d | log %d lines", #LP.requests, #LP.feed, #LP.debugLog)
         P("pending %s | partner %s", tostring(LP.pending and LP.pending.name), tostring(LP.partner))
+        local drv, made, nb = LP.GuardInfo()
+        P("combat guard: driver function %s | frame made %s | %d secure buttons | lock %s | fight %s", tostring(drv), tostring(made), nb,
+            tostring(LP.Game.InLockdown()), tostring(LP.Game.Fighting()))
         P("stats picked %d | tips %s | invited %d | thanked %d", LP.db.stats.picked, LP.Money(LP.db.stats.tips), LP.db.stats.invited, LP.db.stats.thanked)
     end
     local function ClientInfo()
@@ -1764,7 +1767,6 @@ end
 -- Combat sleep: a window that is open when the fight starts is closed for the fight (and the toast with it), and opened again afterwards
 local hiddenForFight = false
 function LP.FightHide()
-    LP.HideOwnTooltip()
     if LP.Toast and LP.Toast.Dismiss then LP.Toast.Dismiss() end
     if win and win:IsShown() then
         hiddenForFight = true

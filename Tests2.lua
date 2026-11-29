@@ -2330,20 +2330,10 @@ T("combat sleep: every secure Picky button is under the combat guard (a secure s
     local n = #LP.guarded
     InFight(function() falsy(LP.GuardSecure({}), "a button was guarded in combat") end)
     eq(#LP.guarded, n, "guarded in combat")
-end)
-T("combat sleep: a tooltip that belongs to Picky goes away when the fight starts, any other tooltip stays", function()
-    local hidden = 0
-    local mine = LP.pickButtons[1].b
-    WithGame({ TooltipOwner = function() return mine end, HideTooltip = function() hidden = hidden + 1 end }, function() LP.HideOwnTooltip() end)
-    eq(hidden, 1, "the tooltip of a pick button stayed")
-    local named = { GetName = function() return "PickyFrameSomething" end }
-    WithGame({ TooltipOwner = function() return named end, HideTooltip = function() hidden = hidden + 1 end }, function() LP.HideOwnTooltip() end)
-    eq(hidden, 2, "the tooltip of a Picky frame stayed")
-    local other = { GetName = function() return "ContainerFrame1Item1" end }
-    WithGame({ TooltipOwner = function() return other end, HideTooltip = function() hidden = hidden + 1 end }, function() LP.HideOwnTooltip() end)
-    eq(hidden, 2, "a foreign tooltip was hidden")
-    WithGame({ TooltipOwner = function() return nil end, HideTooltip = function() hidden = hidden + 1 end }, function() LP.HideOwnTooltip() end)
-    eq(hidden, 2, "no tooltip, nothing to hide")
+    local drv, made, nb = LP.GuardInfo()
+    eq(type(drv), "boolean", "GuardInfo: driver")
+    eq(type(made), "boolean", "GuardInfo: frame")
+    truthy(nb >= 0, "GuardInfo: count")
 end)
 T("combat sleep: the sleep hint is only shown when asked for", function()
     falsy(LP.SleepsNow(), "no fight, no sleep")

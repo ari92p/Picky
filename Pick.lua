@@ -151,16 +151,8 @@ function LP.GuardSecure(b)
         guard:SetAttribute("count", guardCount)
     end))
 end
--- A tooltip that belongs to one of Picky's buttons or frames goes away when the fight starts (the hint and the bag tooltip built by the click area)
-function LP.HideOwnTooltip()
-    local owner = LP.Game.TooltipOwner()
-    if not owner then return end
-    for _, s in ipairs(LP.pickButtons) do
-        if s.b == owner then LP.Game.HideTooltip() return end
-    end
-    local name = owner.GetName and owner:GetName()
-    if name and name:find("^Picky") then LP.Game.HideTooltip() end
-end
+-- What the guard looks like (for "/picky guard" and the state dump): is the driver function there, was the guard frame made, how many buttons
+function LP.GuardInfo() return RegisterStateDriver ~= nil, guard ~= nil, guardCount end
 function LP.RegisterPickButton(b, target)
     LP.pickButtons[#LP.pickButtons + 1] = { b = b, target = target }
     LP.GuardSecure(b)
