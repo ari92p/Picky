@@ -316,6 +316,11 @@ local CHAT2 = {
     { "Schurke anwesend der mir 2 x [Stahlschließkassette] für je 25 s öffnet", false, true },   -- the same without "?": only "der mir"
     { "Schurke anwesend, öffnet meine Stahlkiste", false, true },                                -- only "meine"
     { "Schurke anwesend, öffnet Kisten", false, false },                                         -- an offer: nobody is asked
+    -- real case (trade channel): "any" is a customer word, but this is an offer
+    { "LockPicking Any box, in Orgrimar, tip whatever you want or nothing at all", false, false },
+    { "Lockpicking any box in Orgrimmar, tip whatever", false, false },                 -- only "tip whatever"
+    { "Lockpicking any box in Orgrimmar, or nothing at all", false, false },            -- only "or nothing at all"
+    { "Lockpicking any box in Orgrimmar, whatever you want", false, false },            -- only "whatever you want"
     -- whispers (a box or an open request is enough)
     { "can you open my box", true, true },
     { "Hi, do you open lockboxes?", true, true },

@@ -43,7 +43,8 @@ local AD_SOFT_TOK = { "free", "available", "service", "services", "hire" }
 local AD_SOFT_SUB = { "kostenlos", "gratis", "umsonst" }   -- substrings: "kostenloses", "gratis" inside longer words
 local AD_SUB = { "tips welcome", "tip welcome", "tips appreciated", "tips are welcome", "invite me", "inv me", "just invite", "trinkgeld willkommen",
     "einfach einladen", "lade mich ein", "ich öffne", "ich knacke", "i open", "i unlock", "looking for work", "for hire",
-    "services are", "now available", "tips are accepted", "tips accepted" }   -- "can" is also a customer word, so these must not need "nobody asked"
+    "services are", "now available", "tips are accepted", "tips accepted",
+    "tip whatever", "or nothing at all", "whatever you want" }   -- "can" is also a customer word, so these must not need "nobody asked"
 
 -- Ad phrases that only count when nobody is being SEARCHED ("rogue here, will open your boxes for tips" is an ad, "lf rogue ... for tips" is a customer)
 local AD_NOSEEK = { "for tips", "for a tip", "for tip", "tip if", "tips if", "tip appreciated", "tips are appreciated", "tips greatly", "rogue here", "rogue in ",
