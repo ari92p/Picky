@@ -17,6 +17,7 @@ LP.Game = {
     -- The client hands out "secret" values (chat texts, numbers) in some situations; code that is tainted cannot read them
     -- ("attempt to index local 'msg' (a secret string value ...)"). Everything that reads event texts asks this first and skips a secret one.
     IsSecret = function(v) return issecretvalue and issecretvalue(v) and true or false end,
+    Stealthed = function() return IsStealthed and IsStealthed() and true or false end,   -- (a stealth form: Picky sleeps like in a fight)
     InLockdown = function() return InCombatLockdown and InCombatLockdown() and true or false end,   -- protected frames are locked
     Fighting = function() return UnitAffectingCombat and UnitAffectingCombat("player") and true or false end,   -- simply "in a fight"
     TooltipOwner = function() local t = LP.Tip() return t and t.GetOwner and t:GetOwner() or nil end,
@@ -108,11 +109,9 @@ LP.Game = {
     end,
 }
 
-_G.BINDING_HEADER_PICKY = "Picky"
-LP.OnLanguage(function()
-    _G.BINDING_NAME_PICKY_TOGGLE = L["Picky window"]
-    _G.BINDING_NAME_PICKY_AD = L["Announce service in trade chat"]
-end)
+-- No BINDING_HEADER_PICKY / BINDING_NAME_PICKY_* globals: the game's key binding settings read them, and a value that Picky wrote there
+-- made that code run as tainted code (taint.log: "Execution tainted by Picky while reading global BINDING_NAME_PICKY_TOGGLE"). The keys
+-- (Bindings.xml) still work; the key binding list shows their plain names PICKY_TOGGLE and PICKY_AD.
 
 LP.defaults = {
     pick = { hint = true },
@@ -202,9 +201,10 @@ LP.sleeping = false
 LP.deferred = {}   -- timers that came due in combat: they run after it
 -- Events that are still handled in combat: logging in (not a fight action), the saving at logout, the diagnosis of blocked actions (passive: it only logs)
 local KEEP = { ADDON_LOADED = true, PLAYER_LOGIN = true, PLAYER_ENTERING_WORLD = true, PLAYER_LOGOUT = true, PLAYER_REGEN_ENABLED = true,
-    PLAYER_REGEN_DISABLED = true, ADDON_ACTION_BLOCKED = true, ADDON_ACTION_FORBIDDEN = true }
+    PLAYER_REGEN_DISABLED = true, ADDON_ACTION_BLOCKED = true, ADDON_ACTION_FORBIDDEN = true, UPDATE_SHAPESHIFT_FORM = true, UPDATE_STEALTH = true }
 local STAY = { "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN",
-    "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD" }   -- stay registered while asleep (a reload in combat still needs its login events)
+    "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "UPDATE_SHAPESHIFT_FORM", "UPDATE_STEALTH" }   -- stay registered while asleep (a reload in combat still needs its login events; the stealth events wake Picky up again)
+local ALWAYS = { "PLAYER_REGEN_DISABLED", "UPDATE_SHAPESHIFT_FORM", "UPDATE_STEALTH" }   -- registered whether a handler exists or not
 LP.replay = { "PLAYER_EQUIPMENT_CHANGED", "SKILL_LINES_CHANGED", "GROUP_ROSTER_UPDATE", "BAG_UPDATE_DELAYED" }   -- read again once after a fight
 function LP.Dispatch(event, ...)   -- hands an event to Picky's handlers (without the combat gate of the event frame; the tests of single handlers use it)
     local list = handlers[event]
@@ -212,23 +212,40 @@ function LP.Dispatch(event, ...)   -- hands an event to Picky's handlers (withou
         for i = 1, #list do list[i](event, ...) end
     end
 end
-function LP.Sleep()
-    if LP.sleeping then return end
-    LP.sleeping = true
-    frame:UnregisterAllEvents()
-    if LP.FightHide then pcall(LP.FightHide) end   -- the window and the toast go away for the fight (nothing to click)
-    for _, e in ipairs(STAY) do pcall(frame.RegisterEvent, frame, e) end
+-- The last 20 events that reached Picky (names and times only, no values): when the game reports a blocked action it shows what Picky was doing
+local ringE, ringT, ringN = {}, {}, 0
+local function NoteEvent(event)
+    ringN = ringN % 20 + 1
+    ringE[ringN], ringT[ringN] = event, GetTime()
+end
+function LP.RecentEvents()
+    local now, out = GetTime(), {}
+    for i = 1, 20 do
+        local at = (ringN + i - 1) % 20 + 1   -- oldest first
+        if ringE[at] then out[#out + 1] = ("%s -%.2fs"):format(ringE[at], now - ringT[at]) end
+    end
+    return out
+end
+-- quiet = asleep only because of stealth (the window stays as it is); otherwise the fight: window and toast go away too
+function LP.Sleep(quiet)
+    if not LP.sleeping then
+        LP.sleeping = true
+        frame:UnregisterAllEvents()
+        for _, e in ipairs(STAY) do pcall(frame.RegisterEvent, frame, e) end
+    end
+    if not quiet and LP.FightHide then pcall(LP.FightHide) end   -- the window and the toast go away for the fight (nothing to click)
 end
 function LP.Wake()
     if LP.sleeping then
         LP.sleeping = false
         for event in pairs(handlers) do
-            if event ~= "PLAYER_REGEN_DISABLED" then Register(event) end   -- (registered below, whether a handler exists or not)
+            if not (event == "PLAYER_REGEN_DISABLED" or event == "UPDATE_SHAPESHIFT_FORM" or event == "UPDATE_STEALTH") then Register(event) end
         end
-        pcall(frame.RegisterEvent, frame, "PLAYER_REGEN_DISABLED")
+        for _, e in ipairs(ALWAYS) do pcall(frame.RegisterEvent, frame, e) end
         -- what may have changed during the fight: read it again once
         for _, event in ipairs(LP.replay) do pcall(LP.Dispatch, event) end
         if LP.FightShow then pcall(LP.FightShow) end   -- the window that was open comes back
+        if LP.ReportBlock then pcall(LP.ReportBlock) end   -- a blocked action during the fight: say what Picky had been doing
     end
     local todo = LP.deferred
     LP.deferred = {}
@@ -241,15 +258,23 @@ function LP.SleepsNow(quiet)
     return true
 end
 frame:SetScript("OnEvent", function(_, event, ...)
+    NoteEvent(event)
     if event == "PLAYER_REGEN_DISABLED" then LP.Sleep() return end
-    if event == "PLAYER_REGEN_ENABLED" then LP.Wake() end
+    if event == "UPDATE_SHAPESHIFT_FORM" or event == "UPDATE_STEALTH" then
+        -- stealth (or a form): Picky sleeps while stealthed, like in a fight, because the game rebuilds its action bars then
+        local fighting = LP.Game.InCombat()
+        if fighting or LP.Game.Stealthed() then LP.Sleep(not fighting) else LP.Wake() end
+        return
+    end
+    if event == "PLAYER_REGEN_ENABLED" and not LP.Game.Stealthed() then LP.Wake() end
     local fighting = LP.Game.InCombat()
-    -- a login or reload in the middle of a fight, or an event that arrives before the start of the fight was announced: asleep from now on
-    if fighting and not LP.sleeping and event ~= "PLAYER_REGEN_ENABLED" then LP.Sleep() end
-    if fighting and not KEEP[event] then return end   -- an event that was already on its way: ignored
+    local still = fighting or LP.Game.Stealthed()
+    -- a login or reload in the middle of a fight (or in stealth), or an event that arrives before the start of the fight was announced: asleep from now on
+    if still and not LP.sleeping and event ~= "PLAYER_REGEN_ENABLED" then LP.Sleep(not fighting) end
+    if still and not KEEP[event] then return end   -- an event that was already on its way: ignored
     LP.Dispatch(event, ...)
 end)
-pcall(frame.RegisterEvent, frame, "PLAYER_REGEN_DISABLED")
+for _, e in ipairs(ALWAYS) do pcall(frame.RegisterEvent, frame, e) end
 
 -- Helper functions -----------------------------------------------------------
 function LP.Print(msg)
@@ -911,6 +936,13 @@ SlashCmdList["PICKY"] = function(msg)
     elseif cmd == "stats" then
         local s = LP.db.stats
         LP.Print(L["Picked: %d | Invites: %d | Total tips: %s | Thanks sent: %d"]:format(s.picked, s.invited, LP.Money(s.tips), s.thanked))
+    elseif cmd == "block" then   -- the last blocked Picky action that the game reported, with what Picky had been doing
+        local b = LP.db and LP.db.lastBlock
+        if not b then LP.Print("no blocked action recorded") else
+            LP.pendingBlock = b
+            LP.Print("last block: " .. tostring(b.at))
+            LP.ReportBlock()
+        end
     elseif cmd == "taint" then
         LP.TaintScan(true)
     elseif cmd == "guard" then   -- diagnosis: works in combat too (it only prints)

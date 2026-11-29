@@ -442,14 +442,26 @@ LP.On("PARTY_INVITE_REQUEST", function(_, inviter)
 end)
 
 -- Blocked actions: WoW reports "Interface action failed because of an AddOn" without a name. This shows which function it was.
+-- What was Picky doing when the game says a Picky action was blocked? The handler only records (it also runs in combat, so no chat output there);
+-- the report is printed when the fight is over (Wake) and stays in the saved data for /picky block.
+function LP.ReportBlock()
+    local b = LP.pendingBlock
+    if not b then return end
+    LP.pendingBlock = nil
+    LP.Print("|cffff5555" .. b.event .. "|r " .. tostring(b.func) .. " | " .. (b.fighting and "in a fight" or "no fight") .. (b.stealth and ", stealthed" or "")
+        .. (b.sleeping and ", Picky asleep" or ", Picky awake"))
+    LP.Print("  last events Picky saw: " .. (#b.recent > 0 and table.concat(b.recent, ", ") or "none"))
+end
 for _, ev in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
     LP.On(ev, function(event, addon, func)
         if addon == "Picky" or addon == ADDON then
             LP.blockCount = (LP.blockCount or 0) + 1
-            if LP.db then
-                LP.Debug("blocked", "%s: %s", event, tostring(func))
-                LP.Print("|cffff5555" .. event .. "|r " .. tostring(func))
-            end
+            local b = { event = event, func = tostring(func), fighting = LP.Game.InCombat(), stealth = LP.Game.Stealthed(), sleeping = LP.sleeping,
+                recent = LP.RecentEvents(), at = date and date("%Y-%m-%d %H:%M:%S") or "" }
+            LP.lastBlock = b
+            if LP.db then LP.db.lastBlock = b end
+            LP.pendingBlock = b
+            if not b.fighting and LP.db then LP.Debug("blocked", "%s: %s", event, tostring(func)) LP.ReportBlock() end
         end
     end)
 end

@@ -2188,20 +2188,21 @@ local function WithSleep(fn)
     LP.replay, LP.deferred, LP.sleeping = keepReplay, keepDeferred, keepSleeping
     if not ok then error(err, 0) end
 end
-T("combat sleep: the fight switches every event off (only seven stay), the end of the fight registers them all again", function()
+T("combat sleep: the fight switches every event off (only nine stay), the end of the fight registers them all again", function()
     WithSleep(function(seen)
         FireOn("PLAYER_REGEN_DISABLED")
         truthy(LP.sleeping, "sleeping")
         eq(seen.unreg, 1, "all events switched off")
-        for _, e in ipairs({ "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD" }) do
+        for _, e in ipairs({ "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD",
+            "UPDATE_SHAPESHIFT_FORM", "UPDATE_STEALTH" }) do
             truthy(seen.reg[e], e .. " stays registered")   -- (a reload in combat still needs its login events)
         end
         local n = 0 for _ in pairs(seen.reg) do n = n + 1 end
-        eq(n, 7, "nothing else is registered while asleep")
+        eq(n, 9, "nothing else is registered while asleep")
         seen.reg = {}
         FireOn("PLAYER_REGEN_ENABLED")
         falsy(LP.sleeping, "awake again")
-        for _, e in ipairs({ "BAG_UPDATE_DELAYED", "GROUP_ROSTER_UPDATE", "PARTY_INVITE_REQUEST", "PLAYER_REGEN_DISABLED", "PICKY_TEST_EVENT" }) do
+        for _, e in ipairs({ "BAG_UPDATE_DELAYED", "GROUP_ROSTER_UPDATE", "PARTY_INVITE_REQUEST", "PLAYER_REGEN_DISABLED", "PICKY_TEST_EVENT", "UPDATE_SHAPESHIFT_FORM", "UPDATE_STEALTH" }) do
             truthy(seen.reg[e], e .. " registered again")
         end
         truthy(seen.unit.UNIT_SPELLCAST_SUCCEEDED, "own spell events are registered for the player only")
@@ -2378,6 +2379,90 @@ T("tooltips: the click area replaces the game's item tooltip with Picky's own (n
     truthy(ov, "no click area")
     WithGame({ HideGameTooltip = function() hid = hid + 1 end }, function() ov:GetScript("OnEnter")(ov) end)
     eq(hid, 1, "the game's tooltip stayed")
+end)
+local function Stealth(on, fn) WithGame({ Stealthed = function() return on end }, fn) end
+T("stealth: Picky sleeps quietly while stealthed (the window stays), ignores events, and wakes when the stealth ends", function()
+    WithSleep(function(seen)
+        local before = sleepSpy
+        Stealth(true, function() FireOn("UPDATE_SHAPESHIFT_FORM") end)
+        truthy(LP.sleeping, "not asleep in stealth")
+        falsy(LP.WindowHiddenForFight(), "the window was closed for stealth")
+        Stealth(true, function() FireOn("PICKY_TEST_EVENT") end)
+        eq(sleepSpy, before, "an event was handled in stealth")
+        Stealth(false, function() FireOn("UPDATE_STEALTH") end)
+        falsy(LP.sleeping, "still asleep after the stealth")
+        FireOn("PICKY_TEST_EVENT")
+        eq(sleepSpy, before + 1, "events are handled again after the stealth")
+    end)
+end)
+T("stealth: an event in stealth puts Picky to sleep (login while stealthed), and the end of a fight in stealth does not wake it", function()
+    WithSleep(function()
+        local before = sleepSpy
+        Stealth(true, function() FireOn("PICKY_TEST_EVENT") end)
+        eq(sleepSpy, before, "handled in stealth")
+        truthy(LP.sleeping, "an event in stealth did not put Picky to sleep")
+        Stealth(true, function() FireOn("PLAYER_REGEN_ENABLED") end)
+        truthy(LP.sleeping, "the end of a fight woke Picky although it is still stealthed")
+        Stealth(false, function() FireOn("PLAYER_REGEN_ENABLED") end)
+        falsy(LP.sleeping, "no stealth, no fight: still asleep")
+    end)
+end)
+T("stealth: a fight that starts in stealth still closes the window", function()
+    local win = _G.PickyFrame
+    local wasShown = win and win:IsShown()
+    LP.ShowUI()
+    win = _G.PickyFrame
+    WithSleep(function()
+        Stealth(true, function() FireOn("UPDATE_SHAPESHIFT_FORM") end)
+        truthy(win:IsShown(), "the window was closed in stealth")
+        FireOn("PLAYER_REGEN_DISABLED")
+        falsy(win:IsShown(), "the window stayed open when the fight began")
+        FireOn("PLAYER_REGEN_ENABLED")
+    end)
+    if not wasShown then win:Hide() end
+end)
+T("blocked action report: the last events are remembered (names and times, oldest first, at most 20)", function()
+    FireOn("PICKY_TEST_EVENT")
+    FireOn("PICKY_TEST_REPLAY")
+    local r = LP.RecentEvents()
+    truthy(r[#r]:find("^PICKY_TEST_REPLAY %-"), "the newest event is not last: " .. tostring(r[#r]))
+    truthy(r[#r - 1]:find("^PICKY_TEST_EVENT %-"), "the one before is wrong: " .. tostring(r[#r - 1]))
+    for _ = 1, 30 do FireOn("PICKY_TEST_EVENT") end
+    eq(#LP.RecentEvents(), 20, "at most 20 events")
+end)
+T("blocked action report: a blocked Picky action is recorded with the recent events, printed after the fight, other addons are ignored", function()
+    local keepDb, keepLast, keepPending = LP.db.lastBlock, LP.lastBlock, LP.pendingBlock
+    local keepCount = LP.blockCount
+    LP.lastBlock, LP.pendingBlock = nil, nil
+    FireOn("PICKY_TEST_EVENT")
+    InFight(function() LP.Dispatch("ADDON_ACTION_BLOCKED", "SomeOtherAddon", "Foo()") end)
+    eq(LP.lastBlock, nil, "another addon's block was recorded")
+    InFight(function() LP.Dispatch("ADDON_ACTION_BLOCKED", "Picky", "MainActionBar:SetPointBase()") end)
+    truthy(LP.lastBlock, "not recorded")
+    eq(LP.lastBlock.func, "MainActionBar:SetPointBase()", "function name")
+    eq(LP.lastBlock.fighting, true, "fight state")
+    truthy(#LP.lastBlock.recent >= 1, "no recent events")
+    truthy(LP.db.lastBlock == LP.lastBlock, "not saved for /picky block")
+    truthy(LP.pendingBlock, "nothing waits to be reported after the fight (it was printed in combat?)")
+    LP.ReportBlock()
+    eq(LP.pendingBlock, nil, "still pending after the report")
+    LP.db.lastBlock, LP.lastBlock, LP.pendingBlock, LP.blockCount = keepDb, keepLast, keepPending, keepCount
+end)
+T("blocked action report: after the fight the report is printed (nothing stays pending)", function()
+    local keepDb, keepLast, keepPending = LP.db.lastBlock, LP.lastBlock, LP.pendingBlock
+    WithSleep(function()
+        FireOn("PLAYER_REGEN_DISABLED")
+        InFight(function() LP.Dispatch("ADDON_ACTION_FORBIDDEN", "Picky", "CastSpellByName()") end)
+        truthy(LP.pendingBlock, "nothing recorded")
+        FireOn("PLAYER_REGEN_ENABLED")
+        eq(LP.pendingBlock, nil, "the report was not made after the fight")
+    end)
+    LP.db.lastBlock, LP.lastBlock, LP.pendingBlock = keepDb, keepLast, keepPending
+end)
+T("key bindings: Picky writes no BINDING_ globals (the game's key binding settings read them as tainted values)", function()
+    eq(rawget(_G, "BINDING_NAME_PICKY_TOGGLE"), nil, "toggle name")
+    eq(rawget(_G, "BINDING_NAME_PICKY_AD"), nil, "ad name")
+    eq(rawget(_G, "BINDING_HEADER_PICKY"), nil, "header")
 end)
 T("combat sleep: the sleep hint is only shown when asked for", function()
     falsy(LP.SleepsNow(), "no fight, no sleep")
