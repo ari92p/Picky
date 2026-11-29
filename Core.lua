@@ -199,6 +199,7 @@ function LP.Sleep()
     if LP.sleeping then return end
     LP.sleeping = true
     frame:UnregisterAllEvents()
+    if LP.FightHide then pcall(LP.FightHide) end   -- the window and the toast go away for the fight (nothing to click)
     for _, e in ipairs(STAY) do pcall(frame.RegisterEvent, frame, e) end
 end
 function LP.Wake()
@@ -210,6 +211,7 @@ function LP.Wake()
         pcall(frame.RegisterEvent, frame, "PLAYER_REGEN_DISABLED")
         -- what may have changed during the fight: read it again once
         for _, event in ipairs(LP.replay) do pcall(LP.Dispatch, event) end
+        if LP.FightShow then pcall(LP.FightShow) end   -- the window that was open comes back
     end
     local todo = LP.deferred
     LP.deferred = {}

@@ -2291,6 +2291,34 @@ T("combat sleep: it counts as a fight when the lock OR the fight state says so",
     WithGame({ InLockdown = yes, Fighting = no }, function() eq(LP.Game.InCombat(), true, "only the lock") end)
     WithGame({ InLockdown = no, Fighting = yes }, function() eq(LP.Game.InCombat(), true, "only the fight state") end)
 end)
+T("combat sleep: a window that is open when the fight starts is closed for the fight and opened again after it", function()
+    local win = _G.PickyFrame
+    local wasShown = win and win:IsShown()
+    LP.ShowUI()
+    win = _G.PickyFrame
+    WithSleep(function()
+        truthy(win:IsShown(), "window open before the fight")
+        FireOn("PLAYER_REGEN_DISABLED")
+        falsy(win:IsShown(), "the window stayed open in the fight")
+        truthy(LP.WindowHiddenForFight(), "not remembered")
+        FireOn("PLAYER_REGEN_ENABLED")
+        truthy(win:IsShown(), "the window did not come back after the fight")
+        falsy(LP.WindowHiddenForFight(), "still remembered")
+        win:Hide()
+        FireOn("PLAYER_REGEN_DISABLED")
+        FireOn("PLAYER_REGEN_ENABLED")
+        falsy(win:IsShown(), "a window that was closed came back")
+    end)
+    if not wasShown then win:Hide() end
+end)
+T("combat sleep: a toast that is showing is dismissed when the fight starts", function()
+    local keep, calls = LP.Toast.Dismiss, 0
+    LP.Toast.Dismiss = function() calls = calls + 1 end
+    local ok, err = pcall(function() WithSleep(function() FireOn("PLAYER_REGEN_DISABLED") end) end)
+    LP.Toast.Dismiss = keep
+    if not ok then error(err, 0) end
+    eq(calls, 1, "the toast was not dismissed")
+end)
 T("combat sleep: the sleep hint is only shown when asked for", function()
     falsy(LP.SleepsNow(), "no fight, no sleep")
     InFight(function() truthy(LP.SleepsNow(true), "asleep in a fight") end)

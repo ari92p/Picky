@@ -1761,6 +1761,22 @@ function LP.RefreshUI()
     else RefreshDev() end
 end
 
+-- Combat sleep: a window that is open when the fight starts is closed for the fight (and the toast with it), and opened again afterwards
+local hiddenForFight = false
+function LP.FightHide()
+    if LP.Toast and LP.Toast.Dismiss then LP.Toast.Dismiss() end
+    if win and win:IsShown() then
+        hiddenForFight = true
+        win:Hide()
+    end
+end
+function LP.FightShow()
+    if not hiddenForFight then return end
+    hiddenForFight = false
+    if win then win:Show() end
+end
+function LP.WindowHiddenForFight() return hiddenForFight end   -- seam for the self tests
+
 function LP.ShowUI()
     if LP.SleepsNow() then return end   -- the window (and the secure box button) is never built or opened in combat
     Build()
