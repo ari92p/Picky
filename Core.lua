@@ -951,6 +951,7 @@ SlashCmdList["PICKY"] = function(msg)
         LP.Print(("guard: driver function %s | frame made %s | %d secure buttons | click area shown %s | lock %s | fight %s"):format(
             tostring(drv), tostring(made), nb, tostring(ov and ov:IsShown()), tostring(LP.Game.InLockdown()), tostring(LP.Game.Fighting())))
         LP.Print(("guard driver: state-combat %s | its code last saw %s | hid %s button(s) at the last fight start"):format(tostring(state), tostring(last), tostring(hid)))
+        LP.Print(("Picky asleep %s | stealthed %s"):format(tostring(LP.sleeping), tostring(LP.Game.Stealthed())))
     elseif cmd == "dev" then
         LP.db.dev = not LP.db.dev
         LP.Print("Developer tab: " .. (LP.db.dev and "ON" or "OFF"))
