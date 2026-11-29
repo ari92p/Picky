@@ -110,6 +110,7 @@ M = [
     ("report: the copy box on request", "Core.lua", "if show and not LP.Game.InCombat() and LP.ShowCopy then", "if not LP.Game.InCombat() and LP.ShowCopy then"),
     ("report: no copy box in combat", "Core.lua", "if show and not LP.Game.InCombat() and LP.ShowCopy then", "if show and LP.ShowCopy then"),
     ("report: every line goes to the chat", "Core.lua", "for _, l in ipairs(lines) do LP.Print(l) end", ""),
+    ("report: the list can be emptied", "Core.lua", "function LP.ResetRecentEvents() ringE, ringT, ringN = {}, {}, 0 end", "function LP.ResetRecentEvents() end"),
     ("sleep: what changed is read again", "Core.lua", "for _, event in ipairs(LP.replay) do pcall(LP.Dispatch, event) end", ""),
     ("sleep: what is read again (equipment)", "Core.lua", 'LP.replay = { "PLAYER_EQUIPMENT_CHANGED", ', 'LP.replay = { '),
     ("sleep: an event in combat puts Picky to sleep", "Core.lua", 'if still and not LP.sleeping and event ~= "PLAYER_REGEN_ENABLED" then LP.Sleep(not fighting) end', ""),

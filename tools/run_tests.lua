@@ -2,7 +2,7 @@
 --   luajit tools/run_tests.lua [-v]
 -- The WoW API is replaced by a tiny mock: frames accept every call and do nothing, units/channels/spells are fixed values.
 -- This checks the LOGIC (chat detection, data, migration, flows). It does not show the real UI and not how the real client behaves.
-local verbose, seed, repeats, coverage, dataFile, inspect, bench = false, nil, 1, false, nil, false, false
+local verbose, seed, repeats, coverage, dataFile, inspect, bench, stealthed = false, nil, 1, false, nil, false, false, false
 do
     local i = 1
     local args = arg or {}
@@ -14,7 +14,8 @@ do
         elseif a == "--coverage" then coverage = true
         elseif a == "--data" then i = i + 1 dataFile = args[i]
         elseif a == "--inspect" then inspect = true
-        elseif a == "--bench" then bench = true end
+        elseif a == "--bench" then bench = true
+        elseif a == "--stealthed" then stealthed = true end
         i = i + 1
     end
 end
@@ -104,6 +105,7 @@ local timers = {}
 C_Timer = { After = function(sec, fn) timers[#timers + 1] = { sec = sec, fn = fn } end, NewTimer = function() return NewFrame() end, NewTicker = function() return NewFrame() end }
 
 -- player and world
+if stealthed then function IsStealthed() return true end end   -- --stealthed: the self tests also run in the game while the player is stealthed
 function UnitName() return "Tester" end
 function UnitClass() return "Rogue", "ROGUE", 4 end
 function UnitLevel() return 60 end

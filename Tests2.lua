@@ -2182,8 +2182,14 @@ local function WithSleep(fn)
     f.RegisterEvent = function(_, e) seen.reg[e] = true end
     f.RegisterUnitEvent = function(_, e) seen.unit[e] = true end
     LP.replay, LP.deferred = {}, {}
+    LP.sleeping = false   -- (the real player may be stealthed, so Picky may really be asleep: the test starts awake)
+    -- the tests do not depend on what the real player is doing: not stealthed unless a test says so (the self tests also run in the game)
+    local saveStealth = LP.Game.Stealthed
+    LP.Game.Stealthed = function() return false end
     local ok, err = pcall(fn, seen)
+    LP.Game.Stealthed = saveStealth
     LP.Wake()
+    LP.ResetRecentEvents()
     f.UnregisterAllEvents, f.RegisterEvent, f.RegisterUnitEvent = o1, o2, o3
     LP.replay, LP.deferred, LP.sleeping = keepReplay, keepDeferred, keepSleeping
     if not ok then error(err, 0) end
@@ -2429,35 +2435,46 @@ T("blocked action report: the last events are remembered (names and times, oldes
     truthy(r[#r - 1]:find("^PICKY_TEST_EVENT %-"), "the one before is wrong: " .. tostring(r[#r - 1]))
     for _ = 1, 30 do FireOn("PICKY_TEST_EVENT") end
     eq(#LP.RecentEvents(), 20, "at most 20 events")
+    LP.ResetRecentEvents()
+    eq(#LP.RecentEvents(), 0, "the list was not emptied")
 end)
-T("blocked action report: a blocked Picky action is recorded with the recent events, printed after the fight, other addons are ignored", function()
-    local keepDb, keepLast, keepPending = LP.db.lastBlock, LP.lastBlock, LP.pendingBlock
-    local keepCount = LP.blockCount
+local function KeepBlockState(fn)   -- runs fn; the block records are always put back (also when fn fails: they are saved data)
+    local keepDb, keepLast, keepPending, keepCount = LP.db.lastBlock, LP.lastBlock, LP.pendingBlock, LP.blockCount
     LP.lastBlock, LP.pendingBlock = nil, nil
-    FireOn("PICKY_TEST_EVENT")
-    InFight(function() LP.Dispatch("ADDON_ACTION_BLOCKED", "SomeOtherAddon", "Foo()") end)
-    eq(LP.lastBlock, nil, "another addon's block was recorded")
-    InFight(function() LP.Dispatch("ADDON_ACTION_BLOCKED", "Picky", "MainActionBar:SetPointBase()") end)
-    truthy(LP.lastBlock, "not recorded")
-    eq(LP.lastBlock.func, "MainActionBar:SetPointBase()", "function name")
-    eq(LP.lastBlock.fighting, true, "fight state")
-    truthy(#LP.lastBlock.recent >= 1, "no recent events")
-    truthy(LP.db.lastBlock == LP.lastBlock, "not saved for /picky block")
-    truthy(LP.pendingBlock, "nothing waits to be reported after the fight (it was printed in combat?)")
-    LP.ReportBlock()
-    eq(LP.pendingBlock, nil, "still pending after the report")
+    local ok, err = pcall(fn)
     LP.db.lastBlock, LP.lastBlock, LP.pendingBlock, LP.blockCount = keepDb, keepLast, keepPending, keepCount
+    LP.ResetRecentEvents()
+    if not ok then error(err, 0) end
+end
+T("blocked action report: a blocked Picky action is recorded with the recent events, printed after the fight, other addons are ignored", function()
+    KeepBlockState(function()
+        FireOn("PICKY_TEST_EVENT")
+        InFight(function() LP.Dispatch("ADDON_ACTION_BLOCKED", "SomeOtherAddon", "Foo()") end)
+        eq(LP.lastBlock, nil, "another addon's block was recorded")
+        InFight(function() LP.Dispatch("ADDON_ACTION_BLOCKED", "Picky", "MainActionBar:SetPointBase()") end)
+        truthy(LP.lastBlock, "not recorded")
+        eq(LP.lastBlock.func, "MainActionBar:SetPointBase()", "function name")
+        eq(LP.lastBlock.fighting, true, "fight state")
+        truthy(#LP.lastBlock.recent >= 1, "no recent events")
+        truthy(LP.db.lastBlock == LP.lastBlock, "not saved for /picky block")
+        truthy(LP.pendingBlock, "nothing waits to be reported after the fight (it was printed in combat?)")
+        LP.ReportBlock()
+        eq(LP.pendingBlock, nil, "still pending after the report")
+    end)
 end)
 T("blocked action report: after the fight the report is printed (nothing stays pending)", function()
-    local keepDb, keepLast, keepPending = LP.db.lastBlock, LP.lastBlock, LP.pendingBlock
-    WithSleep(function()
-        FireOn("PLAYER_REGEN_DISABLED")
-        InFight(function() LP.Dispatch("ADDON_ACTION_FORBIDDEN", "Picky", "CastSpellByName()") end)
-        truthy(LP.pendingBlock, "nothing recorded")
-        FireOn("PLAYER_REGEN_ENABLED")
-        eq(LP.pendingBlock, nil, "the report was not made after the fight")
+    KeepBlockState(function()
+        WithSleep(function()
+            FireOn("PLAYER_REGEN_DISABLED")
+            InFight(function() LP.Dispatch("ADDON_ACTION_FORBIDDEN", "Picky", "CastSpellByName()") end)
+            truthy(LP.pendingBlock, "nothing recorded")
+            FireOn("PLAYER_REGEN_ENABLED")
+            eq(LP.pendingBlock, nil, "the report was not made after the fight")
+        end)
     end)
-    LP.db.lastBlock, LP.lastBlock, LP.pendingBlock = keepDb, keepLast, keepPending
+end)
+T("blocked action report: the self tests leave no block record in the saved data", function()
+    eq(LP.db.lastBlock, nil, "a block record is left in the saved data (a test wrote it)")
 end)
 T("diagnosis output: goes to the chat and, on request out of combat, into a copyable box; in combat only to the chat", function()
     local keepShow, keepReport, keepPrint = LP.ShowCopy, LP.lastReport, LP.Print

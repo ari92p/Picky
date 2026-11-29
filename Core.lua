@@ -226,6 +226,7 @@ function LP.RecentEvents()
     end
     return out
 end
+function LP.ResetRecentEvents() ringE, ringT, ringN = {}, {}, 0 end   -- (the self tests fire many events: they must not stay in the list)
 -- quiet = asleep only because of stealth (the window stays as it is); otherwise the fight: window and toast go away too
 function LP.Sleep(quiet)
     if not LP.sleeping then
@@ -951,6 +952,12 @@ SlashCmdList["PICKY"] = function(msg)
         if LP.SleepsNow() then return end
         if LP.ShowCopy and LP.lastReport ~= "" then LP.ShowCopy(LP.lastReport) else LP.Print("nothing to copy yet: try /picky guard, /picky taint or /picky block") end
     elseif cmd == "block" then   -- the last blocked Picky action that the game reported, with what Picky had been doing
+        if (msg or ""):lower():find("clear", 1, true) then
+            if LP.db then LP.db.lastBlock = nil end
+            LP.lastBlock, LP.pendingBlock = nil, nil
+            LP.Print("blocked action record cleared")
+            return
+        end
         local b = LP.db and LP.db.lastBlock
         if not b then LP.Print("no blocked action recorded") else
             LP.pendingBlock = b
