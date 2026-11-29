@@ -183,7 +183,8 @@ LP.deferred = {}   -- timers that came due in combat: they run after it
 -- Events that are still handled in combat: logging in (not a fight action), the saving at logout, the diagnosis of blocked actions (passive: it only logs)
 local KEEP = { ADDON_LOADED = true, PLAYER_LOGIN = true, PLAYER_ENTERING_WORLD = true, PLAYER_LOGOUT = true, PLAYER_REGEN_ENABLED = true,
     PLAYER_REGEN_DISABLED = true, ADDON_ACTION_BLOCKED = true, ADDON_ACTION_FORBIDDEN = true }
-local STAY = { "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }   -- stay registered while asleep
+local STAY = { "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN",
+    "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD" }   -- stay registered while asleep (a reload in combat still needs its login events)
 LP.replay = { "PLAYER_EQUIPMENT_CHANGED", "SKILL_LINES_CHANGED", "GROUP_ROSTER_UPDATE", "BAG_UPDATE_DELAYED" }   -- read again once after a fight
 function LP.Dispatch(event, ...)   -- hands an event to Picky's handlers (without the combat gate of the event frame; the tests of single handlers use it)
     local list = handlers[event]

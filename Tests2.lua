@@ -2188,16 +2188,16 @@ local function WithSleep(fn)
     LP.replay, LP.deferred, LP.sleeping = keepReplay, keepDeferred, keepSleeping
     if not ok then error(err, 0) end
 end
-T("combat sleep: the fight switches every event off (only four stay), the end of the fight registers them all again", function()
+T("combat sleep: the fight switches every event off (only seven stay), the end of the fight registers them all again", function()
     WithSleep(function(seen)
         FireOn("PLAYER_REGEN_DISABLED")
         truthy(LP.sleeping, "sleeping")
         eq(seen.unreg, 1, "all events switched off")
-        for _, e in ipairs({ "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
-            truthy(seen.reg[e], e .. " stays registered")
+        for _, e in ipairs({ "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD" }) do
+            truthy(seen.reg[e], e .. " stays registered")   -- (a reload in combat still needs its login events)
         end
         local n = 0 for _ in pairs(seen.reg) do n = n + 1 end
-        eq(n, 4, "nothing else is registered while asleep")
+        eq(n, 7, "nothing else is registered while asleep")
         seen.reg = {}
         FireOn("PLAYER_REGEN_ENABLED")
         falsy(LP.sleeping, "awake again")
