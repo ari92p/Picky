@@ -2319,6 +2319,32 @@ T("combat sleep: a toast that is showing is dismissed when the fight starts", fu
     if not ok then error(err, 0) end
     eq(calls, 1, "the toast was not dismissed")
 end)
+T("combat sleep: every secure Picky button is under the combat guard (a secure state driver hides it when the fight starts)", function()
+    truthy(#LP.pickButtons >= 1, "no pick buttons")
+    local guarded = {}
+    for _, b in ipairs(LP.guarded) do guarded[b] = true end
+    for i, s in ipairs(LP.pickButtons) do truthy(guarded[s.b], "pick button " .. i .. " is not guarded") end
+    truthy(LP.GUARD_SNIPPET:find(":Hide()", 1, true), "the snippet hides nothing")
+    truthy(LP.GUARD_SNIPPET:find('newstate == "1"', 1, true), "the snippet does not wait for the fight")
+    truthy(not LP.GUARD_SNIPPET:find(":Show()", 1, true), "the snippet shows something")
+    local n = #LP.guarded
+    InFight(function() falsy(LP.GuardSecure({}), "a button was guarded in combat") end)
+    eq(#LP.guarded, n, "guarded in combat")
+end)
+T("combat sleep: a tooltip that belongs to Picky goes away when the fight starts, any other tooltip stays", function()
+    local hidden = 0
+    local mine = LP.pickButtons[1].b
+    WithGame({ TooltipOwner = function() return mine end, HideTooltip = function() hidden = hidden + 1 end }, function() LP.HideOwnTooltip() end)
+    eq(hidden, 1, "the tooltip of a pick button stayed")
+    local named = { GetName = function() return "PickyFrameSomething" end }
+    WithGame({ TooltipOwner = function() return named end, HideTooltip = function() hidden = hidden + 1 end }, function() LP.HideOwnTooltip() end)
+    eq(hidden, 2, "the tooltip of a Picky frame stayed")
+    local other = { GetName = function() return "ContainerFrame1Item1" end }
+    WithGame({ TooltipOwner = function() return other end, HideTooltip = function() hidden = hidden + 1 end }, function() LP.HideOwnTooltip() end)
+    eq(hidden, 2, "a foreign tooltip was hidden")
+    WithGame({ TooltipOwner = function() return nil end, HideTooltip = function() hidden = hidden + 1 end }, function() LP.HideOwnTooltip() end)
+    eq(hidden, 2, "no tooltip, nothing to hide")
+end)
 T("combat sleep: the sleep hint is only shown when asked for", function()
     falsy(LP.SleepsNow(), "no fight, no sleep")
     InFight(function() truthy(LP.SleepsNow(true), "asleep in a fight") end)

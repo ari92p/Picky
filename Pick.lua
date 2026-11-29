@@ -130,7 +130,41 @@ overlay:Hide()
 -- No click hooks on Picky's secure buttons (click area, box button, test slots): PreClick/PostClick would run Picky's code inside the
 -- click of a protected button. Instead the pick target is noticed when the cast STARTS: a click on one of these buttons has the mouse over it.
 LP.pickButtons = {}
-function LP.RegisterPickButton(b, target) LP.pickButtons[#LP.pickButtons + 1] = { b = b, target = target } end
+-- Combat: addon code cannot hide a secure button once the fight has started, so a button that was shown stays clickable (and shows its tooltip)
+-- for the whole fight. A secure STATE DRIVER can: when the fight starts it runs a small restricted snippet that hides all of Picky's secure
+-- buttons (and does nothing else, so unlike a visibility driver it never shows them again by itself). Out of combat only (frame refs).
+LP.GUARD_SNIPPET = [[ if newstate == "1" then local n = self:GetAttribute("count") or 0 for i = 1, n do local f = self:GetFrameRef("b" .. i) if f then f:Hide() end end end ]]
+LP.guarded = {}
+local guard, guardCount = nil, 0
+function LP.GuardSecure(b)
+    if LP.Game.InCombat() then return false end
+    LP.guarded[#LP.guarded + 1] = b
+    if not RegisterStateDriver then return false end
+    return (pcall(function()
+        if not guard then
+            guard = CreateFrame("Frame", "PickyCombatGuard", UIParent, "SecureHandlerStateTemplate")
+            guard:SetAttribute("_onstate-combat", LP.GUARD_SNIPPET)
+            RegisterStateDriver(guard, "combat", "[combat] 1; 0")
+        end
+        guardCount = guardCount + 1
+        guard:SetFrameRef("b" .. guardCount, b)
+        guard:SetAttribute("count", guardCount)
+    end))
+end
+-- A tooltip that belongs to one of Picky's buttons or frames goes away when the fight starts (the hint and the bag tooltip built by the click area)
+function LP.HideOwnTooltip()
+    local owner = LP.Game.TooltipOwner()
+    if not owner then return end
+    for _, s in ipairs(LP.pickButtons) do
+        if s.b == owner then LP.Game.HideTooltip() return end
+    end
+    local name = owner.GetName and owner:GetName()
+    if name and name:find("^Picky") then LP.Game.HideTooltip() end
+end
+function LP.RegisterPickButton(b, target)
+    LP.pickButtons[#LP.pickButtons + 1] = { b = b, target = target }
+    LP.GuardSecure(b)
+end
 -- What the mouse is over, among the registered buttons: { bag =, slot =, trade = } or nil
 function LP.ClickedPickTarget()
     for _, s in ipairs(LP.pickButtons) do
