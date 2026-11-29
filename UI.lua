@@ -1697,7 +1697,7 @@ local function Build()
     win.finder = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
     win.finder:SetSize(100, 26)
     win.finder:SetPoint("TOPRIGHT", -58, -30)
-    win.finder:SetScript("OnClick", function() LP.SetFinder(not LP.db.finder.enabled, true) end)
+    win.finder:SetScript("OnClick", function() LP.ToggleDuty(true) end)
     win.box = MakeBoxButton(win)
     win.box.holder:SetPoint("TOPRIGHT", -20, -28)
 
@@ -1909,7 +1909,7 @@ function LP.BuildMinimap()
     mm:RegisterForDrag("LeftButton")
     mm:SetScript("OnClick", function(_, b)
         if b == "RightButton" then
-            LP.SetFinder(not LP.db.finder.enabled)
+            LP.ToggleDuty()
         elseif IsShiftKeyDown() then
             LP.PostAd(true)   -- a click is allowed to post to channels (a timer is not)
         else

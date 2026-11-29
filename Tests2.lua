@@ -2278,6 +2278,19 @@ T("combat sleep: the Picky window is neither built nor opened in combat, no anno
     LP.lastAd = keepAd
     if win and wasShown then win:Show() end
 end)
+T("combat sleep: duty cannot be switched on or off in combat (minimap, slash command, window)", function()
+    local keep = LP.db.finder.enabled
+    LP.db.finder.enabled = false
+    InFight(function() LP.ToggleDuty(true) end)
+    eq(LP.db.finder.enabled, false, "duty was switched in combat")
+    LP.db.finder.enabled = keep
+end)
+T("combat sleep: it counts as a fight when the lock OR the fight state says so", function()
+    local no, yes = function() return false end, function() return true end
+    WithGame({ InLockdown = no, Fighting = no }, function() eq(LP.Game.InCombat(), false, "neither") end)
+    WithGame({ InLockdown = yes, Fighting = no }, function() eq(LP.Game.InCombat(), true, "only the lock") end)
+    WithGame({ InLockdown = no, Fighting = yes }, function() eq(LP.Game.InCombat(), true, "only the fight state") end)
+end)
 T("combat sleep: the sleep hint is only shown when asked for", function()
     falsy(LP.SleepsNow(), "no fight, no sleep")
     InFight(function() truthy(LP.SleepsNow(true), "asleep in a fight") end)

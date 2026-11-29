@@ -17,7 +17,10 @@ LP.Game = {
     -- The client hands out "secret" values (chat texts, numbers) in some situations; code that is tainted cannot read them
     -- ("attempt to index local 'msg' (a secret string value ...)"). Everything that reads event texts asks this first and skips a secret one.
     IsSecret = function(v) return issecretvalue and issecretvalue(v) and true or false end,
-    InCombat = function() return InCombatLockdown and InCombatLockdown() and true or false end,
+    InLockdown = function() return InCombatLockdown and InCombatLockdown() and true or false end,   -- protected frames are locked
+    Fighting = function() return UnitAffectingCombat and UnitAffectingCombat("player") and true or false end,   -- simply "in a fight"
+    InCombat = function() return (LP.Game.InLockdown() or LP.Game.Fighting()) and true or false end,   -- either one (they can differ for a moment)
+
     -- What is under the mouse (modern client: GetMouseFoci, older: GetMouseFocus). Picky never asks in combat (see CheckOverlayAtMouse).
     MouseFocus = function()
         if GetMouseFoci then
@@ -846,7 +849,7 @@ SlashCmdList["PICKY"] = function(msg)
     if cmd == "" or cmd == "show" then
         LP.ToggleUI()
     elseif cmd == "duty" or cmd == "dienst" then
-        LP.SetFinder(not LP.db.finder.enabled)
+        LP.ToggleDuty()
     elseif cmd == "stats" then
         local s = LP.db.stats
         LP.Print(L["Picked: %d | Invites: %d | Total tips: %s | Thanks sent: %d"]:format(s.picked, s.invited, LP.Money(s.tips), s.thanked))

@@ -60,6 +60,11 @@ function LP.RefreshAll()
     if LP.UpdateMinimapState then pcall(LP.UpdateMinimapState) end
 end
 
+-- Duty on/off by the player (minimap, slash command, window): not in combat (combat sleep)
+function LP.ToggleDuty(silent)
+    if LP.SleepsNow() then return end
+    LP.SetFinder(not LP.db.finder.enabled, silent)
+end
 function LP.SetFinder(on, silent)
     LP.db.finder.enabled = on and true or false
     LP.Feed("finder", LP.db.finder.enabled and L["On duty"] or L["Off duty"])
