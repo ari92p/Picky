@@ -39,6 +39,10 @@ def main():
                 # Allowed: the combat guard (Pick.lua), a "combat" driver whose snippet only HIDES (it never shows anything again by itself).
                 if re.search(r'\bRegister(State|Attribute)Driver\b', line) and 'RegisterStateDriver(guard, "combat", "[combat] fight; calm")' not in line and "if not RegisterStateDriver then return false end" not in line and "function LP.GuardInfo()" not in line and "return RegisterStateDriver ~= nil, guard ~= nil" not in line:
                     problems.append(f"{name}:{lineno}: state drivers are not allowed (they show frames again by themselves)")
+                # Picky's tooltips go through LP.Tip(): the game's GameTooltip creates its text lines for whoever needs them first, and lines that Picky's
+                # code created are tainted for good (the game reads them for every tooltip). Reading (GetOwner, GetItem, IsShown) is fine.
+                if "HideGameTooltip = function" not in line and re.search(r'\bGameTooltip:(SetOwner|SetText|AddLine|AddDoubleLine|SetBagItem|SetHyperlink|SetTradeTargetItem|ClearLines|Show|Hide)\b', line):
+                    problems.append(f"{name}:{lineno}: use LP.Tip() for Picky's tooltips, not GameTooltip")
                 # A protected child makes its parent protected: Blizzard's own code is then blocked in combat ("PickyFrame:Hide()").
                 m2 = re.search(r'CreateFrame\(\s*"[^"]*"\s*,\s*[^,]+,\s*([^,]+),\s*"[^"]*Secure\w*Template', line)
                 if m2 and m2.group(1).strip() != "UIParent":

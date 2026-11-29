@@ -1636,7 +1636,7 @@ T("scenario: hover a box, the fight starts, move the mouse around, move the box:
         WithGame({ InCombat = function() return true end, MouseFocus = function() asked = asked + 1 return other end }, function()
             -- the mouse enters the area in combat: it still shows its tooltip (the slot below it cannot)
             area:GetScript("OnEnter")(area)
-            truthy(GameTooltip:GetOwner() == area, "no tooltip over the area in combat")
+            truthy(LP.Tip():GetOwner() == area, "no tooltip over the area in combat")
             -- an item tooltip elsewhere (the game's hook calls this): nothing is asked, the area does not move
             LP.CheckOverlayAtMouse()
             Tick(area)
@@ -1897,7 +1897,7 @@ T("combat: a click area that is already over a slot keeps its tooltip (the slot 
     local ok, err = pcall(function()
         WithGame({ InCombat = function() return true end }, function()
             ov:GetScript("OnEnter")(ov)
-            truthy(GameTooltip:GetOwner() == ov, "no tooltip over a slot that has a click area")
+            truthy(LP.Tip():GetOwner() == ov, "no tooltip over a slot that has a click area")
             ov:GetScript("OnLeave")(ov)
         end)
     end)
@@ -1906,9 +1906,9 @@ T("combat: a click area that is already over a slot keeps its tooltip (the slot 
 end)
 T("combat: the box button does not touch the tooltip when entered", function()
     WithBoxButton({ { bag = 2, slot = 5, id = 4634, action = "pick", req = 70 } }, function(b)
-        local before = GameTooltip:GetOwner()
+        local before = LP.Tip():GetOwner()
         WithGame({ InCombat = function() return true end }, function() b:GetScript("OnEnter")(b) end)
-        truthy(GameTooltip:GetOwner() == before, "the tooltip got a new owner in combat")
+        truthy(LP.Tip():GetOwner() == before, "the tooltip got a new owner in combat")
     end)
 end)
 T("combat: no Picky frame of its own builds a tooltip when the mouse enters it (tabs, minimap button, box button)", function()
@@ -1919,9 +1919,9 @@ T("combat: no Picky frame of its own builds a tooltip when the mouse enters it (
         for i, f in ipairs(frames) do
             local fn = f.GetScript and f:GetScript("OnEnter")
             if fn then
-                local before = GameTooltip:GetOwner()
+                local before = LP.Tip():GetOwner()
                 WithGame({ InCombat = function() return true end }, function() fn(f) end)
-                truthy(GameTooltip:GetOwner() == before, "frame " .. i .. " built a tooltip in combat")
+                truthy(LP.Tip():GetOwner() == before, "frame " .. i .. " built a tooltip in combat")
             end
         end
     end)
@@ -2366,6 +2366,18 @@ T("taint scan: lists what Picky tainted, counts other addons separately, and doe
     local inFight
     WithGame({ InCombat = function() return true end }, function() inFight = LP.TaintScan(false) end)
     eq(inFight, nil, "scanned in combat")
+end)
+T("tooltips: Picky shows its tooltips in its own tooltip, never in the game's GameTooltip (it would own the text lines the game reads)", function()
+    truthy(LP.Tip(), "no own tooltip")
+    truthy(LP.Tip() ~= GameTooltip, "Picky's tooltip is the game's GameTooltip")
+    truthy(LP.Tip() == LP.Tip(), "a new tooltip every time")
+end)
+T("tooltips: the click area replaces the game's item tooltip with Picky's own (no two tooltips at once)", function()
+    local hid = 0
+    local ov = _G.PickyOverlay
+    truthy(ov, "no click area")
+    WithGame({ HideGameTooltip = function() hid = hid + 1 end }, function() ov:GetScript("OnEnter")(ov) end)
+    eq(hid, 1, "the game's tooltip stayed")
 end)
 T("combat sleep: the sleep hint is only shown when asked for", function()
     falsy(LP.SleepsNow(), "no fight, no sleep")

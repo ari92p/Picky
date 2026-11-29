@@ -9,7 +9,7 @@ local win, pages, tabs = nil, {}, {}
 -- In combat Picky's own mouse reactions do nothing (no tooltips, no clicks that read game state): nothing the mouse does in a fight may
 -- start work in our code. A tooltip is only hidden when it is ours.
 local function NoCombat(fn) return function(...) if LP.Game.InCombat() then return end return fn(...) end end
-local function HideTip(self) if GameTooltip:GetOwner() == self then GameTooltip:Hide() end end
+local function HideTip(self) if LP.Tip():GetOwner() == self then LP.Tip():Hide() end end
 LP.TabFrames = function() return tabs end   -- seam for the self tests
 local rows = {}
 local refreshers = {}      -- functions that reload the settings widgets from the DB
@@ -129,9 +129,9 @@ local function CreateTab(parent)
         if self.customMouseUpHandler then self.customMouseUpHandler(self, button, true) end
     end)
     tab:SetScript("OnEnter", function(self)   -- (kept out of combat by GuardTabTooltip below)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(self.tooltipText)
-        GameTooltip:Show()
+        LP.Tip():SetOwner(self, "ANCHOR_RIGHT")
+        LP.Tip():SetText(self.tooltipText)
+        LP.Tip():Show()
     end)
     tab:SetScript("OnLeave", HideTip)
     tab.SetCustomOnMouseUpHandler = function(self, fn) self.customMouseUpHandler = fn end
@@ -416,19 +416,19 @@ local function MeasuredHeight(fs, text, width, lineH)
 end
 
 local function BoxTip(self)
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    LP.Tip():SetOwner(self, "ANCHOR_RIGHT")
     local shown = false
-    if self.item then shown = pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. self.item) end
-    if not shown then GameTooltip:SetText(self.label or "?", 1, 1, 1) end
-    if self.hint then GameTooltip:AddLine(self.hint, 0.8, 0.8, 0.8, true) end
+    if self.item then shown = pcall(LP.Tip().SetHyperlink, LP.Tip(), "item:" .. self.item) end
+    if not shown then LP.Tip():SetText(self.label or "?", 1, 1, 1) end
+    if self.hint then LP.Tip():AddLine(self.hint, 0.8, 0.8, 0.8, true) end
     local skill = LP.Skill()
     if self.skill and self.skill > 1 then
         local ok = skill >= self.skill
-        GameTooltip:AddLine(L["Needs skill %d"]:format(self.skill), ok and 0.3 or 1, ok and 0.9 or 0.35, ok and 0.55 or 0.35)
+        LP.Tip():AddLine(L["Needs skill %d"]:format(self.skill), ok and 0.3 or 1, ok and 0.9 or 0.35, ok and 0.55 or 0.35)
     elseif self.skill then
-        GameTooltip:AddLine(L["No skill requirement"], 0.8, 0.8, 0.8)
+        LP.Tip():AddLine(L["No skill requirement"], 0.8, 0.8, 0.8)
     end
-    GameTooltip:Show()
+    LP.Tip():Show()
 end
 
 local function NewIconButton(parent)
@@ -499,9 +499,9 @@ local function NewCard(parent)
     end)
     c.map:SetScript("OnEnter", function(self)
         if LP.Game.InCombat() then return end
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["Click: open the map and set a pin"])
-        GameTooltip:Show()
+        LP.Tip():SetOwner(self, "ANCHOR_RIGHT")
+        LP.Tip():SetText(L["Click: open the map and set a pin"])
+        LP.Tip():Show()
     end)
     c.map:SetScript("OnLeave", HideTip)
     c.note = FS(c, "GameFontHighlightSmall")
@@ -1041,11 +1041,11 @@ local function GetRealSlot(p, i)
     b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
     b:SetScript("OnEnter", function(self)
         if LP.Game.InCombat() or not self.bag then return end
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetBagItem(self.bag, self.slot)
-        GameTooltip:AddLine(" ")
-        SlotHint(GameTooltip, self.req)
-        GameTooltip:Show()
+        LP.Tip():SetOwner(self, "ANCHOR_RIGHT")
+        LP.Tip():SetBagItem(self.bag, self.slot)
+        LP.Tip():AddLine(" ")
+        SlotHint(LP.Tip(), self.req)
+        LP.Tip():Show()
     end)
     b:SetScript("OnLeave", HideTip)
     Float(b, holder)
@@ -1214,12 +1214,12 @@ local function BuildDebug(p)
     sim.tag:SetPoint("BOTTOMRIGHT", -2, 2)
     sim:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
     local function SimTooltip(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["Practice box (simulated)"])
-        GameTooltip:AddLine(simLocked and L["Locked"] or L["Unlocked"], 1, simLocked and 0.2 or 1, 0.2)
-        GameTooltip:AddLine(" ")
-        GameTooltip:AddLine("|cff00ccffPicky|r  |cff4de88a" .. (simLocked and L["Right-click to pick (simulated)"] or L["Right-click to open (simulated)"]) .. "|r")
-        GameTooltip:Show()
+        LP.Tip():SetOwner(self, "ANCHOR_RIGHT")
+        LP.Tip():SetText(L["Practice box (simulated)"])
+        LP.Tip():AddLine(simLocked and L["Locked"] or L["Unlocked"], 1, simLocked and 0.2 or 1, 0.2)
+        LP.Tip():AddLine(" ")
+        LP.Tip():AddLine("|cff00ccffPicky|r  |cff4de88a" .. (simLocked and L["Right-click to pick (simulated)"] or L["Right-click to open (simulated)"]) .. "|r")
+        LP.Tip():Show()
     end
     sim:SetScript("OnEnter", NoCombat(SimTooltip))
     sim:SetScript("OnLeave", HideTip)
@@ -1592,23 +1592,23 @@ local function MakeBoxButton(parent)
     LP.RegisterPickButton(b, function(self) local e = self.entry if e and e.action == "pick" then return e.bag, e.slot end end)
     b:SetScript("OnEnter", function(self)
         if LP.Game.InCombat() then return end   -- no tooltip work in combat
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
+        LP.Tip():SetOwner(self, "ANCHOR_BOTTOMLEFT")
         local e = self.entry
         if e then
-            GameTooltip:SetBagItem(e.bag, e.slot)
-            GameTooltip:AddLine(" ")
-            GameTooltip:AddLine("|cff00ccffPicky|r  |cff4de88a" .. (e.action == "pick" and L["Click: pick the next box"] or L["Click: open the next box"]) .. "|r")
+            LP.Tip():SetBagItem(e.bag, e.slot)
+            LP.Tip():AddLine(" ")
+            LP.Tip():AddLine("|cff00ccffPicky|r  |cff4de88a" .. (e.action == "pick" and L["Click: pick the next box"] or L["Click: open the next box"]) .. "|r")
             local nPick, nOpen = 0, 0
             for _, x in ipairs(LP.boxes) do if x.action == "pick" then nPick = nPick + 1 else nOpen = nOpen + 1 end end
-            GameTooltip:AddLine(L["%d to pick, %d to open"]:format(nPick, nOpen), 0.8, 0.8, 0.8)
+            LP.Tip():AddLine(L["%d to pick, %d to open"]:format(nPick, nOpen), 0.8, 0.8, 0.8)
         else
-            GameTooltip:AddLine("Picky", 1, 0.82, 0)
-            GameTooltip:AddLine(L["No box to pick or open in your bags"], 1, 1, 1)
+            LP.Tip():AddLine("Picky", 1, 0.82, 0)
+            LP.Tip():AddLine(L["No box to pick or open in your bags"], 1, 1, 1)
         end
-        if (LP.boxesTooHigh or 0) > 0 then GameTooltip:AddLine(L["%d need more skill"]:format(LP.boxesTooHigh), 1, 0.5, 0.3) end
-        GameTooltip:Show()
+        if (LP.boxesTooHigh or 0) > 0 then LP.Tip():AddLine(L["%d need more skill"]:format(LP.boxesTooHigh), 1, 0.5, 0.3) end
+        LP.Tip():Show()
     end)
-    b:SetScript("OnLeave", function(self) if GameTooltip:GetOwner() == self then GameTooltip:Hide() end end)
+    b:SetScript("OnLeave", function(self) if LP.Tip():GetOwner() == self then LP.Tip():Hide() end end)
     b:SetScript("OnUpdate", function(self)
         if LP.Game.InCombat() then return end
         if self.glow:IsShown() then self.glow:SetAlpha(0.55 + 0.45 * math.sin(GetTime() * 3)) end
@@ -1661,7 +1661,7 @@ function LP.ApplyBoxButton()
     end
     UpdateBoxCooldown(b)
     -- the tooltip is built when the mouse enters: build it again now, otherwise it still shows the box that was just handled
-    if GameTooltip:IsShown() and GameTooltip:GetOwner() == b then
+    if LP.Tip():IsShown() and LP.Tip():GetOwner() == b then
         local fn = b:GetScript("OnEnter")
         if fn then fn(b) end
     end
@@ -1881,23 +1881,23 @@ function LP.UpdateMinimapState()
 end
 
 local function MinimapTooltip(self)
-    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-    GameTooltip:AddLine("Picky", 1, 0.82, 0)
+    LP.Tip():SetOwner(self, "ANCHOR_LEFT")
+    LP.Tip():AddLine("Picky", 1, 0.82, 0)
     local st = LP.GetState()
-    GameTooltip:AddLine(L["Duty"] .. ": " .. (st.on and ("|cff4de88a" .. L["on"] .. "|r") or ("|cff9d9d9d" .. L["off"] .. "|r")), 1, 1, 1)
+    LP.Tip():AddLine(L["Duty"] .. ": " .. (st.on and ("|cff4de88a" .. L["on"] .. "|r") or ("|cff9d9d9d" .. L["off"] .. "|r")), 1, 1, 1)
     if st.phase == "grouped" then
-        GameTooltip:AddLine(L["In group"] .. ": " .. st.current.name, 1, 1, 1)
+        LP.Tip():AddLine(L["In group"] .. ": " .. st.current.name, 1, 1, 1)
     elseif st.phase == "invited" then
-        GameTooltip:AddLine(L["Invited"] .. ": " .. st.current.name, 1, 1, 1)
+        LP.Tip():AddLine(L["Invited"] .. ": " .. st.current.name, 1, 1, 1)
     end
-    if st.waiting > 0 then GameTooltip:AddLine(L["Queue"] .. ": " .. st.waiting, 1, 1, 1) end
-    if LP.boxes and #LP.boxes > 0 then GameTooltip:AddLine("|cffffd100" .. L["%d boxes in your bags"]:format(#LP.boxes) .. "|r", 1, 1, 1) end
-    GameTooltip:AddLine(L["Picked %d  ·  Tips %s"]:format(st.picked or 0, LP.Money(st.tips or 0)), 0.7, 0.7, 0.7)
-    GameTooltip:AddLine(" ")
-    GameTooltip:AddLine("|cffffd100" .. L["Click"] .. "|r " .. L["open window"], 1, 1, 1)
-    GameTooltip:AddLine("|cffffd100" .. L["Right-click"] .. "|r " .. L["toggle duty"], 1, 1, 1)
-    GameTooltip:AddLine("|cffffd100" .. L["Shift-click"] .. "|r " .. L["announce"], 1, 1, 1)
-    GameTooltip:Show()
+    if st.waiting > 0 then LP.Tip():AddLine(L["Queue"] .. ": " .. st.waiting, 1, 1, 1) end
+    if LP.boxes and #LP.boxes > 0 then LP.Tip():AddLine("|cffffd100" .. L["%d boxes in your bags"]:format(#LP.boxes) .. "|r", 1, 1, 1) end
+    LP.Tip():AddLine(L["Picked %d  ·  Tips %s"]:format(st.picked or 0, LP.Money(st.tips or 0)), 0.7, 0.7, 0.7)
+    LP.Tip():AddLine(" ")
+    LP.Tip():AddLine("|cffffd100" .. L["Click"] .. "|r " .. L["open window"], 1, 1, 1)
+    LP.Tip():AddLine("|cffffd100" .. L["Right-click"] .. "|r " .. L["toggle duty"], 1, 1, 1)
+    LP.Tip():AddLine("|cffffd100" .. L["Shift-click"] .. "|r " .. L["announce"], 1, 1, 1)
+    LP.Tip():Show()
 end
 
 function LP.BuildMinimap()

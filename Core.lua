@@ -19,8 +19,9 @@ LP.Game = {
     IsSecret = function(v) return issecretvalue and issecretvalue(v) and true or false end,
     InLockdown = function() return InCombatLockdown and InCombatLockdown() and true or false end,   -- protected frames are locked
     Fighting = function() return UnitAffectingCombat and UnitAffectingCombat("player") and true or false end,   -- simply "in a fight"
-    TooltipOwner = function() return GameTooltip and GameTooltip.GetOwner and GameTooltip:GetOwner() or nil end,
-    HideTooltip = function() if GameTooltip then GameTooltip:Hide() end end,
+    TooltipOwner = function() local t = LP.Tip() return t and t.GetOwner and t:GetOwner() or nil end,
+    HideTooltip = function() local t = LP.Tip() if t then t:Hide() end end,
+    HideGameTooltip = function() if GameTooltip and GameTooltip:IsShown() then GameTooltip:Hide() end end,   -- the game's own tooltip (only hidden, never written)
     SecureVar = function(t, k)   -- (is it untainted?, who tainted it): the game's own check (issecurevariable)
         if not issecurevariable then return true end
         if t == nil then return issecurevariable(k) end
@@ -164,6 +165,15 @@ local function Merge(dst, src)
             dst[k] = v
         end
     end
+end
+
+-- Picky's OWN tooltip. Everything Picky shows in a tooltip goes through it, never through the game's GameTooltip: a tooltip creates its text lines
+-- (GameTooltipTextLeft3 ...) the first time it needs that many, and a line that Picky's code created belongs to Picky ("tainted"). The game reads
+-- those lines for EVERY tooltip, so its code was then running as tainted code (/picky taint listed 14 of them: lines 3-9).
+local ownTip
+function LP.Tip()
+    if not ownTip then ownTip = CreateFrame("GameTooltip", "PickyTooltip", UIParent, "GameTooltipTemplate") end
+    return ownTip
 end
 
 -- Event-System ------------------------------------------------------------

@@ -389,22 +389,23 @@ LP.CheckOverlayAtMouse = CheckOverlayAtMouse
 -- slot button below it. It must therefore keep showing its tooltip in combat: with no handler the slot would have no tooltip at all.
 -- (New click areas are not made in combat, see CheckOverlayAtMouse: other slots show the game's own tooltip then.)
 overlay:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    LP.Game.HideGameTooltip()   -- the game's item tooltip of the bag button is replaced by Picky's own (item + hint)
+    LP.Tip():SetOwner(self, "ANCHOR_RIGHT")
     if self.isTrade then
-        if GameTooltip.SetTradeTargetItem then GameTooltip:SetTradeTargetItem(7) end
+        if LP.Tip().SetTradeTargetItem then LP.Tip():SetTradeTargetItem(7) end
     elseif self.bag and self.slot then
-        GameTooltip:SetBagItem(self.bag, self.slot)
+        LP.Tip():SetBagItem(self.bag, self.slot)
     end
     local hint = TooltipHint(self)
     if hint then
-        GameTooltip:AddLine(" ")
-        GameTooltip:AddLine(hint)
+        LP.Tip():AddLine(" ")
+        LP.Tip():AddLine(hint)
     end
-    GameTooltip:Show()
+    LP.Tip():Show()
 end)
 overlay:SetScript("OnLeave", function(self)
     HideOverlay()
-    if GameTooltip:GetOwner() == self then GameTooltip:Hide() end
+    if LP.Tip():GetOwner() == self then LP.Tip():Hide() end
 end)
 
 -- Test switches (Developer tab, saved in LP.db.off): parts of Picky that are switched off to find the cause of blocked actions.
