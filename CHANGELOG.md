@@ -7,7 +7,7 @@
 - New: `/picky taint` lists the game values that Picky has tainted (the game itself tells who wrote a value), `/picky guard` shows the combat guard and whether Picky is asleep or stealthed, `/picky block` shows the last blocked Picky action with the last events Picky had seen, and `/picky copy` shows the last of these in a box whose text can be copied (the chat cannot be copied). The commands show their text in that box out of combat.
 - When the game reports a blocked action for Picky, Picky remembers the last 20 events (names and times only) and prints them after the fight, so that a report says what Picky had been doing.
 - The click area, box button and test slots are hidden by a small secure state driver when a fight starts (it only hides; it does not show anything again). An earlier version compared the driver state with the text "1" although the game hands it over as the number 1, so it never hid anything; now the states are words.
-- Tests: 464 tests and 272 mutations.
+- Tests: 465 tests and 273 mutations.
 
 ## 1.3.3
 - Picky sleeps while you fight. When a fight starts it switches all its events off, its timers wait, and nothing of Picky is left to see or click: the window and a showing toast close, the click area on boxes in your bags and the box button are hidden, and the minimap tooltip goes. The window opens again after the fight if it was open. `/picky`, the minimap button, "on duty" and the announcement do nothing in combat (a short hint says why). Chat requests that arrive during a fight are not seen.
