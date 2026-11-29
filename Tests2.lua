@@ -2459,6 +2459,26 @@ T("blocked action report: after the fight the report is printed (nothing stays p
     end)
     LP.db.lastBlock, LP.lastBlock, LP.pendingBlock = keepDb, keepLast, keepPending
 end)
+T("diagnosis output: goes to the chat and, on request out of combat, into a copyable box; in combat only to the chat", function()
+    local keepShow, keepReport, keepPrint = LP.ShowCopy, LP.lastReport, LP.Print
+    local shown, printed = {}, {}
+    LP.ShowCopy = function(text) shown[#shown + 1] = text end
+    LP.Print = function(text) printed[#printed + 1] = text end
+    local ok, err = pcall(function()
+        LP.Report({ "line one", "line two" }, true)
+        eq(table.concat(printed, "|"), "line one|line two", "the lines did not go to the chat")
+        eq(LP.lastReport, "line one\nline two", "the report text")
+        eq(#shown, 1, "the copy box was not opened")
+        eq(shown[1], "line one\nline two", "the copy box text")
+        LP.Report({ "quiet" }, false)
+        eq(#shown, 1, "the copy box opened without being asked")
+        InFight(function() LP.Report({ "fight" }, true) end)
+        eq(#shown, 1, "the copy box opened in combat")
+        eq(LP.lastReport, "fight", "the report was not kept in combat")
+    end)
+    LP.ShowCopy, LP.lastReport, LP.Print = keepShow, keepReport, keepPrint
+    if not ok then error(err, 0) end
+end)
 T("key bindings: Picky writes no BINDING_ globals (the game's key binding settings read them as tainted values)", function()
     eq(rawget(_G, "BINDING_NAME_PICKY_TOGGLE"), nil, "toggle name")
     eq(rawget(_G, "BINDING_NAME_PICKY_AD"), nil, "ad name")

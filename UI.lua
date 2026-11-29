@@ -57,6 +57,8 @@ local function ShowCopyBox(text)
     copyBox.eb:SetFocus()
 end
 
+LP.ShowCopy = ShowCopyBox   -- (the diagnosis commands show their text in it)
+
 local currentTab = 1
 local guideStage
 local ROWS = 7

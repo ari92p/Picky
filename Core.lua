@@ -887,6 +887,15 @@ function LP.SkillDiagnostics()
 end
 
 -- Slash commands: only /picky (window), /picky duty and /picky stats are meant for users. "dev" is a hidden switch for the Developer tab.
+-- Output of the diagnosis commands: to the chat, and (on request, out of combat) into a box whose text can be copied (the chat cannot be copied).
+-- In combat only the chat gets it (Picky shows no window in combat); "/picky copy" opens the last report afterwards.
+LP.lastReport = ""
+function LP.Report(lines, show)
+    LP.lastReport = table.concat(lines, "\n")
+    for _, l in ipairs(lines) do LP.Print(l) end
+    if show and not LP.Game.InCombat() and LP.ShowCopy then LP.ShowCopy(LP.lastReport) end
+end
+
 -- Which of the game's variables does Picky (or another addon) have tainted? The game answers this itself (issecurevariable gives the name of
 -- the addon that last wrote the value). Read-only; out of combat. A value that Picky wrote into a Blizzard table taints the secure code that
 -- reads it later (the blocked action bars). Picky's own globals (PickyDB, SLASH_PICKY1 ...) show up as well: they are expected.
@@ -895,6 +904,7 @@ local SCAN_TABLES = { "UIParent", "Minimap", "MinimapCluster", "GameTooltip", "S
     "BackpackTokenFrame", "ContainerFrameCombinedBags", "BankFrame", "TradeFrame", "PlayerFrame", "TargetFrame", "PartyFrame" }
 function LP.TaintScan(show)
     if LP.Game.InCombat() then if show then LP.Print("taint scan: not in combat") end return nil end
+    local lines = {}
     local found, others = {}, {}
     local function Check(tbl, label, key)
         local ok, who = LP.Game.SecureVar(tbl, key)
@@ -916,12 +926,13 @@ function LP.TaintScan(show)
     end
     table.sort(found)
     if show then
-        LP.Print(("taint scan: %d value(s) tainted by Picky"):format(#found))
-        for i = 1, math.min(#found, 40) do LP.Print("  " .. found[i]) end
+        lines[#lines + 1] = ("taint scan: %d value(s) tainted by Picky"):format(#found)
+        for i = 1, #found do lines[#lines + 1] = "  " .. found[i] end
         local parts = {}
         for who, n in pairs(others) do parts[#parts + 1] = who .. "=" .. n end
         table.sort(parts)
-        LP.Print("taint scan, other addons: " .. (#parts > 0 and table.concat(parts, ", ") or "none"))
+        lines[#lines + 1] = "taint scan, other addons: " .. (#parts > 0 and table.concat(parts, ", ") or "none")
+        LP.Report(lines, true)
     end
     return found, others
 end
@@ -936,22 +947,26 @@ SlashCmdList["PICKY"] = function(msg)
     elseif cmd == "stats" then
         local s = LP.db.stats
         LP.Print(L["Picked: %d | Invites: %d | Total tips: %s | Thanks sent: %d"]:format(s.picked, s.invited, LP.Money(s.tips), s.thanked))
+    elseif cmd == "copy" then   -- the last diagnosis text again, in a box that can be copied
+        if LP.SleepsNow() then return end
+        if LP.ShowCopy and LP.lastReport ~= "" then LP.ShowCopy(LP.lastReport) else LP.Print("nothing to copy yet: try /picky guard, /picky taint or /picky block") end
     elseif cmd == "block" then   -- the last blocked Picky action that the game reported, with what Picky had been doing
         local b = LP.db and LP.db.lastBlock
         if not b then LP.Print("no blocked action recorded") else
             LP.pendingBlock = b
             LP.Print("last block: " .. tostring(b.at))
-            LP.ReportBlock()
+            LP.ReportBlock(true)
         end
     elseif cmd == "taint" then
         LP.TaintScan(true)
     elseif cmd == "guard" then   -- diagnosis: works in combat too (it only prints)
         local drv, made, nb, state, last, hid = LP.GuardInfo()
         local ov = _G.PickyOverlay
-        LP.Print(("guard: driver function %s | frame made %s | %d secure buttons | click area shown %s | lock %s | fight %s"):format(
-            tostring(drv), tostring(made), nb, tostring(ov and ov:IsShown()), tostring(LP.Game.InLockdown()), tostring(LP.Game.Fighting())))
-        LP.Print(("guard driver: state-combat %s | its code last saw %s | hid %s button(s) at the last fight start"):format(tostring(state), tostring(last), tostring(hid)))
-        LP.Print(("Picky asleep %s | stealthed %s"):format(tostring(LP.sleeping), tostring(LP.Game.Stealthed())))
+        LP.Report({
+            ("guard: driver function %s | frame made %s | %d secure buttons | click area shown %s | lock %s | fight %s"):format(
+                tostring(drv), tostring(made), nb, tostring(ov and ov:IsShown()), tostring(LP.Game.InLockdown()), tostring(LP.Game.Fighting())),
+            ("guard driver: state-combat %s | its code last saw %s | hid %s button(s) at the last fight start"):format(tostring(state), tostring(last), tostring(hid)),
+            ("Picky asleep %s | stealthed %s"):format(tostring(LP.sleeping), tostring(LP.Game.Stealthed())) }, true)
     elseif cmd == "dev" then
         LP.db.dev = not LP.db.dev
         LP.Print("Developer tab: " .. (LP.db.dev and "ON" or "OFF"))
