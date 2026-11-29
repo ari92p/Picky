@@ -133,7 +133,7 @@ LP.pickButtons = {}
 -- Combat: addon code cannot hide a secure button once the fight has started, so a button that was shown stays clickable (and shows its tooltip)
 -- for the whole fight. A secure STATE DRIVER can: when the fight starts it runs a small restricted snippet that hides all of Picky's secure
 -- buttons (and does nothing else, so unlike a visibility driver it never shows them again by itself). Out of combat only (frame refs).
-LP.GUARD_SNIPPET = [[ self:SetAttribute("last", newstate) if newstate == "1" then local n = self:GetAttribute("count") or 0 local hid = 0 for i = 1, n do local f = self:GetFrameRef("b" .. i) if f then f:Hide() hid = hid + 1 end end self:SetAttribute("hid", hid) end ]]
+LP.GUARD_SNIPPET = [[ self:SetAttribute("last", newstate) if newstate == "fight" then local n = self:GetAttribute("count") or 0 local hid = 0 for i = 1, n do local f = self:GetFrameRef("b" .. i) if f then f:Hide() hid = hid + 1 end end self:SetAttribute("hid", hid) end ]]
 LP.guarded = {}
 local guard, guardCount = nil, 0
 function LP.GuardSecure(b)
@@ -144,7 +144,7 @@ function LP.GuardSecure(b)
         if not guard then
             guard = CreateFrame("Frame", "PickyCombatGuard", UIParent, "SecureHandlerStateTemplate")
             guard:SetAttribute("_onstate-combat", LP.GUARD_SNIPPET)
-            RegisterStateDriver(guard, "combat", "[combat] 1; 0")
+            RegisterStateDriver(guard, "combat", "[combat] fight; calm")
         end
         guardCount = guardCount + 1
         guard:SetFrameRef("b" .. guardCount, b)

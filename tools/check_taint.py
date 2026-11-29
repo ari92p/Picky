@@ -37,7 +37,7 @@ def main():
             if not is_test:
                 # A state driver showed our own click area again about once a second, over boxes that were already picked.
                 # Allowed: the combat guard (Pick.lua), a "combat" driver whose snippet only HIDES (it never shows anything again by itself).
-                if re.search(r'\bRegister(State|Attribute)Driver\b', line) and 'RegisterStateDriver(guard, "combat", "[combat] 1; 0")' not in line and "if not RegisterStateDriver then return false end" not in line and "function LP.GuardInfo()" not in line and "return RegisterStateDriver ~= nil, guard ~= nil" not in line:
+                if re.search(r'\bRegister(State|Attribute)Driver\b', line) and 'RegisterStateDriver(guard, "combat", "[combat] fight; calm")' not in line and "if not RegisterStateDriver then return false end" not in line and "function LP.GuardInfo()" not in line and "return RegisterStateDriver ~= nil, guard ~= nil" not in line:
                     problems.append(f"{name}:{lineno}: state drivers are not allowed (they show frames again by themselves)")
                 # A protected child makes its parent protected: Blizzard's own code is then blocked in combat ("PickyFrame:Hide()").
                 m2 = re.search(r'CreateFrame\(\s*"[^"]*"\s*,\s*[^,]+,\s*([^,]+),\s*"[^"]*Secure\w*Template', line)

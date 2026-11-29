@@ -82,7 +82,7 @@ M = [
     ("guard: pick buttons are guarded", "Pick.lua", "    LP.pickButtons[#LP.pickButtons + 1] = { b = b, target = target }\n    LP.GuardSecure(b)", "    LP.pickButtons[#LP.pickButtons + 1] = { b = b, target = target }"),
     ("guard: not in combat", "Pick.lua", "function LP.GuardSecure(b)\n    if LP.Game.InCombat() then return false end", "function LP.GuardSecure(b)"),
     ("guard: the snippet hides", "Pick.lua", 'if f then f:Hide() hid = hid + 1 end end', 'if f then f:Show() hid = hid + 1 end end'),
-    ("guard: the snippet waits for the fight", "Pick.lua", 'if newstate == "1" then local n = self', 'if true then local n = self'),
+    ("guard: the snippet waits for the fight", "Pick.lua", 'if newstate == "fight" then local n = self', 'if true then local n = self'),
     ("sleep: what changed is read again", "Core.lua", "for _, event in ipairs(LP.replay) do pcall(LP.Dispatch, event) end", ""),
     ("sleep: what is read again (equipment)", "Core.lua", 'LP.replay = { "PLAYER_EQUIPMENT_CHANGED", ', 'LP.replay = { '),
     ("sleep: an event in combat puts Picky to sleep", "Core.lua", "if fighting and not LP.sleeping and event ~= \"PLAYER_REGEN_ENABLED\" then LP.Sleep() end", ""),

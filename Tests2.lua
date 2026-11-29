@@ -2325,7 +2325,8 @@ T("combat sleep: every secure Picky button is under the combat guard (a secure s
     for _, b in ipairs(LP.guarded) do guarded[b] = true end
     for i, s in ipairs(LP.pickButtons) do truthy(guarded[s.b], "pick button " .. i .. " is not guarded") end
     truthy(LP.GUARD_SNIPPET:find(":Hide()", 1, true), "the snippet hides nothing")
-    truthy(LP.GUARD_SNIPPET:find('newstate == "1"', 1, true), "the snippet does not wait for the fight")
+    truthy(LP.GUARD_SNIPPET:find('newstate == "fight"', 1, true), "the snippet does not wait for the fight")
+    falsy(LP.GUARD_SNIPPET:find('"1"', 1, true), "the snippet compares with a text number (the game hands numbers over as numbers)")
     truthy(not LP.GUARD_SNIPPET:find(":Show()", 1, true), "the snippet shows something")
     local n = #LP.guarded
     InFight(function() falsy(LP.GuardSecure({}), "a button was guarded in combat") end)
