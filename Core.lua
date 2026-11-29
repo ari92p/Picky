@@ -21,6 +21,11 @@ LP.Game = {
     Fighting = function() return UnitAffectingCombat and UnitAffectingCombat("player") and true or false end,   -- simply "in a fight"
     TooltipOwner = function() return GameTooltip and GameTooltip.GetOwner and GameTooltip:GetOwner() or nil end,
     HideTooltip = function() if GameTooltip then GameTooltip:Hide() end end,
+    SecureVar = function(t, k)   -- (is it untainted?, who tainted it): the game's own check (issecurevariable)
+        if not issecurevariable then return true end
+        if t == nil then return issecurevariable(k) end
+        return issecurevariable(t, k)
+    end,
     InCombat = function() return (LP.Game.InLockdown() or LP.Game.Fighting()) and true or false end,   -- either one (they can differ for a moment)
 
     -- What is under the mouse (modern client: GetMouseFoci, older: GetMouseFocus). Picky never asks in combat (see CheckOverlayAtMouse).
@@ -847,6 +852,45 @@ function LP.SkillDiagnostics()
 end
 
 -- Slash commands: only /picky (window), /picky duty and /picky stats are meant for users. "dev" is a hidden switch for the Developer tab.
+-- Which of the game's variables does Picky (or another addon) have tainted? The game answers this itself (issecurevariable gives the name of
+-- the addon that last wrote the value). Read-only; out of combat. A value that Picky wrote into a Blizzard table taints the secure code that
+-- reads it later (the blocked action bars). Picky's own globals (PickyDB, SLASH_PICKY1 ...) show up as well: they are expected.
+local SCAN_TABLES = { "UIParent", "Minimap", "MinimapCluster", "GameTooltip", "ShoppingTooltip1", "MainActionBar", "StanceBar", "MultiBarBottomLeft",
+    "MultiBarBottomRight", "EditModeManagerFrame", "ActionBarController", "UISpecialFrames", "StaticPopupDialogs", "SlashCmdList", "ChatFrameUtil",
+    "BackpackTokenFrame", "ContainerFrameCombinedBags", "BankFrame", "TradeFrame", "PlayerFrame", "TargetFrame", "PartyFrame" }
+function LP.TaintScan(show)
+    if LP.Game.InCombat() then if show then LP.Print("taint scan: not in combat") end return nil end
+    local found, others = {}, {}
+    local function Check(tbl, label, key)
+        local ok, who = LP.Game.SecureVar(tbl, key)
+        if ok then return end
+        if who == "Picky" or who == ADDON then
+            found[#found + 1] = label .. tostring(key)
+        elseif who then
+            others[who] = (others[who] or 0) + 1
+        end
+    end
+    for k in pairs(_G) do
+        if type(k) == "string" then Check(nil, "global ", k) end
+    end
+    for _, name in ipairs(SCAN_TABLES) do
+        local t = rawget(_G, name)
+        if type(t) == "table" then
+            for k in pairs(t) do Check(t, name .. ".", k) end
+        end
+    end
+    table.sort(found)
+    if show then
+        LP.Print(("taint scan: %d value(s) tainted by Picky"):format(#found))
+        for i = 1, math.min(#found, 40) do LP.Print("  " .. found[i]) end
+        local parts = {}
+        for who, n in pairs(others) do parts[#parts + 1] = who .. "=" .. n end
+        table.sort(parts)
+        LP.Print("taint scan, other addons: " .. (#parts > 0 and table.concat(parts, ", ") or "none"))
+    end
+    return found, others
+end
+
 SLASH_PICKY1 = "/picky"
 SlashCmdList["PICKY"] = function(msg)
     local cmd = ((msg or ""):match("^(%S*)") or ""):lower()
@@ -857,6 +901,8 @@ SlashCmdList["PICKY"] = function(msg)
     elseif cmd == "stats" then
         local s = LP.db.stats
         LP.Print(L["Picked: %d | Invites: %d | Total tips: %s | Thanks sent: %d"]:format(s.picked, s.invited, LP.Money(s.tips), s.thanked))
+    elseif cmd == "taint" then
+        LP.TaintScan(true)
     elseif cmd == "guard" then   -- diagnosis: works in combat too (it only prints)
         local drv, made, nb, state, last, hid = LP.GuardInfo()
         local ov = _G.PickyOverlay

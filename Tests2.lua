@@ -2349,6 +2349,24 @@ T("combat sleep: the tooltip of the minimap button goes when the fight starts, a
         eq(hidden, 1, "a foreign tooltip was hidden")
     end)
 end)
+T("taint scan: lists what Picky tainted, counts other addons separately, and does nothing in combat", function()
+    local tainted = { PickyDB = "Picky", SLASH_PICKY1 = "Picky", UnitName = "OtherAddon" }   -- (names that exist as globals)
+    local saw
+    WithGame({ SecureVar = function(t, k)
+        if t == nil and tainted[k] then return false, tainted[k] end
+        return true
+    end }, function() saw = { LP.TaintScan(false) } end)
+    local found, others = saw[1], saw[2]
+    truthy(found, "no result")
+    local joined = "," .. table.concat(found, ",") .. ","
+    truthy(joined:find(",global PickyDB,", 1, true), "a global tainted by Picky is missing")
+    truthy(joined:find(",global SLASH_PICKY1,", 1, true), "second global missing")
+    falsy(joined:find("UnitName", 1, true), "a variable of another addon is listed as Picky's")
+    eq(others.OtherAddon, 1, "the other addon is not counted")
+    local inFight
+    WithGame({ InCombat = function() return true end }, function() inFight = LP.TaintScan(false) end)
+    eq(inFight, nil, "scanned in combat")
+end)
 T("combat sleep: the sleep hint is only shown when asked for", function()
     falsy(LP.SleepsNow(), "no fight, no sleep")
     InFight(function() truthy(LP.SleepsNow(true), "asleep in a fight") end)
