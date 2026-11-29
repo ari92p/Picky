@@ -160,23 +160,72 @@ end
 local frame = CreateFrame("Frame")
 LP.frame = frame
 local handlers = {}
+local function Register(event)
+    if event:find("^UNIT_SPELLCAST_") and frame.RegisterUnitEvent then
+        pcall(frame.RegisterUnitEvent, frame, event, "player")   -- only own spells, not those of every unit the client reports (raid, party, nameplates)
+    else
+        pcall(frame.RegisterEvent, frame, event)
+    end
+end
 function LP.On(event, fn)
     if not handlers[event] then
         handlers[event] = {}
-        if event:find("^UNIT_SPELLCAST_") and frame.RegisterUnitEvent then
-            pcall(frame.RegisterUnitEvent, frame, event, "player")   -- only own spells, not those of every unit the client reports (raid, party, nameplates)
-        else
-            pcall(frame.RegisterEvent, frame, event)
-        end
+        if not LP.sleeping then Register(event) end
     end
     table.insert(handlers[event], fn)
 end
-frame:SetScript("OnEvent", function(_, event, ...)
+
+-- Combat sleep: while you fight, Picky does NOTHING. All its events are switched off (only the end of the fight stays), timers wait,
+-- and the few things that run on every frame are idle. Nothing Picky does can then touch Blizzard's UI in combat (blocked or hidden action bars).
+-- After the fight Picky wakes up, registers everything again and catches up once (box list, skill, group). Chat requests during a fight are not seen.
+LP.sleeping = false
+LP.deferred = {}   -- timers that came due in combat: they run after it
+local KEEP = { ADDON_LOADED = true, PLAYER_LOGIN = true, PLAYER_ENTERING_WORLD = true, PLAYER_LOGOUT = true, PLAYER_REGEN_ENABLED = true, PLAYER_REGEN_DISABLED = true }
+function LP.Dispatch(event, ...)   -- hands an event to Picky's handlers (without the combat gate of the event frame; the tests of single handlers use it)
     local list = handlers[event]
     if list then
         for i = 1, #list do list[i](event, ...) end
     end
+end
+local function Replay(event)
+    for _, fn in ipairs(handlers[event] or {}) do fn(event) end
+end
+function LP.Sleep()
+    if LP.sleeping then return end
+    LP.sleeping = true
+    frame:UnregisterAllEvents()
+    pcall(frame.RegisterEvent, frame, "PLAYER_REGEN_ENABLED")
+end
+function LP.Wake()
+    if not LP.sleeping then return end
+    LP.sleeping = false
+    for event in pairs(handlers) do
+        if event ~= "PLAYER_REGEN_DISABLED" then Register(event) end   -- (registered below, whether a handler exists or not)
+    end
+    pcall(frame.RegisterEvent, frame, "PLAYER_REGEN_DISABLED")
+    -- what may have changed during the fight: read it again once
+    Replay("PLAYER_EQUIPMENT_CHANGED")
+    Replay("SKILL_LINES_CHANGED")
+    Replay("GROUP_ROSTER_UPDATE")
+    Replay("BAG_UPDATE_DELAYED")
+    local todo = LP.deferred
+    LP.deferred = {}
+    for _, fn in ipairs(todo) do pcall(fn) end
+end
+-- true (and a hint to the player) when something that the player asked for must wait for the end of the fight
+function LP.SleepsNow(quiet)
+    if not LP.Game.InCombat() then return false end
+    if not quiet then LP.Print(L["Picky sleeps while you fight. Try again after the fight."]) end
+    return true
+end
+frame:SetScript("OnEvent", function(_, event, ...)
+    if event == "PLAYER_REGEN_DISABLED" then LP.Sleep() return end
+    if event == "PLAYER_REGEN_ENABLED" then LP.Wake() end
+    -- an event that was already on its way when the fight began (or a login in combat): ignored too
+    if not KEEP[event] and LP.Game.InCombat() then return end
+    LP.Dispatch(event, ...)
 end)
+pcall(frame.RegisterEvent, frame, "PLAYER_REGEN_DISABLED")
 
 -- Helper functions -----------------------------------------------------------
 function LP.Print(msg)
@@ -184,8 +233,16 @@ function LP.Print(msg)
     DEFAULT_CHAT_FRAME:AddMessage("|cff00ccffPicky|r: " .. tostring(msg))
 end
 
+-- A timer came due: in combat it waits until the fight is over (combat sleep), otherwise it runs
+function LP.TimerDue(fn)
+    if LP.Game.InCombat() then
+        if #LP.deferred < 200 then LP.deferred[#LP.deferred + 1] = fn end
+        return
+    end
+    fn()
+end
 function LP.After(sec, fn)
-    C_Timer.After(sec, fn)
+    C_Timer.After(sec, function() LP.TimerDue(fn) end)
 end
 
 -- Debug mode ----------------------------------------------------------------------
@@ -495,7 +552,7 @@ local scanTip
 local function ScanSlotLines(slot)
     if not (CreateFrame and UIParent) then return {} end
     if not scanTip then
-        scanTip = CreateFrame("GameTooltip", "PickyScanTip", UIParent, "GameTooltipTemplate")
+        scanTip = CreateFrame("GameTooltip", "PickyGearScanTip", UIParent, "GameTooltipTemplate")
     end
     scanTip:SetOwner(UIParent, "ANCHOR_NONE")
     scanTip:ClearLines()
@@ -503,7 +560,7 @@ local function ScanSlotLines(slot)
     local lines = {}
     if ok then
         for i = 1, scanTip:NumLines() do
-            local fs = _G["PickyScanTipTextLeft" .. i]
+            local fs = _G["PickyGearScanTipTextLeft" .. i]
             local t = fs and fs:GetText()
             if t then lines[#lines + 1] = t end
         end

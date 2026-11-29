@@ -838,6 +838,7 @@ function LP.SetAdChannel(key, on)
     end
 end
 function LP.PostAd(manual)
+    if LP.SleepsNow(not manual) then return end   -- no chat message in combat
     local ad = LP.db.ad
     local now = GetTime()
     if LP.lastAd and now - LP.lastAd < 60 then
@@ -1029,7 +1030,7 @@ local restored = false
 LP.On("PLAYER_ENTERING_WORLD", function()
     if restored then return end
     restored = true
-    C_Timer.NewTicker(60, function() LP.ExpireOpen() end)
+    C_Timer.NewTicker(60, function() if not LP.Game.InCombat() then LP.ExpireOpen() end end)
     LP.After(3, function()
         for _, r in ipairs(LP.requests) do
             if r.status == "grouped" then

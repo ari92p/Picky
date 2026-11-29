@@ -107,7 +107,7 @@ end
 
 local lastCheck = 0
 function T.OnUpdate()
-    if not frame or not frame:IsShown() then return end
+    if not frame or not frame:IsShown() or LP.Game.InCombat() then return end
     if anim == "in" then
         local t = GetTime() - animStart
         frame:SetAlpha(math.min(1, t / FADE_IN))

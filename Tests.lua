@@ -655,7 +655,7 @@ end)
 -- Fire a game event through the addon's real event dispatcher (all registered handlers run)
 local function Fire(event, ...)
     local f = LP.frame
-    f:GetScript("OnEvent")(f, event, ...)
+    LP.Dispatch(event, ...)
 end
 -- Replace calls into the game for the duration of fn (restored even on errors). They are the fields of LP.Game (the addon's own table):
 -- a test NEVER assigns to a game global, that taints it for Blizzard's own code ("execution tainted by 'Picky'").
@@ -1168,7 +1168,7 @@ LP.GlobalChanges = GlobalChanges   -- the self tests check it with stand-in tabl
 -- running when the game reported a blocked action. Your own actions during the fight (hovering, clicking) show up as "(no step running)".
 do
     local probe = { armed = false, step = nil, hits = {}, ran = {}, t0 = 0, token = 0 }
-    local function FireOwn(event, ...) local f = LP.frame f:GetScript("OnEvent")(f, event, ...) end
+    local function FireOwn(event, ...) local f = LP.frame LP.Dispatch(event, ...) end
     local function Focus()
         if GetMouseFoci then local f = GetMouseFoci() return f and f[1] end
         return GetMouseFocus and GetMouseFocus()

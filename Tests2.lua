@@ -1573,7 +1573,7 @@ end)
 -- ===== The click area on a box in the bags (regressions of 1.2.0 - 1.2.3: it came back over picked boxes and swallowed right-clicks) =====
 local function FireEvent(event, ...)
     local f = LP.frame
-    f:GetScript("OnEvent")(f, event, ...)
+    LP.Dispatch(event, ...)
 end
 local focusSeq = 987000   -- items that are no known box: the lock decision then only depends on SlotLocked; a new id per test (the lock check remembers ids)
 local function FakeFocus(bag, slot)   -- a bag slot button as the game gives it to the hover check (a plain table: the check only calls these methods)
@@ -1927,7 +1927,7 @@ end)
 -- Firing a game event into Picky (the same way the game does)
 local function FireStart(spellId)
     local f = LP.frame
-    f:GetScript("OnEvent")(f, "UNIT_SPELLCAST_START", "player", "cast-1", spellId)
+    LP.Dispatch("UNIT_SPELLCAST_START", "player", "cast-1", spellId)
 end
 T("pick start: the target is noticed from the Picky button under the mouse, an open box or no mouse over it is not", function()
     local keepTarget, keepAt = LP.lastPickTarget, LP.lastClickAt
@@ -2205,3 +2205,78 @@ T("secret values: a secret pick success does not count as a pick", function()
     if not ok then error(err, 0) end
 end)
 
+
+-- Combat sleep: in combat Picky does nothing at all -------------------------------------------------------------------------------
+local function FireOn(event, ...)
+    local f = LP.frame
+    f:GetScript("OnEvent")(f, event, ...)
+end
+local sleepSpy = 0
+LP.On("PICKY_TEST_EVENT", function() sleepSpy = sleepSpy + 1 end)   -- an event of Picky's own that only this test uses
+local function WatchRegistrations(fn)   -- counts what Picky does with its event frame while fn runs (the methods of the frame are put back)
+    local f = LP.frame
+    local seen = { unreg = 0, reg = {} }
+    local o1, o2, o3 = rawget(f, "UnregisterAllEvents"), rawget(f, "RegisterEvent"), rawget(f, "RegisterUnitEvent")
+    f.UnregisterAllEvents = function() seen.unreg = seen.unreg + 1 end
+    f.RegisterEvent = function(_, e) seen.reg[e] = true end
+    f.RegisterUnitEvent = function(_, e) seen.reg[e] = true end
+    local ok, err = pcall(fn, seen)
+    f.UnregisterAllEvents, f.RegisterEvent, f.RegisterUnitEvent = o1, o2, o3
+    if not ok then error(err, 0) end
+end
+T("combat sleep: the fight switches every event off (only its end stays), the end of the fight registers them all again", function()
+    WatchRegistrations(function(seen)
+        FireOn("PLAYER_REGEN_DISABLED")
+        truthy(LP.sleeping, "sleeping")
+        eq(seen.unreg, 1, "all events switched off")
+        truthy(seen.reg.PLAYER_REGEN_ENABLED, "the end of the fight stays registered")
+        local n = 0 for _ in pairs(seen.reg) do n = n + 1 end
+        eq(n, 1, "nothing else is registered while asleep")
+        seen.reg = {}
+        FireOn("PLAYER_REGEN_ENABLED")
+        falsy(LP.sleeping, "awake again")
+        for _, e in ipairs({ "BAG_UPDATE_DELAYED", "GROUP_ROSTER_UPDATE", "UNIT_SPELLCAST_SUCCEEDED", "PARTY_INVITE_REQUEST", "PLAYER_REGEN_DISABLED", "PICKY_TEST_EVENT" }) do
+            truthy(seen.reg[e], e .. " registered again")
+        end
+    end)
+    LP.Wake()
+end)
+T("combat sleep: an event that is already on its way when the fight starts is ignored", function()
+    local before = sleepSpy
+    WithGame({ InCombat = function() return true end }, function() FireOn("PICKY_TEST_EVENT") end)
+    eq(sleepSpy, before, "the handler ran in combat")
+    FireOn("PICKY_TEST_EVENT")
+    eq(sleepSpy, before + 1, "the handler runs outside combat")
+end)
+T("combat sleep: the fight events themselves still get through", function()
+    local ran = 0
+    LP.On("PLAYER_REGEN_ENABLED", function() ran = ran + 1 end)
+    WithGame({ InCombat = function() return true end }, function() FireOn("PLAYER_REGEN_ENABLED") end)
+    truthy(ran >= 1, "the end of the fight was not handled while the lock was still on")
+end)
+T("combat sleep: a timer that comes due in combat waits for the end of the fight", function()
+    local ran = 0
+    FireOn("PLAYER_REGEN_DISABLED")
+    WithGame({ InCombat = function() return true end }, function() LP.TimerDue(function() ran = ran + 1 end) end)
+    eq(ran, 0, "the timer ran in combat")
+    FireOn("PLAYER_REGEN_ENABLED")
+    eq(ran, 1, "the timer runs once after the fight")
+    LP.TimerDue(function() ran = ran + 1 end)
+    eq(ran, 2, "outside combat a timer runs at once")
+end)
+T("combat sleep: the Picky window is neither built nor opened in combat, no announcement is sent", function()
+    local win = _G.PickyFrame
+    local wasShown = win and win:IsShown()
+    if win and wasShown then win:Hide() end
+    local keepAd = LP.lastAd
+    LP.lastAd = nil
+    WithGame({ InCombat = function() return true end }, function()
+        LP.ToggleUI() LP.ShowUI() LP.OpenGuide(2)
+        LP.PostAd(true)
+    end)
+    eq(_G.PickyFrame, win, "the window was built in combat")
+    if win then falsy(win:IsShown(), "the window was opened in combat") end
+    eq(LP.lastAd, nil, "an announcement was sent in combat")
+    LP.lastAd = keepAd
+    if win and wasShown then win:Show() end
+end)

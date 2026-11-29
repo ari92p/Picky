@@ -23,6 +23,7 @@ local EN = {
 local DE = {
     -- Core
     ["Picky window"] = "Picky-Fenster",
+    ["Picky sleeps while you fight. Try again after the fight."] = "Picky schläft im Kampf. Versuche es nach dem Kampf noch einmal.",
     ["Announce service in trade chat"] = "Dienst im Handelschat ankündigen",
     ["default.welcome"] = "Hallo! Ich bin bereit. Bitte öffne den Handel und lege die Kiste in den untersten Slot (\"Wird nicht getauscht\"). Trinkgeld ist willkommen :)",
     ["default.thanks"] = "Vielen Dank für das Trinkgeld! Viel Spaß mit dem Inhalt :)",

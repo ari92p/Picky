@@ -849,11 +849,9 @@ local function BuildSettings(p)
                 if menu:IsShown() then Fill() end
             end
             refreshers[#refreshers + 1] = Update
-            local ev = CreateFrame("Frame")
             for _, e in ipairs({ "CHANNEL_UI_UPDATE", "CHAT_MSG_CHANNEL_NOTICE", "CHAT_MSG_CHANNEL_NOTICE_USER", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA" }) do
-                pcall(ev.RegisterEvent, ev, e)
+                LP.On(e, function() LP.After(0.5, Update) end)   -- the game updates its channel list a moment after the event (through LP.On: it sleeps in combat)
             end
-            ev:SetScript("OnEvent", function() C_Timer.After(0.5, Update) end)   -- the game updates its channel list a moment after the event
             local acc = 0
             menu:HookScript("OnUpdate", function(_, dt)
                 acc = acc + dt
@@ -1612,6 +1610,7 @@ local function MakeBoxButton(parent)
     end)
     b:SetScript("OnLeave", function(self) if GameTooltip:GetOwner() == self then GameTooltip:Hide() end end)
     b:SetScript("OnUpdate", function(self)
+        if LP.Game.InCombat() then return end
         if self.glow:IsShown() then self.glow:SetAlpha(0.55 + 0.45 * math.sin(GetTime() * 3)) end
     end)
     for _, ev in ipairs({ "SPELL_UPDATE_COOLDOWN", "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_SUCCEEDED",
@@ -1742,7 +1741,7 @@ local function Build()
     end
     SelectTab(1)
     LP.RefreshDevTab()
-    C_Timer.NewTicker(1, function() if win and win:IsShown() and currentTab == 1 then RefreshRequests() end end)   -- Countdowns
+    C_Timer.NewTicker(1, function() if not LP.Game.InCombat() and win and win:IsShown() and currentTab == 1 then RefreshRequests() end end)   -- Countdowns
     win:Hide()
 end
 
@@ -1767,12 +1766,14 @@ function LP.RefreshUI()
 end
 
 function LP.ShowUI()
+    if LP.SleepsNow() then return end   -- the window (and the secure box button) is never built or opened in combat
     Build()
     win:Show()
 end
 
 -- Open the window on the guide page (stage 1-4, 5 = all boxes; nil = the stage for your skill)
 function LP.OpenGuide(stage)
+    if LP.SleepsNow() then return end
     Build()
     guideStage = stage
     SelectTab(2)
@@ -1787,6 +1788,7 @@ function LP.UITab(i)
 end
 
 function LP.ToggleUI()
+    if LP.SleepsNow() then return end
     Build()
     if win:IsShown() then win:Hide() else win:Show() end
 end
