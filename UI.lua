@@ -1768,6 +1768,9 @@ end
 -- Combat sleep: a window that is open when the fight starts is closed for the fight (and the toast with it), and opened again afterwards
 local hiddenForFight = false
 function LP.FightHide()
+    -- the tooltip of the minimap button (only that one: the game's own tooltips are none of Picky's business) goes with the fight
+    local mmButton = _G.PickyMinimap
+    if mmButton and LP.Game.TooltipOwner() == mmButton then LP.Game.HideTooltip() end
     if LP.Toast and LP.Toast.Dismiss then LP.Toast.Dismiss() end
     if win and win:IsShown() then
         hiddenForFight = true

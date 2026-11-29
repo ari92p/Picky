@@ -19,6 +19,8 @@ LP.Game = {
     IsSecret = function(v) return issecretvalue and issecretvalue(v) and true or false end,
     InLockdown = function() return InCombatLockdown and InCombatLockdown() and true or false end,   -- protected frames are locked
     Fighting = function() return UnitAffectingCombat and UnitAffectingCombat("player") and true or false end,   -- simply "in a fight"
+    TooltipOwner = function() return GameTooltip and GameTooltip.GetOwner and GameTooltip:GetOwner() or nil end,
+    HideTooltip = function() if GameTooltip then GameTooltip:Hide() end end,
     InCombat = function() return (LP.Game.InLockdown() or LP.Game.Fighting()) and true or false end,   -- either one (they can differ for a moment)
 
     -- What is under the mouse (modern client: GetMouseFoci, older: GetMouseFocus). Picky never asks in combat (see CheckOverlayAtMouse).

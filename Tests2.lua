@@ -2336,6 +2336,19 @@ T("combat sleep: every secure Picky button is under the combat guard (a secure s
     eq(type(made), "boolean", "GuardInfo: frame")
     truthy(nb >= 0, "GuardInfo: count")
 end)
+T("combat sleep: the tooltip of the minimap button goes when the fight starts, a foreign tooltip stays", function()
+    local button = _G.PickyMinimap
+    truthy(button, "the minimap button is not built")
+    local hidden = 0
+    local function Hide() hidden = hidden + 1 end
+    WithSleep(function()
+        WithGame({ TooltipOwner = function() return button end, HideTooltip = Hide }, function() FireOn("PLAYER_REGEN_DISABLED") end)
+        eq(hidden, 1, "the minimap tooltip stayed")
+        FireOn("PLAYER_REGEN_ENABLED")
+        WithGame({ TooltipOwner = function() return {} end, HideTooltip = Hide }, function() FireOn("PLAYER_REGEN_DISABLED") end)
+        eq(hidden, 1, "a foreign tooltip was hidden")
+    end)
+end)
 T("combat sleep: the sleep hint is only shown when asked for", function()
     falsy(LP.SleepsNow(), "no fight, no sleep")
     InFight(function() truthy(LP.SleepsNow(true), "asleep in a fight") end)
