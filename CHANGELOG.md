@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.2
+- Chat detection, advertisements of other rogues are no longer taken for requests: "services are now available ... tips accepted", "can open all lockboxes", "can open ..." as a statement, "tip whatever you want or nothing at all". A word like "can" or "any" no longer cancels such an advertisement.
+- Chat detection, requests that were taken for advertisements: a question mark counts as "somebody asks" ("schurke in ... öffnen kann ?"), and so do "der mir", "die mir" and "meine" ("Schurke anwesend der mir ... öffnet").
+- A question or "rogue that can open boxes" stays a request.
+- Tests and mutations for every real chat line above.
+
 ## 1.3.1
 - Safer in combat: Picky's buttons that cast Pick Lock (the right-click area on boxes in your bags, the box button) no longer run any Picky code inside their click. Reports of blocked action bars in combat ("ADDON_ACTION_BLOCKED ... MultiBarBottomRight", "ADDON_ACTION_FORBIDDEN CastSpellByName()") pointed there. The cause is not proven yet, so please report it if you still see one (with your Picky version and your other addons).
 - Which box is being picked is now noticed when the cast starts, from the Picky button under your mouse. Nothing is remembered in combat.
