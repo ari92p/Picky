@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.3
+- Picky sleeps while you fight. When a fight starts it switches all its events off, its timers wait, and nothing of Picky is left to see or click: the window and a showing toast close, the click area on boxes in your bags and the box button are hidden, and the minimap tooltip goes. The window opens again after the fight if it was open. `/picky`, the minimap button, "on duty" and the announcement do nothing in combat (a short hint says why). Chat requests that arrive during a fight are not seen.
+- After the fight Picky wakes up, registers everything again and reads equipment, skill, group and bags once.
+- The click area is hidden at the start of a fight by a small secure state driver (addon code cannot hide a secure button in combat). It only hides, it never shows anything again by itself. `/picky guard` shows whether it works.
+- A reload or login in the middle of a fight no longer loses the login events.
+- Chat detection: advertisements of other rogues are no longer taken for requests ("services are now available ... tips accepted", "can open all lockboxes", "tip whatever you want or nothing at all"), and requests that were taken for advertisements are found ("schurke in ... der mir ... öffnen kann ?", "Schurke anwesend der mir ... öffnet"). Words like "can" or "any" no longer decide on their own: offer phrases only count when nobody is really asking. A question mark only cancels the offer "can open ...".
+- Removed: the combat probe of the Developer tab (it cannot run while Picky sleeps). The two hidden tooltips used for scanning no longer share one name.
+- Tests: 453 tests and 247 mutations, among them one for each rule above.
+
 ## 1.3.2
 - Chat detection, advertisements of other rogues are no longer taken for requests: "services are now available ... tips accepted", "can open all lockboxes", "can open ..." as a statement, "tip whatever you want or nothing at all". A word like "can" or "any" no longer cancels such an advertisement.
 - Chat detection, requests that were taken for advertisements: a question mark counts as "somebody asks" ("schurke in ... öffnen kann ?"), and so do "der mir", "die mir" and "meine" ("Schurke anwesend der mir ... öffnet").
