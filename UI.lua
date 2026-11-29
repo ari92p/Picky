@@ -1374,9 +1374,10 @@ local function BuildDev(p)
             tostring(LP.skillSource), tostring(LP.skillEstimated))
         P("requests %d | feed %d | log %d lines", #LP.requests, #LP.feed, #LP.debugLog)
         P("pending %s | partner %s", tostring(LP.pending and LP.pending.name), tostring(LP.partner))
-        local drv, made, nb = LP.GuardInfo()
+        local drv, made, nb, gstate, glast, ghid = LP.GuardInfo()
         P("combat guard: driver function %s | frame made %s | %d secure buttons | lock %s | fight %s", tostring(drv), tostring(made), nb,
             tostring(LP.Game.InLockdown()), tostring(LP.Game.Fighting()))
+        P("combat guard driver: state-combat %s | its code last saw %s | hid %s", tostring(gstate), tostring(glast), tostring(ghid))
         P("stats picked %d | tips %s | invited %d | thanked %d", LP.db.stats.picked, LP.Money(LP.db.stats.tips), LP.db.stats.invited, LP.db.stats.thanked)
     end
     local function ClientInfo()

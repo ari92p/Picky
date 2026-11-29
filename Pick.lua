@@ -133,7 +133,7 @@ LP.pickButtons = {}
 -- Combat: addon code cannot hide a secure button once the fight has started, so a button that was shown stays clickable (and shows its tooltip)
 -- for the whole fight. A secure STATE DRIVER can: when the fight starts it runs a small restricted snippet that hides all of Picky's secure
 -- buttons (and does nothing else, so unlike a visibility driver it never shows them again by itself). Out of combat only (frame refs).
-LP.GUARD_SNIPPET = [[ if newstate == "1" then local n = self:GetAttribute("count") or 0 for i = 1, n do local f = self:GetFrameRef("b" .. i) if f then f:Hide() end end end ]]
+LP.GUARD_SNIPPET = [[ self:SetAttribute("last", newstate) if newstate == "1" then local n = self:GetAttribute("count") or 0 local hid = 0 for i = 1, n do local f = self:GetFrameRef("b" .. i) if f then f:Hide() hid = hid + 1 end end self:SetAttribute("hid", hid) end ]]
 LP.guarded = {}
 local guard, guardCount = nil, 0
 function LP.GuardSecure(b)
@@ -152,7 +152,11 @@ function LP.GuardSecure(b)
     end))
 end
 -- What the guard looks like (for "/picky guard" and the state dump): is the driver function there, was the guard frame made, how many buttons
-function LP.GuardInfo() return RegisterStateDriver ~= nil, guard ~= nil, guardCount end
+function LP.GuardInfo()
+    local state, last, hid
+    if guard then state, last, hid = guard:GetAttribute("state-combat"), guard:GetAttribute("last"), guard:GetAttribute("hid") end
+    return RegisterStateDriver ~= nil, guard ~= nil, guardCount, state, last, hid   -- (the last three are written by the driver itself: did its code run?)
+end
 function LP.RegisterPickButton(b, target)
     LP.pickButtons[#LP.pickButtons + 1] = { b = b, target = target }
     LP.GuardSecure(b)

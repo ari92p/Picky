@@ -856,10 +856,11 @@ SlashCmdList["PICKY"] = function(msg)
         local s = LP.db.stats
         LP.Print(L["Picked: %d | Invites: %d | Total tips: %s | Thanks sent: %d"]:format(s.picked, s.invited, LP.Money(s.tips), s.thanked))
     elseif cmd == "guard" then   -- diagnosis: works in combat too (it only prints)
-        local drv, made, nb = LP.GuardInfo()
+        local drv, made, nb, state, last, hid = LP.GuardInfo()
         local ov = _G.PickyOverlay
         LP.Print(("guard: driver function %s | frame made %s | %d secure buttons | click area shown %s | lock %s | fight %s"):format(
             tostring(drv), tostring(made), nb, tostring(ov and ov:IsShown()), tostring(LP.Game.InLockdown()), tostring(LP.Game.Fighting())))
+        LP.Print(("guard driver: state-combat %s | its code last saw %s | hid %s button(s) at the last fight start"):format(tostring(state), tostring(last), tostring(hid)))
     elseif cmd == "dev" then
         LP.db.dev = not LP.db.dev
         LP.Print("Developer tab: " .. (LP.db.dev and "ON" or "OFF"))
