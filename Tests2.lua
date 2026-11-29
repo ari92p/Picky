@@ -295,8 +295,7 @@ local CHAT2 = {
     { "Rogue pls", false, false },
     { "LF rogue", false, false },
     -- real case: a typo made "schurke in " (an ad phrase) out of a question; the question mark says somebody is asking
-    { "schurke in if der mir [Eisenschließkassette] öffnen kann ?", false, true },
-    { "Schurke in Orgrimmar, Kisten öffnen?", false, true },        -- only the question mark
+    { "schurke in if der mir [Eisenschließkassette] öffnen kann ?", false, true },   -- (the ad phrase "schurke in " is cancelled by "der mir")
     { "Schurke in Orgrimmar, öffne alle Kisten", false, false },   -- the same phrase as a real ad (no question)
     -- real case (yell): an advertisement that says "Can open all lockboxes"; "can" must not turn it into a request
     { "Nephz' lockpicking services are now available! Can open all lockboxes. Tips are accepted! :)", false, false },
@@ -308,8 +307,8 @@ local CHAT2 = {
     { "Can open lockboxes if you want", false, false },                         -- an offer, not a request
     { "can someone open my lockboxes", false, true },                           -- a word between "can" and "open": a customer
     { "can you unlock my lockbox", false, true },
-    { "need a rogue that can open lockboxes", false, true },                    -- describes the wanted rogue (no "?")
-    { "need a rogue who can unlock lockboxes", false, true },
+    { "rogue that can open lockboxes", false, true },                    -- describes the wanted rogue (no "?")
+    { "rogue who can unlock lockboxes", false, true },
     { "Rogue, can open lockboxes?", false, true },                              -- a question: the question mark wins
     -- real case: "öffnet" (an ad word) in a question about a rogue who is present
     { "Schurke anwesend der mir 2 x [Stahlschließkassette] für je 25 s öffnet?", false, true },
@@ -321,6 +320,19 @@ local CHAT2 = {
     { "Lockpicking any box in Orgrimmar, tip whatever", false, false },                 -- only "tip whatever"
     { "Lockpicking any box in Orgrimmar, or nothing at all", false, false },            -- only "or nothing at all"
     { "Lockpicking any box in Orgrimmar, whatever you want", false, false },            -- only "whatever you want"
+    -- the reviewer's cases: a customer who says "can" / "tip whatever" must stay a request, an ad in question form must stay an ad
+    { "anyone can open my lockbox", false, true },
+    { "rogue can open my junkbox", false, true },                               -- only "my" says that somebody asks
+    { "can open my lockbox pls", false, true },
+    { "need a rogue, can unlock my box", false, true },
+    { "LF rogue for lockbox, i tip whatever you want", false, true },
+    { "LF rogue who can unlock my chest, tips accepted", false, true },
+    { "WTB rogue who can open lockbox, I can open trade", false, true },
+    { "need rogue for lockbox, now available?", false, true },
+    { "Got lockboxes? Rogue here, whisper me", false, false },                  -- a question mark does not turn an advertisement into a request
+    { "Rogue 300 lockpicking, pm me for lockboxes?", false, false },
+    { "Rogue in Ironforge open lockboxes, free?", false, false },
+    { "Kisten? Schurke in Og, einfach anschreiben", false, false },
     -- whispers (a box or an open request is enough)
     { "can you open my box", true, true },
     { "Hi, do you open lockboxes?", true, true },
@@ -2067,63 +2079,6 @@ T("click area: left click and drag go through to the bag button (a pickable box 
     if clicks then truthy(clicks:find("RightButton", 1, true), "right button") end
 end)
 
--- ===== Combat probe (Developer tab): attributes blocked actions to the step that was running =====
-T("combat probe: every step runs without an error (outside combat)", function()
-    local before = _G.PickyFrame
-    local wasShown = before and before:IsShown()
-    local tab = LP.UITab()
-    local pos = LP.db.ui and LP.db.ui.winPos
-    local keepBoxes, keepHigh = LP.boxes, LP.boxesTooHigh
-    local ok, err = pcall(function()
-        truthy(#LP.ProbeSteps() >= 8, "too few steps")
-        for _, st in ipairs(LP.ProbeSteps()) do
-            local good, e = pcall(st[2])
-            truthy(good, "step '" .. st[1] .. "' failed: " .. tostring(e))
-        end
-    end)
-    LP.boxes, LP.boxesTooHigh = keepBoxes, keepHigh
-    LP.UITab(tab)
-    local win = _G.PickyFrame
-    if win and not wasShown then win:Hide() end
-    if win and wasShown then win:Show() end   -- the step 'close the window' hid it
-    if LP.db.ui then LP.db.ui.winPos = pos end
-    if not ok then error(err, 0) end
-end)
-T("combat probe: a blocked action is attributed to the running step, or to 'no step running'", function()
-    local was = LP.ProbeIsArmed()
-    Sandbox(nil, function()
-        LP.ProbeArm(true)
-        local ok, err = pcall(function()
-            LP.ProbeStep("count the boxes")
-            FireEvent("ADDON_ACTION_BLOCKED", "Picky", "Foo:Bar()")
-            LP.ProbeStep(nil)
-            FireEvent("ADDON_ACTION_FORBIDDEN", "Picky", "Baz:Qux()")
-            local h = LP.ProbeHits()
-            eq(#h, 2, "number of hits")
-            eq(h[1].step, "count the boxes", "first hit")
-            truthy(h[1].what:find("Foo:Bar()", 1, true), "first hit names the function")
-            eq(h[2].step, "(no step running)", "second hit")
-            truthy(h[2].what:find("ADDON_ACTION_FORBIDDEN", 1, true), "second hit names the event")
-        end)
-        LP.ProbeArm(was)   -- a probe you armed before the tests stays armed
-        if not ok then error(err, 0) end
-    end)
-end)
-T("combat probe: switched off, it notes nothing; arming clears the old result", function()
-    local was = LP.ProbeIsArmed()
-    Sandbox(nil, function()
-        LP.ProbeArm(false)
-        FireEvent("ADDON_ACTION_BLOCKED", "Picky", "Foo:Bar()")
-        eq(#LP.ProbeHits(), 0, "noted while off")
-        LP.ProbeArm(true)
-        FireEvent("ADDON_ACTION_BLOCKED", "Picky", "Foo:Bar()")
-        eq(#LP.ProbeHits(), 1, "not noted while armed")
-        LP.ProbeArm(true)
-        eq(#LP.ProbeHits(), 0, "old result kept after arming again")
-        LP.ProbeArm(was)
-    end)
-end)
-
 -- ===== Secret values: in some situations the client hands out texts and numbers that tainted code cannot read (error "attempt to index local
 -- 'msg' (a secret string value ...)", seen on CHAT_MSG_SKILL in 1.2.4). Every handler that reads event data skips such a value. =====
 local function WithSecret(fn, only)   -- only: the one value that counts as secret (nil = everything)
@@ -2207,62 +2162,105 @@ end)
 
 
 -- Combat sleep: in combat Picky does nothing at all -------------------------------------------------------------------------------
-local function FireOn(event, ...)
+local function FireOn(event, ...)   -- an event through the event frame, with its combat gate (as the game does)
     local f = LP.frame
     f:GetScript("OnEvent")(f, event, ...)
 end
-local sleepSpy = 0
-LP.On("PICKY_TEST_EVENT", function() sleepSpy = sleepSpy + 1 end)   -- an event of Picky's own that only this test uses
-local function WatchRegistrations(fn)   -- counts what Picky does with its event frame while fn runs (the methods of the frame are put back)
+local sleepSpy, fightSpy, replaySpy = 0, 0, 0
+LP.On("PICKY_TEST_EVENT", function() sleepSpy = sleepSpy + 1 end)             -- events of Picky's own that only these tests use
+LP.On("PICKY_TEST_REPLAY", function() replaySpy = replaySpy + 1 end)
+LP.On("PLAYER_REGEN_ENABLED", function() fightSpy = fightSpy + 1 end)
+local function InFight(fn) WithGame({ InCombat = function() return true end }, fn) end
+-- Runs fn(seen) with a recording event frame (nothing real is registered or switched off). Whatever happens: Picky is awake again afterwards,
+-- the event frame is as it was, and nothing is read again after the fight (LP.replay is emptied: no real handler may run from a test).
+local function WithSleep(fn)
     local f = LP.frame
-    local seen = { unreg = 0, reg = {} }
+    local seen = { unreg = 0, reg = {}, unit = {} }
     local o1, o2, o3 = rawget(f, "UnregisterAllEvents"), rawget(f, "RegisterEvent"), rawget(f, "RegisterUnitEvent")
+    local keepReplay, keepDeferred, keepSleeping = LP.replay, LP.deferred, LP.sleeping
     f.UnregisterAllEvents = function() seen.unreg = seen.unreg + 1 end
     f.RegisterEvent = function(_, e) seen.reg[e] = true end
-    f.RegisterUnitEvent = function(_, e) seen.reg[e] = true end
+    f.RegisterUnitEvent = function(_, e) seen.unit[e] = true end
+    LP.replay, LP.deferred = {}, {}
     local ok, err = pcall(fn, seen)
+    LP.Wake()
     f.UnregisterAllEvents, f.RegisterEvent, f.RegisterUnitEvent = o1, o2, o3
+    LP.replay, LP.deferred, LP.sleeping = keepReplay, keepDeferred, keepSleeping
     if not ok then error(err, 0) end
 end
-T("combat sleep: the fight switches every event off (only its end stays), the end of the fight registers them all again", function()
-    WatchRegistrations(function(seen)
+T("combat sleep: the fight switches every event off (only four stay), the end of the fight registers them all again", function()
+    WithSleep(function(seen)
         FireOn("PLAYER_REGEN_DISABLED")
         truthy(LP.sleeping, "sleeping")
         eq(seen.unreg, 1, "all events switched off")
-        truthy(seen.reg.PLAYER_REGEN_ENABLED, "the end of the fight stays registered")
+        for _, e in ipairs({ "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
+            truthy(seen.reg[e], e .. " stays registered")
+        end
         local n = 0 for _ in pairs(seen.reg) do n = n + 1 end
-        eq(n, 1, "nothing else is registered while asleep")
+        eq(n, 4, "nothing else is registered while asleep")
         seen.reg = {}
         FireOn("PLAYER_REGEN_ENABLED")
         falsy(LP.sleeping, "awake again")
-        for _, e in ipairs({ "BAG_UPDATE_DELAYED", "GROUP_ROSTER_UPDATE", "UNIT_SPELLCAST_SUCCEEDED", "PARTY_INVITE_REQUEST", "PLAYER_REGEN_DISABLED", "PICKY_TEST_EVENT" }) do
+        for _, e in ipairs({ "BAG_UPDATE_DELAYED", "GROUP_ROSTER_UPDATE", "PARTY_INVITE_REQUEST", "PLAYER_REGEN_DISABLED", "PICKY_TEST_EVENT" }) do
             truthy(seen.reg[e], e .. " registered again")
         end
+        truthy(seen.unit.UNIT_SPELLCAST_SUCCEEDED, "own spell events are registered for the player only")
+        falsy(seen.reg.UNIT_SPELLCAST_SUCCEEDED, "own spell events were registered for every unit")
     end)
-    LP.Wake()
 end)
-T("combat sleep: an event that is already on its way when the fight starts is ignored", function()
-    local before = sleepSpy
-    WithGame({ InCombat = function() return true end }, function() FireOn("PICKY_TEST_EVENT") end)
-    eq(sleepSpy, before, "the handler ran in combat")
-    FireOn("PICKY_TEST_EVENT")
-    eq(sleepSpy, before + 1, "the handler runs outside combat")
+T("combat sleep: an event that arrives in combat is ignored and puts Picky to sleep (also a login or reload in the middle of a fight)", function()
+    WithSleep(function()
+        local before = sleepSpy
+        falsy(LP.sleeping, "asleep before")
+        InFight(function() FireOn("PICKY_TEST_EVENT") end)
+        eq(sleepSpy, before, "the handler ran in combat")
+        truthy(LP.sleeping, "an event in combat did not put Picky to sleep")
+        LP.Wake()
+        FireOn("PICKY_TEST_EVENT")
+        eq(sleepSpy, before + 1, "the handler runs outside combat")
+    end)
 end)
-T("combat sleep: the fight events themselves still get through", function()
-    local ran = 0
-    LP.On("PLAYER_REGEN_ENABLED", function() ran = ran + 1 end)
-    WithGame({ InCombat = function() return true end }, function() FireOn("PLAYER_REGEN_ENABLED") end)
-    truthy(ran >= 1, "the end of the fight was not handled while the lock was still on")
+T("combat sleep: the end of the fight gets through even while the lock is still on", function()
+    WithSleep(function()
+        local before = fightSpy
+        InFight(function() FireOn("PLAYER_REGEN_ENABLED") end)
+        eq(fightSpy, before + 1, "the end of the fight was not handled")
+    end)
 end)
-T("combat sleep: a timer that comes due in combat waits for the end of the fight", function()
-    local ran = 0
-    FireOn("PLAYER_REGEN_DISABLED")
-    WithGame({ InCombat = function() return true end }, function() LP.TimerDue(function() ran = ran + 1 end) end)
-    eq(ran, 0, "the timer ran in combat")
-    FireOn("PLAYER_REGEN_ENABLED")
-    eq(ran, 1, "the timer runs once after the fight")
-    LP.TimerDue(function() ran = ran + 1 end)
-    eq(ran, 2, "outside combat a timer runs at once")
+T("combat sleep: after the fight what may have changed is read again once", function()
+    WithSleep(function()
+        LP.replay = { "PICKY_TEST_REPLAY" }
+        local before = replaySpy
+        FireOn("PLAYER_REGEN_DISABLED")
+        eq(replaySpy, before, "read during the fight")
+        FireOn("PLAYER_REGEN_ENABLED")
+        eq(replaySpy, before + 1, "not read once after the fight")
+    end)
+    eq(table.concat(LP.replay, ","), "PLAYER_EQUIPMENT_CHANGED,SKILL_LINES_CHANGED,GROUP_ROSTER_UPDATE,BAG_UPDATE_DELAYED", "what is read again")
+end)
+T("combat sleep: a timer that comes due in combat waits for the end of the fight (at most 200)", function()
+    WithSleep(function()
+        local ran = 0
+        FireOn("PLAYER_REGEN_DISABLED")
+        InFight(function()
+            LP.TimerDue(function() ran = ran + 1 end)
+            for _ = 1, 250 do LP.TimerDue(function() ran = ran + 1 end) end
+        end)
+        eq(ran, 0, "a timer ran in combat")
+        FireOn("PLAYER_REGEN_ENABLED")
+        eq(ran, 200, "the waiting timers run after the fight, at most 200")
+        LP.TimerDue(function() ran = ran + 1 end)
+        eq(ran, 201, "outside combat a timer runs at once")
+    end)
+end)
+T("combat sleep: timers that waited run after the fight even when Picky was not asleep", function()
+    WithSleep(function()
+        local ran = 0
+        InFight(function() LP.TimerDue(function() ran = ran + 1 end) end)
+        eq(ran, 0, "ran in combat")
+        FireOn("PLAYER_REGEN_ENABLED")
+        eq(ran, 1, "a waiting timer hung until the next fight")
+    end)
 end)
 T("combat sleep: the Picky window is neither built nor opened in combat, no announcement is sent", function()
     local win = _G.PickyFrame
@@ -2270,7 +2268,7 @@ T("combat sleep: the Picky window is neither built nor opened in combat, no anno
     if win and wasShown then win:Hide() end
     local keepAd = LP.lastAd
     LP.lastAd = nil
-    WithGame({ InCombat = function() return true end }, function()
+    InFight(function()
         LP.ToggleUI() LP.ShowUI() LP.OpenGuide(2)
         LP.PostAd(true)
     end)
@@ -2279,4 +2277,8 @@ T("combat sleep: the Picky window is neither built nor opened in combat, no anno
     eq(LP.lastAd, nil, "an announcement was sent in combat")
     LP.lastAd = keepAd
     if win and wasShown then win:Show() end
+end)
+T("combat sleep: the sleep hint is only shown when asked for", function()
+    falsy(LP.SleepsNow(), "no fight, no sleep")
+    InFight(function() truthy(LP.SleepsNow(true), "asleep in a fight") end)
 end)

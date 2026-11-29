@@ -1018,7 +1018,7 @@ local function Float(b, holder)
 end
 do
     local tick = CreateFrame("Frame")
-    tick:SetScript("OnUpdate", SyncFloaters)   -- every frame, so the button follows a dragged window without lag (placing is skipped when nothing moved)
+    tick:SetScript("OnUpdate", function() if not LP.Game.InCombat() then SyncFloaters() end end)   -- every frame, so the button follows a dragged window without lag (placing is skipped when nothing moved)
 end
 LP.On("PLAYER_REGEN_ENABLED", SyncFloaters)
 
@@ -1394,10 +1394,6 @@ local function BuildDev(p)
     Btn("Skill diagnostics", 120, 248, -46, function() Capture(function() LP.SkillDiagnostics() end) end)
     Btn("Dump state", 110, 0, -74, function() Capture(DumpState) end)
     Btn("Client info", 110, 114, -74, function() Capture(ClientInfo) end)
-    local probeBtn
-    local function ProbeLabel() probeBtn:SetText(LP.ProbeIsArmed() and "Combat probe: ON" or "Combat probe: off") end
-    probeBtn = Btn("Combat probe: off", 150, 228, -74, function() Capture(function() LP.ProbeArm(not LP.ProbeIsArmed()) end) ProbeLabel() end)
-    LP.OnProbeChanged = ProbeLabel   -- the probe switches itself off after its report: the label follows
     -- Output header row directly above the field (same place and size as in the Test tab): title, Copy, Clear
     local oh = FS(p, "GameFontNormalSmall", "Output")
     oh:SetPoint("TOPLEFT", 2, -326)

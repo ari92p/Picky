@@ -42,9 +42,12 @@ local AD_TOK = { "offer", "offers", "offering", "anbieten", "lfw" }
 local AD_SOFT_TOK = { "free", "available", "service", "services", "hire" }
 local AD_SOFT_SUB = { "kostenlos", "gratis", "umsonst" }   -- substrings: "kostenloses", "gratis" inside longer words
 local AD_SUB = { "tips welcome", "tip welcome", "tips appreciated", "tips are welcome", "invite me", "inv me", "just invite", "trinkgeld willkommen",
-    "einfach einladen", "lade mich ein", "ich öffne", "ich knacke", "i open", "i unlock", "looking for work", "for hire",
-    "services are", "now available", "tips are accepted", "tips accepted",
-    "tip whatever", "or nothing at all", "whatever you want" }   -- "can" is also a customer word, so these must not need "nobody asked"
+    "einfach einladen", "lade mich ein", "ich öffne", "ich knacke", "i open", "i unlock", "looking for work", "for hire" }
+-- Offer phrases that a customer can say as well ("LF rogue, I tip whatever you want"), so they count only when nobody is really ASKING (ASKER).
+-- A weak word like "can" or "any" does not make a message a request ("Rogue here, can open all lockboxes", "Any box, tip whatever you want").
+local AD_NOASK = { "services are", "now available", "tips are accepted", "tips accepted", "tip whatever", "or nothing at all", "whatever you want" }
+local ASKER = { "lf", "lf1", "suche", "suchen", "sucht", "gesucht", "need", "needs", "needed", "brauche", "braucht", "wer", "jemand", "anyone", "anybody",
+    "someone", "wtb", "pls", "plz", "bitte", "please", "help", "hilfe", "looking", "wanted", "my", "mir", "meine", "meinen", "meiner", "meinem" }
 
 -- Ad phrases that only count when nobody is being SEARCHED ("rogue here, will open your boxes for tips" is an ad, "lf rogue ... for tips" is a customer)
 local AD_NOSEEK = { "for tips", "for a tip", "for tip", "tip if", "tips if", "tip appreciated", "tips are appreciated", "tips greatly", "rogue here", "rogue in ",
@@ -134,11 +137,13 @@ local function Analyze(msg, isWhisper)
     local lock = linked or hint
     local verb = HasTok(s, VERB)
     local rogue = HasTok(s, ROGUE) or s:find("schurk", 1, true) ~= nil
-    local seek = HasTok(s, SEEK) or s:find("?", 1, true) ~= nil   -- a question mark: somebody is asking, an advertisement rarely is a question
+    local seek = HasTok(s, SEEK)
     local act = verb or HasSub(s, ACT_SUB)
     local excl = HasTok(s, EXCL)
-    local offersCan = not s:find("?", 1, true) and HasSub(s:gsub("that can", "that"):gsub("who can", "who"), CAN_OFFER)
-    local isAd = msg:find("|Hspell:" .. tostring(LP.PICK_SPELL_ID), 1, true) ~= nil or HasTok(s, AD_TOK) or HasSub(s, AD_SUB) or offersCan
+    local asked = HasTok(s, ASKER) or s:find("?", 1, true) ~= nil   -- somebody really asks (a question mark too)
+    local offersCan = not asked and HasSub(s:gsub("that can", "that"):gsub("who can", "who"), CAN_OFFER)
+    local offerPhrase = not asked and HasSub(s, AD_NOASK)
+    local isAd = msg:find("|Hspell:" .. tostring(LP.PICK_SPELL_ID), 1, true) ~= nil or HasTok(s, AD_TOK) or HasSub(s, AD_SUB) or offersCan or offerPhrase
         or (not seek and (HasSub(s, CONTACT_SUB) or HasSub(s, AD_NOSEEK) or HasTok(s, AD_SOFT_TOK) or HasSub(s, AD_SOFT_SUB)))                    -- "Rogue 300 lockpicking, PM me for lockboxes"
         or (not seek and rogue and ExplicitSkill(s) ~= nil)         -- a rogue stating HIS skill ("Rogue 300 lockpicking"), not asking for one
 
