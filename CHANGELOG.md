@@ -8,6 +8,7 @@
 - Chat detection: advertisements of other rogues are no longer taken for requests ("services are now available ... tips accepted", "can open all lockboxes", "tip whatever you want or nothing at all"), and requests that were taken for advertisements are found ("schurke in ... der mir ... öffnen kann ?", "Schurke anwesend der mir ... öffnet"). Words like "can" or "any" no longer decide on their own: offer phrases only count when nobody is really asking. A question mark only cancels the offer "can open ...".
 - Removed: the combat probe of the Developer tab (it cannot run while Picky sleeps). The two hidden tooltips used for scanning no longer share one name.
 - Tests: 453 tests and 247 mutations, among them one for each rule above.
+- Thanks to desk from Discord for the help.
 
 ## 1.3.2
 - Chat detection, advertisements of other rogues are no longer taken for requests: "services are now available ... tips accepted", "can open all lockboxes", "can open ..." as a statement, "tip whatever you want or nothing at all". A word like "can" or "any" no longer cancels such an advertisement.
