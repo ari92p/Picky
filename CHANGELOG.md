@@ -11,8 +11,9 @@
 - Changed: own chat words are found at the start of a word, no longer in the middle of one ("lock" is no longer found in "clock" or "unlocked"; an ending such as "locks" or a Russian case ending still counts). Built-in words are unchanged. Words of scripts without spaces (Chinese, Japanese, Korean, Thai) are still found anywhere. "Try a sentence" now also names the words that made each signal.
 - Changed: the Chat filter window: the Add field is smaller so the Reset button fits inside the window.
 - Changed: the guide hint "Your level limits your skill ..." now shows only on the stage where your skill is, not on every stage tab.
+- Fixed: the box names in the Chat filter group "Box materials" now follow Picky's language. They came from the game's item names, so an English Picky on a German game client showed German names mixed with English ones.
 - Fixed: capital letters outside A-Z were not lowercased (the game's own lower() only knows ASCII), so "Öffnet jemand meine Truhe?" was not taken for a request. Picky now lowercases umlauts, accents and Greek and Cyrillic letters itself.
-- Tests: 501 tests and 409 mutations; a test data file with own chat words (also damaged ones).
+- Tests: 502 tests and 411 mutations; a test data file with own chat words (also damaged ones).
 
 ## 1.3.4
 - Picky now also sleeps while you are stealthed, not only in a fight (the game rebuilds its action bars when you stealth or vanish, which is exactly when blocked action bars were reported). It wakes up when the stealth ends. In stealth the window stays as it is, in a fight it closes. While stealthed Picky does not see chat requests or count boxes; it catches up afterwards.

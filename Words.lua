@@ -233,7 +233,11 @@ function LP.GroupWords(group)
             if LP.BOXES[a][1] ~= LP.BOXES[b][1] then return LP.BOXES[a][1] < LP.BOXES[b][1] end
             return a < b
         end)
-        for _, id in ipairs(ids) do built[#built + 1] = { w = LP.BoxName(id) .. " " .. LP.BOXES[id][1], off = false, fixed = true } end
+        -- the names follow Picky's language like the other groups (the game gives item names in ITS language, which may be another one)
+        for _, id in ipairs(ids) do
+            local name = LP.isGerman and LP.BoxName(id) or LP.BOXES[id][2]
+            built[#built + 1] = { w = name .. " " .. LP.BOXES[id][1], off = false, fixed = true }
+        end
         local own = {}
         for _, e in ipairs(g or {}) do if ValidMat(e) then own[#own + 1] = e.w .. " " .. tonumber(e.skill) end end
         return built, own

@@ -2735,13 +2735,34 @@ T("words: the box materials group lists every known box and chest", function()
         local names = {}
         for _, e in ipairs(built) do truthy(e.fixed, "built-in rows cannot be changed") names[e.w] = true end
         local n = 0
+        local function Shown(id) return LP.isGerman and LP.BoxName(id) or LP.BOXES[id][2] end   -- the language of Picky, see LP.GroupWords
         for id, b in pairs(LP.BOXES) do
             n = n + 1
-            truthy(names[LP.BoxName(id) .. " " .. b[1]], "listed: " .. LP.BoxName(id))
+            truthy(names[Shown(id) .. " " .. b[1]], "listed: " .. Shown(id))
         end
         eq(n, 19, "the addon knows 19 boxes")
-        truthy(names[LP.BoxName(6354) .. " 1"] and names[LP.BoxName(13918) .. " 250"], "chests are in it")
+        truthy(names[Shown(6354) .. " 1"] and names[Shown(13918) .. " 250"], "chests are in it")
         truthy(names[LP.L["Bronze box"] .. " 25"], "the material words are still there")
+    end)
+end)
+T("words: the box names follow Picky's language, not the language of the game's item names", function()
+    local keep = LP.db.lang
+    WithWords(function()
+        local function Names()
+            local t = {}
+            for _, e in ipairs((LP.GroupWords("mats"))) do t[e.w] = true end
+            return t
+        end
+        local ok, err = pcall(function()
+            WithGame({}, function()
+                LP.SetLanguage("en")
+                truthy(Names()["Heavy Junkbox 250"], "English: the English name, whatever the game says")
+                LP.SetLanguage("de")
+                truthy(Names()[LP.BoxName(16885) .. " 250"], "German: the name of the game (or the German fallback)")
+            end)
+        end)
+        LP.SetLanguage(keep)
+        if not ok then error(err, 0) end
     end)
 end)
 T("announcement: {city} in saved texts becomes {area}", function()
