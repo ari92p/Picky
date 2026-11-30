@@ -118,6 +118,12 @@ local function Tester()
     if r.skill then lines[#lines + 1] = L["Skill needed: %d"]:format(r.skill) .. (r.label and (" (" .. r.label .. ")") or "") end
     lines[#lines + 1] = ("%s %s  %s %s  %s %s  %s %s  %s %s  %s %s"):format(
         Mark(f.lock), L["box"], Mark(f.rogue), L["rogue"], Mark(f.verb), L["open"], Mark(f.seek), L["request"], Mark(f.excl), L["ignore"], Mark(f.ad), L["ad"])
+    local found = {}   -- the words that made the signals, so a word that sits inside another word is easy to spot
+    for _, g in ipairs(LP.WORD_GROUPS) do
+        local m = r.matched and r.matched[g.key]
+        if m and #m > 0 then found[#found + 1] = g.title() .. ": " .. table.concat(m, ", ") end
+    end
+    if #found > 0 then lines[#lines + 1] = "|cff9aa4b2" .. L["Words found"] .. ": " .. table.concat(found, "; ") .. "|r" end
     if r.why then lines[#lines + 1] = "|cffffd100" .. r.why .. "|r" end
     frame.result:SetText(table.concat(lines, "\n"))
 end
@@ -218,7 +224,7 @@ local function Build()
     close:SetPoint("TOPRIGHT", -2, -2)
     tinsert(UISpecialFrames, "PickyWordsFrame")
 
-    local intro = FS(f, "GameFontHighlightSmall", L["Picky reads chat for these words. A new language needs at least a rogue word, a box word and a request word. Own words are found anywhere in a message, in any language."])
+    local intro = FS(f, "GameFontHighlightSmall", L["Picky reads chat for these words. A new language needs at least a rogue word, a box word and a request word. Own words are found at the start of a word, in any language (not inside another word)."])
     intro:SetPoint("TOPLEFT", 16, -38)
     intro:SetWidth(396)
 
@@ -254,7 +260,7 @@ local function Build()
     local add = FS(f, "GameFontNormalSmall", L["Add a word"])
     add:SetPoint("TOPLEFT", 16, -372)
     f.input = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
-    f.input:SetSize(250, 22)
+    f.input:SetSize(220, 22)
     f.input:SetPoint("TOPLEFT", 22, -388)
     f.input:SetAutoFocus(false)
     f.input:SetMaxLetters(60)
@@ -262,12 +268,12 @@ local function Build()
     f.input:SetScript("OnEnterPressed", function() Add() end)
     f.input:SetScript("OnEscapePressed", function(s) s:ClearFocus() end)
     local addBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-    addBtn:SetSize(70, 22)
+    addBtn:SetSize(64, 22)
     addBtn:SetPoint("LEFT", f.input, "RIGHT", 6, 0)
     addBtn:SetText(L["Add"])
     addBtn:SetScript("OnClick", Add)
     local reset = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-    reset:SetSize(80, 22)
+    reset:SetSize(70, 22)
     reset:SetPoint("LEFT", addBtn, "RIGHT", 4, 0)
     reset:SetText(L["Reset"])
     reset:SetScript("OnClick", function() LP.ResetWords(current) Refresh() Tester() end)

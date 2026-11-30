@@ -691,8 +691,9 @@ local function RefreshGuide()
     local y = -2
     local st = LP.GUIDE[guideStage]
     if st then
-        local kind, advice = LP.GuideAdvice(LP.skillBase or skill, LP.Game.UnitLevel())   -- the level limit counts the base skill, gear bonus does not
-        if kind then y = PlaceCallout(y, kind, advice) end
+        -- the level limit counts the base skill, gear bonus does not; the hint is for the stage where your skill is, not for the other tabs
+        local kind, advice = LP.GuideAdvice(LP.skillBase or skill, LP.Game.UnitLevel())
+        if kind and guideStage == cur then y = PlaceCallout(y, kind, advice) end
         local lvFrom = math.max(1, math.ceil(st.from / 5))
         y = PlaceCallout(y, "info", L["Level %d-%d"]:format(lvFrom, st.levelReq))
         for _, t in ipairs(st.tips or {}) do y = PlaceCallout(y, t[1], t[2]) end
@@ -1815,6 +1816,13 @@ function LP.OpenGuide(stage)
     SelectTab(2)
     win:Show()
     LP.RefreshUI()
+end
+
+-- The texts of the hint boxes the guide page shows now (a seam for the self tests)
+function LP.GuideCallouts()
+    local t = {}
+    for i = 1, guidePool.calloutsUsed or 0 do t[#t + 1] = guidePool.callouts[i].text:GetText() end
+    return t
 end
 
 -- Current tab of the window (1-5); with a number it switches to that tab first. The self tests use it to put the window back as they found it.

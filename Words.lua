@@ -113,6 +113,34 @@ local function Count(s)   -- letters, not bytes
     return #(s:gsub("[\128-\191]", ""))
 end
 
+-- Own words are found when they START a word (not in the middle of one: "lock" is not found in "clock" or "unlocked"), but may go on
+-- ("lock" is found in "locks", a Russian stem in its endings). A non-letter or a message start in front is a start. Non-ASCII letters
+-- count as letters, except the punctuation of Latin-1 and General Punctuation (C2 xx, E2 xx) and emoji. Words with characters from
+-- scripts without spaces (Chinese, Japanese, Korean, Thai: lead byte E0 and up) are found anywhere.
+local function LetterBefore(str, i)
+    local b = str:byte(i - 1)
+    if not b then return false end
+    if b < 0x80 then return (b >= 48 and b <= 57) or (b >= 65 and b <= 90) or (b >= 97 and b <= 122) end
+    local j = i - 1
+    while j > 1 and str:byte(j) >= 0x80 and str:byte(j) < 0xC0 do j = j - 1 end   -- back to the first byte of that character
+    local lead = str:byte(j)
+    return lead >= 0xC3 and lead ~= 0xE2 and lead < 0xF0
+end
+function LP.FindOwn(str, w)
+    local first = w:byte(1)
+    local plain = (first < 0x80 and not ((first >= 48 and first <= 57) or (first >= 97 and first <= 122)))   -- starts with a symbol: nothing to check
+        or w:find("[\224-\255]") ~= nil
+    local init = 1
+    while true do
+        local i = str:find(w, init, true)
+        if not i then return nil end
+        if plain or not LetterBefore(str, i) then return i end
+        init = i + 1
+    end
+end
+
+LP.ownWords = {}   -- live list -> { own word = true } (only own words that are not also built in; see LP.FindOwn)
+
 -- Fills the live lists again from the built-in words, the switched-off ones and the player's own words. Called at load and after every change.
 function LP.RebuildWords()
     for key, lists in pairs(wordLists) do
@@ -120,12 +148,21 @@ function LP.RebuildWords()
         local off = Set(g and g.off)
         for _, e in ipairs(lists) do
             for i = #e.live, 1, -1 do e.live[i] = nil end
+            LP.ownWords[e.live] = nil
             for _, w in ipairs(e.def) do
                 if not off[w] then e.live[#e.live + 1] = w end
             end
             if e.user and g and type(g.add) == "table" then
                 for _, w in ipairs(g.add) do
-                    if type(w) == "string" and w ~= "" then e.live[#e.live + 1] = w end
+                    if type(w) == "string" and w ~= "" then
+                        e.live[#e.live + 1] = w
+                        local builtIn = false
+                        for _, d in ipairs(e.def) do if d == w then builtIn = true end end
+                        if not builtIn then
+                            LP.ownWords[e.live] = LP.ownWords[e.live] or {}
+                            LP.ownWords[e.live][w] = true
+                        end
+                    end
                 end
             end
         end
@@ -301,8 +338,24 @@ end
 -- "Try a sentence": what the detection says about a message, and which kind of word was found ------------------------------
 -- Returns { public = bool, whisper = bool, skill, label, flags = {...}, why = English reason or nil }
 function LP.ExplainSentence(msg)
+    local hits = {}
+    LP.CollectHits(hits)   -- the words that made the signals (the group each one belongs to is looked up below)
     local pub, skill, label, f = LP.Analyze(msg, false)
+    LP.CollectHits(nil)
     local whisper = LP.Analyze(msg, true)
+    local matched = {}   -- group -> list of words
+    for _, h in ipairs(hits) do
+        for key, lists in pairs(wordLists) do
+            for _, e in ipairs(lists) do
+                if e.live == h[1] then
+                    matched[key] = matched[key] or {}
+                    local dup = false
+                    for _, x in ipairs(matched[key]) do if x == h[2] then dup = true end end
+                    if not dup then matched[key][#matched[key] + 1] = h[2] end
+                end
+            end
+        end
+    end
     local why
     if not pub then
         if f.excl then why = L["An ignore word for groups and sales is in it."]
@@ -310,5 +363,5 @@ function LP.ExplainSentence(msg)
         elseif not (f.lock or (f.verb and f.rogue)) then why = L["No box word (or open word and rogue word) found."]
         elseif not (f.rogue or (f.seek and f.act)) then why = L["It needs a rogue word, or a request word and an open word."] end
     end
-    return { public = pub and true or false, whisper = whisper and true or false, skill = skill, label = label, flags = f, why = why }
+    return { public = pub and true or false, whisper = whisper and true or false, skill = skill, label = label, flags = f, why = why, matched = matched }
 end

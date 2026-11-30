@@ -73,18 +73,30 @@ LP.WordList("excl", EXCL) LP.WordList("excl", EXCL_SUB, true)
 LP.WordList("ad", AD_TOK) LP.WordList("ad", AD_SOFT_TOK) LP.WordList("ad", AD_SOFT_SUB) LP.WordList("ad", AD_NOASK) LP.WordList("ad", AD_NOSEEK)
 LP.WordList("ad", CONTACT_SUB) LP.WordList("ad", AD_SUB, true)
 
+local hits   -- while the sentence tester asks: { { list, word } ... } of the words that matched (nil otherwise: nothing is recorded)
+function LP.CollectHits(t) hits = t end
 local tokPattern = {}   -- word -> pattern, built once (this runs for every chat message: no string building per call)
 local function HasTok(s, list)
     for _, w in ipairs(list) do
         local pat = tokPattern[w]
         if not pat then pat = "%f[%w]" .. w .. "%f[%W]" tokPattern[w] = pat end
-        if s:find(pat) then return true end
+        if s:find(pat) then
+            if hits then hits[#hits + 1] = { list, w } end
+            return true
+        end
     end
     return false
 end
+-- Built-in words are found anywhere (substrings); the player's own words only at the start of a word (see LP.FindOwn in Words.lua)
 local function HasSub(s, list)
+    local own = LP.ownWords[list]
     for _, w in ipairs(list) do
-        if s:find(w, 1, true) then return true end
+        local found
+        if own and own[w] then found = LP.FindOwn(s, w) else found = s:find(w, 1, true) end
+        if found then
+            if hits then hits[#hits + 1] = { list, w } end
+            return true
+        end
     end
     return false
 end
@@ -137,7 +149,7 @@ local function Analyze(msg, isWhisper)
     local hint = HasTok(s, LOCKTOK) or HasSub(s, LOCKSUB) or ChestLike(s)
     if not req and hint then
         for _, k in ipairs(LP.BOXKEYS) do
-            if s:find(k[1], 1, not k[4]) and (not req or k[2] > req) then req, label = k[2], k[3] end
+            if (k.user and LP.FindOwn(s, k[1]) or (not k.user and s:find(k[1], 1, not k[4]))) and (not req or k[2] > req) then req, label = k[2], k[3] end
         end
     end
 
