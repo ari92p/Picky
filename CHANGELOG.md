@@ -14,6 +14,7 @@
 - Fixed: the box names in the Chat filter group "Boxes" now follow Picky's language. They came from the game's item names, so an English Picky on a German game client showed German names mixed with English ones.
 - Changed: a whispered message follows the same exclusions as public chat: an offer of another rogue ("Schurke hier, knacke alle Kisten gegen Trinkgeld", "PM me for lockboxes"), a group search (LFM) and a sale (WTS) are no requests when whispered either. A whisper still needs only one box word to count (you were addressed directly).
 - Changed: the requests of the simulation (Test tab, "Simulate a request") are no longer listed under Open or Done; they are invented players, not real ones.
+- Changed: "Try a sentence" shows one verdict (Request / No request). Only when the sentence is no request in public chat but would be one as a whisper, it says so.
 - Fixed: capital letters outside A-Z were not lowercased (the game's own lower() only knows ASCII), so "Öffnet jemand meine Truhe?" was not taken for a request. Picky now lowercases umlauts, accents and Greek and Cyrillic letters itself.
 - Tests: 507 tests and 414 mutations; a test data file with own chat words (also damaged ones).
 

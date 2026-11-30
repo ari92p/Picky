@@ -113,8 +113,14 @@ local function Tester()
     local f = r.flags
     local function Mark(on) return on and "|cff4de88a+|r" or "|cff6c7280-|r" end
     local lines = {}
-    lines[1] = (r.public and ("|cff4de88a" .. L["Request in public chat"] .. "|r") or ("|cffff5959" .. L["No request in public chat"] .. "|r"))
-        .. "  /  " .. (r.whisper and ("|cff4de88a" .. L["request as whisper"] .. "|r") or ("|cffff5959" .. L["no request as whisper"] .. "|r"))
+    -- one verdict; the whisper only gets a word when it differs (a whisper needs less than public chat: one box word is enough)
+    if r.public then
+        lines[1] = "|cff4de88a" .. L["Request"] .. "|r"
+    elseif r.whisper then
+        lines[1] = "|cffffd100" .. L["No request in public chat"] .. "|r  /  |cff4de88a" .. L["but as a whisper"] .. "|r"
+    else
+        lines[1] = "|cffff5959" .. L["No request"] .. "|r"
+    end
     if r.skill then lines[#lines + 1] = L["Skill needed: %d"]:format(r.skill) .. (r.label and (" (" .. r.label .. ")") or "") end
     lines[#lines + 1] = ("%s %s  %s %s  %s %s  %s %s  %s %s  %s %s"):format(
         Mark(f.lock), L["box"], Mark(f.rogue), L["rogue"], Mark(f.verb), L["open"], Mark(f.seek), L["request"], Mark(f.excl), L["ignore"], Mark(f.ad), L["ad"])
