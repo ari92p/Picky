@@ -1890,6 +1890,15 @@ end)
 T("combat: the tooltip refresh does not ask for the mouse focus", function()
     eq(CountMouse(true, function() LP.RefreshTooltip() end), 0, "mouse focus asked in combat")
 end)
+T("tooltip refresh never calls the game's UpdateTooltip or OnEnter of a button under the mouse (action bar buttons look like bag slots)", function()
+    local called = 0
+    local parent = { GetID = function() return 3 end }
+    local btn = { GetID = function() return 12 end, GetParent = function() return parent end,
+        UpdateTooltip = function() called = called + 1 end,
+        GetScript = function() return function() called = called + 1 end end }
+    WithGame({ InCombat = function() return false end, MouseFocus = function() return btn end }, function() LP.RefreshTooltip() end)
+    eq(called, 0, "the game's own tooltip code was run from Picky")
+end)
 T("combat: the hover inspection does not ask for the mouse focus", function()
     eq(CountMouse(true, function() LP.InspectHover() end), 0, "mouse focus asked in combat")
 end)

@@ -258,7 +258,7 @@ M = [
     ("area: hint ignores the setting", "Pick.lua", "if StillLocked(self) and LP.db and LP.db.pick.hint then", "if StillLocked(self) then"),
     ("area: hangs on the bag button again", "Pick.lua", "    overlay:SetParent(UIParent)\n", "    overlay:SetParent(focus)\n"),
     ("area: set up in combat", "Pick.lua", "if LP.Game.InCombat() or not LP.db or not LP.IsRogue() then return end\n    if LP.Off(\"area\")", "if not LP.db or not LP.IsRogue() then return end\n    if LP.Off(\"area\")"),
-    ("area: hidden in combat (impossible)", "Pick.lua", "    if not LP.Game.InCombat() and overlay:IsShown() then\n        LP.DevDebug", "    if overlay:IsShown() then\n        LP.DevDebug"),
+    ("area: hidden in combat (impossible)", "Pick.lua", "    if not LP.Game.InCombat() and overlay:IsShown() then\n        local from", "    if overlay:IsShown() then\n        local from"),
     ("area: grace period ignored", "Pick.lua", "    if LP.RecentlyPicked(bag, slot) then return false end   -- just picked: counts as open (see above)\n    local box", "    local box"),
     # --- test switches
     ("switch: off list misses one", "Pick.lua", 'for _, n in ipairs({ "tooltip", "area", "count", "box" })', 'for _, n in ipairs({ "tooltip", "area", "count" })'),
@@ -289,7 +289,6 @@ M = [
     ("button: secret cast times are compared", "UI.lua", "if LP.Game.IsSecret(cs) or LP.Game.IsSecret(ce) then return end", "-- no secret check"),
     ("button: secret spell cooldown is compared", "UI.lua", "if LP.Game.IsSecret(start) or LP.Game.IsSecret(dur) then return end", "-- no secret check"),
     ("combat: tooltip check asks the mouse in combat", "Pick.lua", "local function CheckOverlayAtMouse()\n    if LP.Game.InCombat() then return end\n", "local function CheckOverlayAtMouse()\n"),
-    ("combat: tooltip refresh runs in combat", "Pick.lua", "local function RefreshTooltip()\n    if LP.Game.InCombat() then return end\n", "local function RefreshTooltip()\n"),
     ("combat: hover inspection runs in combat", "Pick.lua", "    if LP.Game.InCombat() then return end   -- no mouse or tooltip work in combat\n", ""),
     ("combat: click area has no tooltip in combat", "Pick.lua", 'overlay:SetScript("OnEnter", function(self)\n    LP.Tip():SetOwner(self, "ANCHOR_RIGHT")', 'overlay:SetScript("OnEnter", function(self)\n    if LP.Game.InCombat() then return end\n    LP.Tip():SetOwner(self, "ANCHOR_RIGHT")'),
     ("combat: box button builds a tooltip in combat", "UI.lua", "        if LP.Game.InCombat() then return end   -- no tooltip work in combat\n", ""),

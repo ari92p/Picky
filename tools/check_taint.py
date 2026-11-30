@@ -47,6 +47,10 @@ def main():
                 # and the code that goes on after it counts as tainted.
                 if re.search(r'\bAddTooltipPostCall\b|\bTooltipDataProcessor\.|\bTooltipDataProcessor:|GameTooltip:HookScript|GameTooltip\.HookScript|GameTooltip:SetScript|GameTooltip\.SetScript', line):
                     problems.append(f"{name}:{lineno}: no hook into the game's tooltips (it makes the game's own code run tainted)")
+                # Calling the game's OnEnter / UpdateTooltip of a button from Picky's code makes what it writes tainted
+                # (MultiBarRightButton12.UpdateTooltip was found tainted by Picky that way). Picky's own click area may run its own OnEnter.
+                if re.search(r'\bUpdateTooltip\b|\bfocus[.:]GetScript\b', line):
+                    problems.append(f"{name}:{lineno}: do not run the game's UpdateTooltip/OnEnter from Picky's code")
                 # A protected child makes its parent protected: Blizzard's own code is then blocked in combat ("PickyFrame:Hide()").
                 m2 = re.search(r'CreateFrame\(\s*"[^"]*"\s*,\s*[^,]+,\s*([^,]+),\s*"[^"]*Secure\w*Template', line)
                 if m2 and m2.group(1).strip() != "UIParent":

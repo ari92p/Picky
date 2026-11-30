@@ -483,29 +483,16 @@ LP.On("PLAYER_REGEN_ENABLED", function()
     LP.After(0.1, CheckOverlayAtMouse)
 end)
 
--- Refresh the tooltip without mouse movement: otherwise the client only rebuilds it on re-entering.
--- For that we trigger the "enter" of the bag slot (or our click area) ourselves.
+-- Refresh the tooltip without mouse movement: only Picky's OWN click area (it shows Picky's own tooltip) is asked to show it again.
+-- Picky never calls the game's OnEnter or UpdateTooltip of a button under the mouse: what Picky's code calls and writes there belongs to
+-- Picky ("tainted"), and a guessed bag slot also matches action bar buttons (MultiBarRightButton12.UpdateTooltip was found tainted that way).
+-- The game's own tooltip of a bag slot is therefore rebuilt only when the mouse enters the slot again.
 local function RefreshTooltip()
     if LP.Game.InCombat() then return end
     pcall(function()
         if overlay:IsShown() and overlay:IsMouseOver() then
             local fn = overlay:GetScript("OnEnter")
             if fn then fn(overlay) end
-            return
-        end
-        local focus = GetMouseFocusCompat()
-        if not focus or focus == overlay then return end
-        local isSlot = GetBagAndSlot(focus) ~= nil
-        if not isSlot then
-            local n = type(focus.GetName) == "function" and focus:GetName()
-            isSlot = type(n) == "string" and n:find("TradeRecipientItem7", 1, true) ~= nil
-        end
-        if not isSlot then return end
-        if type(focus.UpdateTooltip) == "function" then
-            focus:UpdateTooltip()
-        else
-            local fn = focus.GetScript and focus:GetScript("OnEnter")
-            if fn then fn(focus) end
         end
     end)
 end
