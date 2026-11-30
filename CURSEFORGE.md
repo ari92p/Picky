@@ -34,7 +34,7 @@ Features
 * **Smart pop-ups:** a new request, a completed trade (click to thank and leave the group) and a box that is too high for you. Each one stays only while it is relevant, and you can choose the request sound in the settings.
 * **Skill too high:** whispers that need a higher skill than yours get an automatic reply. The text is editable and uses the placeholders `{need}` and `{skill}`. Public chat is never answered.
 * **Announcements** in trade chat with channel selection and the placeholders `{skill}`, `{pick}` and `{area}`.
-* **Chat filter:** see every word Picky looks for in chat, add your own words (also for other languages), switch built-in words off, export and import them, and try a sentence to see what Picky makes of it.
+* **Chat filter:** see every word Picky looks for in chat, add your own words (also for other languages), switch built-in words off, export all words of a group to translate them and import your own list, and try a sentence to see what Picky makes of it.
 * **Order history:** boxes picked, tips and time spent, saved until you delete them.
 * **Leveling guide** for lockpicking in WoW Forever.
 * **Test mode:** a full simulation with a copyable log, so you can try everything without sending a single real whisper or invite.
