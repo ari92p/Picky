@@ -2745,6 +2745,22 @@ T("words: the box materials group lists every known box and chest", function()
         truthy(names[LP.L["Bronze box"] .. " 25"], "the material words are still there")
     end)
 end)
+T("requests: the simulated requests of the Test tab are not in the lists", function()
+    local keep = LP.requests
+    LP.requests = {
+        { name = "Real", status = "new" }, { name = "RealDone", status = "done" },
+        { name = "Testplayer1", status = "new", sim = true }, { name = "Testplayer2", status = "done", sim = true },
+    }
+    local ok, err = pcall(function()
+        local open, done = LP.OrderLists()
+        eq(#open, 1, "one open request")
+        eq(open[1].name, "Real", "the real one")
+        eq(#done, 1, "one finished request")
+        eq(done[1].name, "RealDone", "the real finished one")
+    end)
+    LP.requests = keep
+    if not ok then error(err, 0) end
+end)
 T("words: the box names follow Picky's language, not the language of the game's item names", function()
     local keep = LP.db.lang
     WithWords(function()

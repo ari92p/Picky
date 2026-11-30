@@ -61,6 +61,16 @@ LP.ShowCopy = ShowCopyBox   -- (the diagnosis commands show their text in it)
 
 local currentTab = 1
 local guideStage
+-- The requests for the Open and the Done list (newest first). Requests of the simulation (Test tab) are not listed: they are not real people.
+function LP.OrderLists()
+    local open, done = {}, {}
+    for _, r in ipairs(LP.requests) do
+        if not r.sim then
+            if LP.OPEN_STATUS[r.status] then open[#open + 1] = r else done[#done + 1] = r end
+        end
+    end
+    return open, done
+end
 local ROWS = 7
 
 -- Build the window -----------------------------------------------------------------------------
@@ -351,10 +361,7 @@ function RefreshRequests()
     if win and win.stats then win.stats:SetText(L["Picked %d   ·   Tips %s"]:format(st.picked or 0, LP.Money(st.tips or 0))) end
 
     -- Split orders into Open / Done (LP.requests is newest first)
-    local open, done = {}, {}
-    for _, r in ipairs(LP.requests) do
-        if LP.OPEN_STATUS[r.status] then open[#open + 1] = r else done[#done + 1] = r end
-    end
+    local open, done = LP.OrderLists()
     local function Tab(btn, label, n, active)
         btn:SetText((active and "|cffffd100" or "") .. label:format(n) .. (active and "|r" or ""))
     end

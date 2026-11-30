@@ -286,6 +286,7 @@ M = [
     ("guide: the level hint shows on every stage", "UI.lua", "if kind and guideStage == cur then", "if kind then"),
     ("words: box names always from the game", "Words.lua", "local name = LP.isGerman and LP.BoxName(id) or LP.BOXES[id][2]", "local name = LP.BoxName(id)"),
     ("words: box names always English", "Words.lua", "local name = LP.isGerman and LP.BoxName(id) or LP.BOXES[id][2]", "local name = LP.BOXES[id][2]"),
+    ("requests: simulated ones are listed", "UI.lua", "        if not r.sim then\n            if LP.OPEN_STATUS", "        if true then\n            if LP.OPEN_STATUS"),
     # --- test switches
     ("switch: off list misses one", "Pick.lua", 'for _, n in ipairs({ "tooltip", "area", "count", "box" })', 'for _, n in ipairs({ "tooltip", "area", "count" })'),
     ("switch: area ignored", "Pick.lua", '    if LP.Off("area") then HideOverlay() return end\n', ''),
