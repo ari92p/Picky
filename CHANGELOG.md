@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Changed: the tip total only counts gold from a customer who has an order. Gold from a trade with someone who never asked for a lockbox is no longer added to the total, so it cannot spoil the statistics. The thank-you whisper for such a trade is unchanged.
 - Changed: the announcement placeholder is now `{zone}` (it was `{city}` before 1.4.0 and `{area}` in 1.4.0 and 1.4.1). Saved texts with the old names are changed once at load; a typed `{city}` or `{area}` still works.
 
 ## 1.4.1
