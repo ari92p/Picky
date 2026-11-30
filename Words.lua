@@ -42,7 +42,7 @@ LP.WORD_GROUPS = {
     { key = "seek", title = function() return L["Request words"] end, help = function() return L["Words that show somebody is asking: lf, need, please, anyone ..."] end },
     { key = "excl", title = function() return L["Ignore: groups"] end, help = function() return L["A message with one of these is never a request: lfm, dps, wts, raid ..."] end },
     { key = "ad", title = function() return L["Ignore: ads"] end, help = function() return L["A message with one of these is an offer of another rogue: tips welcome, invite me, offering ..."] end },
-    { key = "mats", title = function() return L["Box materials"] end, help = function() return L["Material words in a box name and the skill they need, for a guess when the message has no item link, then every box and chest Picky knows. Add a material word and its skill: bronzo 25"] end },
+    { key = "mats", title = function() return L["Boxes"] end, help = function() return L["Material words in a box name and the skill they need, for a guess when the message has no item link, then every box and chest Picky knows. Add a material word and its skill: bronzo 25"] end },
 }
 local groupByKey = {}
 for _, g in ipairs(LP.WORD_GROUPS) do groupByKey[g.key] = g end
