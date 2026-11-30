@@ -16,6 +16,7 @@
 - Changed: the requests of the simulation (Test tab, "Simulate a request") are no longer listed under Open or Done; they are invented players, not real ones.
 - Changed: "Try a sentence" shows one verdict (Request / No request). Only when the sentence is no request in public chat but would be one as a whisper, it says so.
 - Fixed: the Picky window no longer closes after the self tests. Some tests simulate a fight (which closes the window) and did not always open it again; the run now puts the window and its tab back as they were.
+- Changed: the Chat filter window looks like the main window (the game's own window frame with the dark inner area, so the text is readable) and is shown above the main window.
 - Fixed: capital letters outside A-Z were not lowercased (the game's own lower() only knows ASCII), so "Öffnet jemand meine Truhe?" was not taken for a request. Picky now lowercases umlauts, accents and Greek and Cyrillic letters itself.
 - Tests: 508 tests and 418 mutations; a test data file with own chat words (also damaged ones).
 

@@ -220,25 +220,41 @@ end
 
 local function Build()
     if frame then return end
-    local f = CreateFrame("Frame", "PickyWordsFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    -- The same kind of window as the main window (Blizzard's own template: copper frame, title bar, dark inner area); a plain dialog frame
+    -- with a solid layer behind the text when the client does not have it
+    local ok, f = pcall(CreateFrame, "Frame", "PickyWordsFrame", UIParent, "ButtonFrameTemplate")
+    local templ = ok and f and f.SetTitle ~= nil
+    if templ then
+        f.onCloseCallback = function() f:Hide() return false end
+        if ButtonFrameTemplate_HidePortrait then pcall(ButtonFrameTemplate_HidePortrait, f) end
+        pcall(f.SetTitle, f, L["Picky: chat filter"])
+        if f.Inset then
+            f.Inset:ClearAllPoints()
+            f.Inset:SetPoint("TOPLEFT", 4, -24)
+            f.Inset:SetPoint("BOTTOMRIGHT", -6, 4)
+        end
+    else
+        f = CreateFrame("Frame", "PickyWordsFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+        if f.SetBackdrop then
+            f:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+                tile = true, tileSize = 32, edgeSize = 16, insets = { left = 5, right = 5, top = 5, bottom = 5 } })
+        end
+        Solid(f)
+        local title = FS(f, "GameFontNormalLarge", L["Picky: chat filter"])
+        title:SetPoint("TOPLEFT", 16, -14)
+        local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+        close:SetPoint("TOPRIGHT", -2, -2)
+    end
     f:SetSize(430, 596)
     f:SetPoint("CENTER", 0, 20)
-    f:SetFrameStrata("DIALOG")
+    f:SetFrameStrata("FULLSCREEN")   -- above the main window (DIALOG), below the import box (FULLSCREEN_DIALOG): a click on the main window cannot cover it
+    f:SetToplevel(true)
     f:EnableMouse(true)
     f:SetMovable(true)
     f:SetClampedToScreen(true)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", f.StartMoving)
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
-    if f.SetBackdrop then
-        f:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-            tile = true, tileSize = 32, edgeSize = 16, insets = { left = 5, right = 5, top = 5, bottom = 5 } })
-    end
-    Solid(f)
-    local title = FS(f, "GameFontNormalLarge", L["Picky: chat filter"])
-    title:SetPoint("TOPLEFT", 16, -14)
-    local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", -2, -2)
     tinsert(UISpecialFrames, "PickyWordsFrame")
 
     local intro = FS(f, "GameFontHighlightSmall", L["Picky reads chat for these words. A new language needs at least a rogue word, a box word and a request word. Own words are found at the start of a word, in any language (not inside another word)."])
