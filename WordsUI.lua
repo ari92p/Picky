@@ -13,6 +13,15 @@ local function FS(parent, font, text)
     return fs
 end
 
+-- The dialog background of the game lets the scene shine through: a solid dark layer behind the text keeps it readable
+local function Solid(f)
+    local t = f:CreateTexture(nil, "BACKGROUND")
+    t:SetPoint("TOPLEFT", 5, -5)
+    t:SetPoint("BOTTOMRIGHT", -5, 5)
+    t:SetColorTexture(0.05, 0.05, 0.07, 0.97)
+    return t
+end
+
 -- Words as small buttons that flow from left to right. onClick(word) is called when one is clicked.
 local function Flow(f, pool, list, colorOn, colorOff, onClick, hint)
     for i, e in ipairs(list) do
@@ -164,6 +173,7 @@ local function ShowImport()
             d:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
                 tile = true, tileSize = 32, edgeSize = 16, insets = { left = 5, right = 5, top = 5, bottom = 5 } })
         end
+        Solid(d)
         d.hint = FS(d, "GameFontNormalSmall", L["Paste your words here, one per line (commas also work). Materials: the word and the skill, for example bronzo 25."])
         d.hint:SetPoint("TOPLEFT", 16, -14)
         d.hint:SetWidth(368)
@@ -224,6 +234,7 @@ local function Build()
         f:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
             tile = true, tileSize = 32, edgeSize = 16, insets = { left = 5, right = 5, top = 5, bottom = 5 } })
     end
+    Solid(f)
     local title = FS(f, "GameFontNormalLarge", L["Picky: chat filter"])
     title:SetPoint("TOPLEFT", 16, -14)
     local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
