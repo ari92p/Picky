@@ -3,6 +3,7 @@
 -- The WoW API is replaced by a tiny mock: frames accept every call and do nothing, units/channels/spells are fixed values.
 -- This checks the LOGIC (chat detection, data, migration, flows). It does not show the real UI and not how the real client behaves.
 local verbose, seed, repeats, coverage, dataFile, inspect, bench, stealthed = false, nil, 1, false, nil, false, false, false
+local locale = "enUS"   -- --locale deDE: the game client language (the author plays a German client)
 do
     local i = 1
     local args = arg or {}
@@ -15,6 +16,7 @@ do
         elseif a == "--data" then i = i + 1 dataFile = args[i]
         elseif a == "--inspect" then inspect = true
         elseif a == "--bench" then bench = true
+        elseif a == "--locale" then i = i + 1 locale = args[i] or "enUS"
         elseif a == "--stealthed" then stealthed = true end
         i = i + 1
     end
@@ -117,7 +119,7 @@ function UnitIsPlayer() return false end
 function UnitFactionGroup() return "Alliance" end
 function GetRealmName() return "" end
 function GetNormalizedRealmName() return "" end
-function GetLocale() return "enUS" end
+function GetLocale() return locale end
 function GetRealZoneText() return "Stormwind City" end
 function GetZoneText() return "Stormwind City" end
 function IsInGuild() return false end
