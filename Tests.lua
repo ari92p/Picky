@@ -122,7 +122,11 @@ local CHAT_CASES = {
     { "Lockpicker available / in Org, whisper me", false, false },
     { "LF rogue to open my lockbox, whisper me", false, true },
     { "Rogue 150 lockpicking needed for chests", false, true, 150 },
-    { "Rogue 300 lockpicking, PM me for lockboxes", true, true, 300 },   -- whispered: handled as a direct message
+    { "Rogue 300 lockpicking, PM me for lockboxes", true, false },   -- whispered: the same exclusions as in public chat (an offer is no request)
+    { "Schurke hier, knacke alle Kisten gegen Trinkgeld", true, false },
+    { "WTS Thorium Lockbox 5g", true, false },
+    { "LFM BRD need rogue to open chest", true, false },
+    { "Kannst du meine Kiste öffnen?", true, true },
     -- more advertisements of other rogues (EN)
     { "Rogue here, will open your lockboxes for tips", false, false },
     { "Rogue lockpicking 225, whisper me for lockboxes", false, false },

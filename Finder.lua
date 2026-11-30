@@ -175,7 +175,8 @@ local function Analyze(msg, isWhisper)
     local ok
     if isWhisper then
         -- whispered directly: a box/lock is enough, or "open/unlock" + request
-        ok = lock or (verb and (rogue or seek)) or (rogue and seek)
+        -- the same exclusions as in public chat: no group search or sale, no offer of another rogue ("Schurke hier, knacke alle Kisten gegen Trinkgeld")
+        ok = (lock or (verb and (rogue or seek)) or (rogue and seek)) and not excl and not isAd
     else
         -- public chat is stricter: box/lock (or open/unlock + rogue) AND a request (with "rogue", or a request plus an open/pick word), no sale/group search
         -- without "rogue" a request alone is not enough: it must also say to open/pick something

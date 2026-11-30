@@ -263,7 +263,7 @@ local CHAT2 = {
     { "LFW rogue lockpicking 300", false, false },
     { "rogue looking for work, lockboxes", false, false },
     { "Rogue for hire: lockpicking", false, false },
-    { "Rogue LFW lockboxes, whisper me", true, true },
+    { "Rogue LFW lockboxes, whisper me", true, false },   -- whispered: offers are no requests either
     -- "for free" / "umsonst": the word "free" marks an offer
     { "Rogue lockpicking for free", false, false },
     { "Opening lockboxes for free, rogue here", false, false },

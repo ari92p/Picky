@@ -17,11 +17,13 @@ FILES = [f for f in os.listdir(ROOT) if f.endswith(".lua") or f == "Picky.toc"]
 # (name, file, old text (must exist exactly once), new text)
 M = [
     # --- chat detection: the decision itself
-    ("public: an advertisement is no request", "Finder.lua", "and not excl and not isAd", "and not excl"),
-    ("public: a sale / group search is no request", "Finder.lua", "and not excl and not isAd", "and not isAd"),
+    ("public: an advertisement is no request", "Finder.lua", "(rogue or (seek and act)) and not excl and not isAd", "(rogue or (seek and act)) and not excl"),
+    ("whisper: an advertisement is no request", "Finder.lua", "(rogue and seek)) and not excl and not isAd", "(rogue and seek)) and not excl"),
+    ("public: a sale / group search is no request", "Finder.lua", "(rogue or (seek and act)) and not excl and not isAd", "(rogue or (seek and act)) and not isAd"),
+    ("whisper: a sale / group search is no request", "Finder.lua", "(rogue and seek)) and not excl and not isAd", "(rogue and seek)) and not isAd"),
     ("public: asking needs an open/pick word", "Finder.lua", "(rogue or (seek and act))", "(rogue or seek)"),
     ("public: a box or an open word is needed", "Finder.lua", "(lock or (verb and rogue)) and", "(lock or verb or rogue) and"),
-    ("whisper: a box is enough", "Finder.lua", "ok = lock or (verb and (rogue or seek)) or (rogue and seek)", "ok = (verb and (rogue or seek)) or (rogue and seek)"),
+    ("whisper: a box is enough", "Finder.lua", "ok = (lock or (verb and (rogue or seek)) or (rogue and seek))", "ok = ((verb and (rogue or seek)) or (rogue and seek))"),
     ("whisper: open + request", "Finder.lua", "(verb and (rogue or seek)) or (rogue and seek)", "(verb and rogue) or (rogue and seek)"),
     ("explicit skill: number before lockbox", "Finder.lua", '"(%d+)%+?%s*lockbox", ', ""),
     ("explicit skill: number before junkbox", "Finder.lua", ', "(%d+)%+?%s*junkbox"', ""),
