@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Changed: the announcement placeholder is now `{zone}` (it was `{city}` before 1.4.0 and `{area}` in 1.4.0 and 1.4.1). Saved texts with the old names are changed once at load; a typed `{city}` or `{area}` still works.
+
 ## 1.4.1
 - Changed: the Chat filter's Export now holds ALL built-in words of the group (every language, also the switched-off ones) followed by your own words, so you can translate the whole list into your language and import it. The import ignores lines that start with # (the export begins with some) and skips the built-in words, so only the new ones are added. For the "Boxes" group the export holds the material rows ("word skill").
 - Tests: 508 tests and 424 mutations.

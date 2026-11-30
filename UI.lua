@@ -976,7 +976,7 @@ local function BuildSettings(p)
     Edit(L["Skill too high reply ({need} = needed skill, {skill} = your skill)"], "finder", "tooHighText")
 
     Section(L["Announcement"])
-    Edit(L["Text ({skill} = skill, {pick} = spell link, {area} = current area; links can be inserted with Shift-click)"], "ad", "text")
+    Edit(L["Text ({skill} = skill, {pick} = spell link, {zone} = current zone; links can be inserted with Shift-click)"], "ad", "text")
 
     child:SetHeight(-y + 20)
 end

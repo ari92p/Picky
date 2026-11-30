@@ -283,7 +283,7 @@ local DE = {
     ["Window size"] = "Fenstergröße",
     ["Greeting (after joining the group)"] = "Begrüßung (nach Gruppenbeitritt)",
     ["Thanks (for tips)"] = "Danke (bei Trinkgeld)",
-    ["Text ({skill} = skill, {pick} = spell link, {area} = current area; links can be inserted with Shift-click)"] = "Text ({skill} = Skill, {pick} = Zauber-Link, {area} = aktuelles Gebiet; Links per Shift-Klick einfügbar)",
+    ["Text ({skill} = skill, {pick} = spell link, {zone} = current zone; links can be inserted with Shift-click)"] = "Text ({skill} = Skill, {pick} = Zauber-Link, {zone} = aktuelle Zone; Links per Shift-Klick einfügbar)",
     ["Leave after the last trade, in seconds"] = "Verlassen nach dem letzten Handel in Sekunden",
     ["Leave without activity after seconds (0 = off)"] = "Verlassen ohne Aktivität nach Sekunden (0 = aus)",
 

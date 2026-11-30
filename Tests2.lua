@@ -2795,21 +2795,21 @@ T("words: the box names follow Picky's language, not the language of the game's 
         if not ok then error(err, 0) end
     end)
 end)
-T("announcement: {city} in saved texts becomes {area}", function()
-    local db = { ad = { text = "Rogue in {city}! {pick} {city}", channelMatch = "trade" }, finder = { welcomeText = "Welcome to {city}", thanksText = "Thanks", enabled = true, leaveDelay = 5 } }
-    LP.MigrateAreaName(db)
-    eq(db.ad.text, "Rogue in {area}! {pick} {area}", "ad text, every place")
-    eq(db.finder.welcomeText, "Welcome to {area}", "another text")
+T("announcement: {city} and {area} in saved texts become {zone}", function()
+    local db = { ad = { text = "Rogue in {city}! {pick} {city}", channelMatch = "trade" }, finder = { welcomeText = "Welcome to {area} {area}", thanksText = "Thanks", enabled = true, leaveDelay = 5 }, areaMigrated = true }
+    LP.MigrateZoneName(db)
+    eq(db.ad.text, "Rogue in {zone}! {pick} {zone}", "ad text, both old names, every place")
+    eq(db.finder.welcomeText, "Welcome to {zone} {zone}", "another text, {area} in every place")
     eq(db.finder.thanksText, "Thanks", "a text without it stays")
     eq(db.ad.channelMatch, "trade", "other fields stay")
     eq(db.finder.leaveDelay, 5, "numbers stay")
-    LP.MigrateAreaName(db)
-    eq(db.areaMigrated, true, "remembered")
-    db.ad.text = "again {city}"
-    LP.MigrateAreaName(db)
-    eq(db.ad.text, "again {city}", "it runs only once (a {city} typed later is left alone, it still works)")
-    LP.MigrateAreaName({})   -- damaged data does not break it
-    LP.MigrateAreaName({ ad = "damaged", finder = 5 })
+    LP.MigrateZoneName(db)
+    eq(db.zoneMigrated, true, "remembered")
+    db.ad.text = "again {city} {area}"
+    LP.MigrateZoneName(db)
+    eq(db.ad.text, "again {city} {area}", "it runs only once (an old name typed later is left alone, it still works)")
+    LP.MigrateZoneName({})   -- damaged data does not break it
+    LP.MigrateZoneName({ ad = "damaged", finder = 5 })
 end)
 T("live checks: the result is handed back (one chat message with the test result)", function()
     local keepAfter = LP.After

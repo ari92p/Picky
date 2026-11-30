@@ -420,15 +420,15 @@ function LP.PickLink()
     return link or ("[" .. LP.PickName() .. "]")
 end
 
--- Finish the announcement text: {skill} = skill, {pick} = spell link, {area} = the area you are in right now (a city, but also a zone),
--- ({city} was the old name: saved texts are changed to {area} at load, see LP.MigrateAreaName; typed by hand it still works),
+-- Finish the announcement text: {skill} = skill, {pick} = spell link, {zone} = the zone you are in right now (a city, but also a zone),
+-- ({city} and {area} were older names: saved texts are changed to {zone} at load, see LP.MigrateZoneName; typed by hand they still work),
 -- a plain [Spell name] without a link also becomes a link.
 function LP.ExpandAd(text)
     local link = LP.PickLink()
     text = text:gsub("{skill}", function() return tostring(LP.Skill()) end)
     text = text:gsub("{pick}", function() return link end)
-    local function Area() return (GetRealZoneText and GetRealZoneText()) or (GetZoneText and GetZoneText()) or "" end
-    text = text:gsub("{area}", Area):gsub("{city}", Area)
+    local function Zone() return (GetRealZoneText and GetRealZoneText()) or (GetZoneText and GetZoneText()) or "" end
+    text = text:gsub("{zone}", Zone):gsub("{area}", Zone):gsub("{city}", Zone)
     if not text:find("|Hspell", 1, true) then
         local plain = "[" .. LP.PickName() .. "]"
         local a, b = text:find(plain, 1, true)
@@ -705,14 +705,14 @@ local function FollowLocale(tbl, key, id)
 end
 LP.FollowLocale = FollowLocale
 
--- The placeholder {city} was renamed {area} (it is the area you are in, not only a city). Saved texts are changed once (db.areaMigrated).
-function LP.MigrateAreaName(db)
-    if db.areaMigrated then return end
-    db.areaMigrated = true
+-- The placeholder {city} was renamed {area} (1.4.0) and then {zone}. Saved texts with either old name are changed once (db.zoneMigrated).
+function LP.MigrateZoneName(db)
+    if db.zoneMigrated then return end
+    db.zoneMigrated = true
     for _, t in ipairs({ db.ad, db.finder }) do
         if type(t) == "table" then
             for k, v in pairs(t) do
-                if type(v) == "string" and v:find("{city}", 1, true) then t[k] = v:gsub("{city}", "{area}") end
+                if type(v) == "string" and (v:find("{city}", 1, true) or v:find("{area}", 1, true)) then t[k] = v:gsub("{city}", "{zone}"):gsub("{area}", "{zone}") end
             end
         end
     end
@@ -777,7 +777,7 @@ LP.On("ADDON_LOADED", function(_, name)
     FollowLocale(LP.db.finder, "thanksText", "default.thanks")
     FollowLocale(LP.db.finder, "tooHighText", "default.toohigh")
     FollowLocale(LP.db.ad, "text", "default.ad")
-    LP.MigrateAreaName(LP.db)
+    LP.MigrateZoneName(LP.db)
     -- Test mode replaces "debug mode + dry run": if debug mode was on WITHOUT dry run, it is turned off
     -- (test mode always simulates); the old setting is removed
     if PickyDB.dryRun ~= nil then
