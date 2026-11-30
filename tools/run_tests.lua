@@ -335,7 +335,14 @@ end
 LP.lastPickTarget = { bag = 1, slot = 1, t = 0 }
 local first, firstSummary
 for run = 1, repeats do
+    -- In the game the tests are started from the open window (Developer tab) and it must still be open afterwards: open it here too.
+    LP.ShowUI()
+    local windowBefore = LP.WindowIsShown()
     local res = LP.RunTests({ seed = seed and (seed + run - 1) or nil })
+    if windowBefore and not LP.WindowIsShown() then
+        print("THE WINDOW WAS CLOSED BY THE SELF TESTS (run " .. run .. "): it must be open again afterwards")
+        os.exit(1)
+    end
     local sum = Summary(res)
     if run == 1 then first, firstSummary = res, sum
     elseif sum ~= firstSummary then

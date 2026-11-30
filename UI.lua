@@ -1808,6 +1808,13 @@ function LP.FightShow()
     if win then win:Show() end
 end
 function LP.WindowHiddenForFight() return hiddenForFight end   -- seam for the self tests
+-- The self tests open, close and switch the window and simulate fights (which close it): afterwards it is put back as it was.
+function LP.WindowIsShown() return win ~= nil and win:IsShown() end
+function LP.RestoreWindow(wasShown)
+    hiddenForFight = false
+    if win and wasShown and not win:IsShown() then win:Show() end
+    if win and not wasShown and win:IsShown() then win:Hide() end
+end
 
 function LP.ShowUI()
     if LP.SleepsNow() then return end   -- the window (and the secure box button) is never built or opened in combat

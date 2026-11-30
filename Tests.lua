@@ -1220,6 +1220,7 @@ function LP.RunTests(opts)
         end
     end
     local globalsBefore = GlobalSnapshot()
+    local windowWas, tabWas = LP.WindowIsShown(), LP.UITab()   -- the tests open, close and switch the window: it is put back as it was
     LP.selfTesting = true    -- LP.Print is silent until the result is printed
     local keepOff = LP.db.off   -- the test switches (Developer tab) are all off while the tests run: the tests expect the normal behaviour
     LP.db.off = {}
@@ -1243,6 +1244,8 @@ function LP.RunTests(opts)
     end
     LP.db.off = keepOff
     LP.selfTesting = false
+    if LP.RestoreWindow then LP.RestoreWindow(windowWas) end
+    if windowWas and tabWas and LP.UITab then LP.UITab(tabWas) end
     local gc = GlobalChanges(globalsBefore)
     if #gc > 0 then
         failed = failed + 1

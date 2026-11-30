@@ -287,6 +287,10 @@ M = [
     ("words: box names always from the game", "Words.lua", "local name = LP.isGerman and LP.BoxName(id) or LP.BOXES[id][2]", "local name = LP.BoxName(id)"),
     ("words: box names always English", "Words.lua", "local name = LP.isGerman and LP.BoxName(id) or LP.BOXES[id][2]", "local name = LP.BOXES[id][2]"),
     ("requests: simulated ones are listed", "UI.lua", "        if not r.sim then\n            if LP.OPEN_STATUS", "        if true then\n            if LP.OPEN_STATUS"),
+    ("tests: the window is not put back open", "UI.lua", "if win and wasShown and not win:IsShown() then win:Show() end", "if false then win:Show() end"),
+    ("tests: the window is not put back closed", "UI.lua", "if win and not wasShown and win:IsShown() then win:Hide() end", "if false then win:Hide() end"),
+    ("tests: the fight memory is kept", "UI.lua", "function LP.RestoreWindow(wasShown)\n    hiddenForFight = false", "function LP.RestoreWindow(wasShown)"),
+    ("tests: the run does not restore the window", "Tests.lua", "    if LP.RestoreWindow then LP.RestoreWindow(windowWas) end\n", ""),
     # --- test switches
     ("switch: off list misses one", "Pick.lua", 'for _, n in ipairs({ "tooltip", "area", "count", "box" })', 'for _, n in ipairs({ "tooltip", "area", "count" })'),
     ("switch: area ignored", "Pick.lua", '    if LP.Off("area") then HideOverlay() return end\n', ''),

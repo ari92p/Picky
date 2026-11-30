@@ -15,8 +15,9 @@
 - Changed: a whispered message follows the same exclusions as public chat: an offer of another rogue ("Schurke hier, knacke alle Kisten gegen Trinkgeld", "PM me for lockboxes"), a group search (LFM) and a sale (WTS) are no requests when whispered either. A whisper still needs only one box word to count (you were addressed directly).
 - Changed: the requests of the simulation (Test tab, "Simulate a request") are no longer listed under Open or Done; they are invented players, not real ones.
 - Changed: "Try a sentence" shows one verdict (Request / No request). Only when the sentence is no request in public chat but would be one as a whisper, it says so.
+- Fixed: the Picky window no longer closes after the self tests. Some tests simulate a fight (which closes the window) and did not always open it again; the run now puts the window and its tab back as they were.
 - Fixed: capital letters outside A-Z were not lowercased (the game's own lower() only knows ASCII), so "Öffnet jemand meine Truhe?" was not taken for a request. Picky now lowercases umlauts, accents and Greek and Cyrillic letters itself.
-- Tests: 507 tests and 414 mutations; a test data file with own chat words (also damaged ones).
+- Tests: 508 tests and 418 mutations; a test data file with own chat words (also damaged ones).
 
 ## 1.3.4
 - Picky now also sleeps while you are stealthed, not only in a fight (the game rebuilds its action bars when you stealth or vanish, which is exactly when blocked action bars were reported). It wakes up when the stealth ends. In stealth the window stays as it is, in a fight it closes. While stealthed Picky does not see chat requests or count boxes; it catches up afterwards.

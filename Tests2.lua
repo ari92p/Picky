@@ -2360,6 +2360,20 @@ T("combat sleep: a window that is open when the fight starts is closed for the f
     end)
     if not wasShown then win:Hide() end
 end)
+T("self tests: the window is put back as it was (also after a simulated fight closed it)", function()
+    local was = LP.WindowIsShown()
+    LP.ShowUI()
+    truthy(LP.WindowIsShown(), "open")
+    LP.FightHide()   -- as a simulated fight in another test does and does not always undo
+    falsy(LP.WindowIsShown(), "closed by the fight")
+    truthy(LP.WindowHiddenForFight(), "remembered as closed for the fight")
+    LP.RestoreWindow(true)
+    truthy(LP.WindowIsShown(), "open again")
+    falsy(LP.WindowHiddenForFight(), "no longer remembered")
+    LP.RestoreWindow(false)
+    falsy(LP.WindowIsShown(), "closed as before")
+    LP.RestoreWindow(was)
+end)
 T("combat sleep: a toast that is showing is dismissed when the fight starts", function()
     local keep, calls = LP.Toast.Dismiss, 0
     LP.Toast.Dismiss = function() calls = calls + 1 end
