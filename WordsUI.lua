@@ -153,11 +153,10 @@ local function Add()
     Tester()
 end
 
--- Export: the own words of the current group in the copy box (Ctrl+C). Import: a box to paste into (Ctrl+V).
+-- Export: all words of the current group (built in and own) in the copy box (Ctrl+C): to translate them or to share them. Import: a box to paste into (Ctrl+V).
 local importBox
 local function Export()
     local text = LP.ExportWords(current)
-    if text == "" then frame.error:SetText("|cffffd100" .. L["No own words in this group yet."] .. "|r") return end
     frame.error:SetText("")
     if LP.ShowCopy then LP.ShowCopy(text) end
 end
@@ -174,7 +173,7 @@ local function ShowImport()
                 tile = true, tileSize = 32, edgeSize = 16, insets = { left = 5, right = 5, top = 5, bottom = 5 } })
         end
         Solid(d)
-        d.hint = FS(d, "GameFontNormalSmall", L["Paste your words here, one per line (commas also work). Materials: the word and the skill, for example bronzo 25."])
+        d.hint = FS(d, "GameFontNormalSmall", L["Paste your words here, one per line (commas also work). Materials: the word and the skill, for example bronzo 25. Lines that start with # are ignored."])
         d.hint:SetPoint("TOPLEFT", 16, -14)
         d.hint:SetWidth(368)
         local sf = CreateFrame("ScrollFrame", "PickyWordsImportScroll", d, "UIPanelScrollFrameTemplate")

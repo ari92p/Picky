@@ -382,9 +382,8 @@ local DE = {
     ["Export"] = "Export",
     ["Import"] = "Import",
     ["Cancel"] = "Abbrechen",
-    ["No own words in this group yet."] = "In dieser Gruppe gibt es noch keine eigenen Wörter.",
     ["%d added, %d skipped"] = "%d hinzugefügt, %d übersprungen",
-    ["Paste your words here, one per line (commas also work). Materials: the word and the skill, for example bronzo 25."] = "Füge deine Wörter hier ein, eines pro Zeile (Kommas gehen auch). Material: das Wort und der Skill, zum Beispiel bronzo 25.",
+    ["Paste your words here, one per line (commas also work). Materials: the word and the skill, for example bronzo 25. Lines that start with # are ignored."] = "Füge deine Wörter hier ein, eines pro Zeile (Kommas gehen auch). Material: das Wort und der Skill, zum Beispiel bronzo 25. Zeilen, die mit # beginnen, werden ignoriert.",
 }
 
 local isGerman = (GetLocale() == "deDE")

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Changed: the Chat filter's Export now holds ALL built-in words of the group (every language, also the switched-off ones) followed by your own words, so you can translate the whole list into your language and import it. The import ignores lines that start with # (the export begins with some) and skips the built-in words, so only the new ones are added. For the "Boxes" group the export holds the material rows ("word skill").
+- Tests: 508 tests and 424 mutations.
+
 ## 1.4.0
 - New: the **Chat filter** window (Settings > Chat filter..., or `/picky filter`). It shows every word the chat detection looks for, in seven groups (rogue words, box words, open words, request words, ignore: groups, ignore: ads, boxes). The window lists the English words and those of your client language; the detection always uses all built-in words. You can add your own words, switch built-in words off and on again, reset a group, and export or import the own words of a group as plain text (one per line). So a Russian, French or Spanish client can use Picky too. Only the difference to the built-in words is saved (account wide), so new built-in words from an update still arrive.
 - New: "Try a sentence" in that window: type a chat message and see whether Picky takes it for a request, which words made each signal (box, rogue, open, request, ignore, ad) and, if not, why. It says so when a sentence is only a request as a whisper.

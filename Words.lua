@@ -283,23 +283,53 @@ function LP.AddWord(group, raw)
     return true
 end
 
--- Export / import of the own words of ONE group, as plain text (one word per line; materials: "word skill") -------------------------
+-- Export / import of ONE group, as plain text (one word per line; materials: "word skill") --------------------------------------
+-- The export holds ALL built-in words of the group (every language, also the switched-off ones) and then the own words, so a player can
+-- translate the whole list into another language and import it again: the built-in words are skipped, the translated ones become own
+-- words. Lines that start with # are comments (the export begins with some); the import ignores them.
 function LP.ExportWords(group)
-    local _, own = LP.GroupWords(group)
-    return table.concat(own, "\n")
+    if not groupByKey[group] then return "" end
+    local built, own = LP.GroupWords(group)
+    local lines = {
+        ('# Picky chat filter, group "%s" (Picky %s)'):format(group, tostring(LP.version)),
+        "# Built in (all languages). Translate them or write your own words, then use Import. Lines that start with # are ignored.",
+    }
+    if group == "mats" then
+        lines[#lines + 1] = "# One entry per line: the material word and its skill, for example: bronzo 25"
+        for _, e in ipairs(built) do lines[#lines + 1] = e.w end
+    else
+        for _, w in ipairs(BuiltIn(group)) do lines[#lines + 1] = w end
+    end
+    if #own > 0 then
+        lines[#lines + 1] = "# Your own words"
+        for _, w in ipairs(own) do lines[#lines + 1] = w end
+    end
+    return table.concat(lines, "\n")
 end
 
 -- Adds every word of a text as an own word. Words are separated by line breaks (and, except for materials, by commas and semicolons).
--- Returns the number added, the number skipped and the first reason for a skipped one.
+-- Lines that start with # are comments. Returns the number added, the number skipped and the first reason for a skipped one.
 function LP.ImportWords(group, text)
     if not groupByKey[group] or type(text) ~= "string" then return 0, 0 end
-    local pattern = group == "mats" and "[^\r\n]+" or "[^\r\n,;]+"
     local added, skipped, first = 0, 0, nil
-    for entry in text:gmatch(pattern) do
-        if entry:find("%S") then
-            local ok, why
+    local builtRows
+    if group == "mats" then   -- an untouched built-in row of the export is not added again as an own material
+        builtRows = {}
+        for _, e in ipairs((LP.GroupWords("mats"))) do builtRows[LP.Lower(e.w)] = true end
+    end
+    local function One(entry)
+        if not entry:find("%S") then return end
+        local ok, why
+        if builtRows and builtRows[LP.Lower((entry:gsub("^%s+", ""):gsub("%s+$", "")))] then
+            ok, why = false, L["This word is built in already."]
+        else
             ok, why = LP.AddWord(group, entry)
-            if ok then added = added + 1 else skipped = skipped + 1 first = first or why end
+        end
+        if ok then added = added + 1 else skipped = skipped + 1 first = first or why end
+    end
+    for line in text:gmatch("[^\r\n]+") do
+        if not line:match("^%s*#") then
+            if group == "mats" then One(line) else for entry in line:gmatch("[^,;]+") do One(entry) end end
         end
     end
     return added, skipped, first
