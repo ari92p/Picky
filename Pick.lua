@@ -213,7 +213,7 @@ end
 local function HideOverlay()
     if not LP.Game.InCombat() and overlay:IsShown() then
         local from = debugstack and debugstack(2, 1, 0) or ""   -- who hid it (file and line of the caller)
-        LP.DevDebug("pick", "click area hidden (bag %s slot %s) by %s", tostring(overlay.bag), tostring(overlay.slot), tostring(from):match("Picky[/\\]([^\n]+)") or "?")
+        LP.DevDebug("pick", "click area hidden (bag %s slot %s) by %s", tostring(overlay.bag), tostring(overlay.slot), (function() local f, n = tostring(from):match("Picky[/\\]([%w_]+%.lua)[\"%]]*:(%d+)") return f and (f .. ":" .. n) or "?" end)())
         overlay:Hide()
     end
     if not LP.Game.InCombat() then overlay.target = nil end
