@@ -212,7 +212,8 @@ end
 
 local function HideOverlay()
     if not LP.Game.InCombat() and overlay:IsShown() then
-        LP.DevDebug("pick", "click area hidden (bag %s slot %s)", tostring(overlay.bag), tostring(overlay.slot))
+        local from = debugstack and debugstack(2, 1, 0) or ""   -- who hid it (file and line of the caller)
+        LP.DevDebug("pick", "click area hidden (bag %s slot %s) by %s", tostring(overlay.bag), tostring(overlay.slot), tostring(from):match("Picky[/\\]([^\n]+)") or "?")
         overlay:Hide()
     end
     if not LP.Game.InCombat() then overlay.target = nil end
@@ -271,14 +272,20 @@ local function GetBagAndSlot(frame)
     return nil, nil
 end
 
--- Safety for the guessed bag slot (parent ID): if the tooltip shows a DIFFERENT item than the one in this slot,
--- it is a foreign window (action bar, chat link ...) and gets no click area. If unsure, it is not rejected.
-local function TooltipItemMismatch(bag, slot)
+-- Safety for the guessed bag slot (parent ID): the game's tooltip must show exactly the item of this slot, on this frame; otherwise it is
+-- a foreign window (action bar, chat link ...) and gets no click area. (The modern client tells the bag slot itself: GetBagID, no guess.)
+local function TooltipItemMismatch(bag, slot, focus)
     local want = ContainerItemID(bag, slot)
     if not want then return true end
+    -- Picky only READS the game's tooltip. No tooltip (yet) or no readable item = unsure = not rejected; a tooltip that shows
+    -- another item is rejected, and so is one that belongs to another frame than the one under the mouse.
+    if not GameTooltip:IsShown() then return false end
     local ok, _, link = pcall(GameTooltip.GetItem, GameTooltip)
     local have = ok and type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
-    return have ~= nil and have ~= want
+    if have == nil then return false end
+    if have ~= want then return true end
+    local owner = GameTooltip:GetOwner()
+    return owner ~= nil and owner ~= focus and owner ~= (focus.GetParent and focus:GetParent())
 end
 
 -- Windows where a right-click on a bag item already means something else (sell, deposit, attach, auction):
@@ -330,7 +337,7 @@ local function CheckOverlayRaw(focus)
 
     -- Inventar
     local bag, slot, via = GetBagAndSlot(focus)
-    if bag and slot and via == "parent" and TooltipItemMismatch(bag, slot) then
+    if bag and slot and via == "parent" and TooltipItemMismatch(bag, slot, focus) then
         -- this fires for every item tooltip of foreign frames: log each guessed slot only once in a row
         local key = bag .. ":" .. slot
         if key ~= LP.lastForeignKey then
@@ -359,7 +366,11 @@ local function CheckOverlayRaw(focus)
                     tostring(LP.Game.ContainerItemID(bag, slot)), LP.SlotLines and LP.SlotLines(bag, slot) or "?")
                 return
             else
-                LP.Debug("pick", "bag %d slot %d is locked but your skill is too low (needs %s, skill %d)", bag, slot, req, LP.Skill())
+                local key = bag .. ":" .. slot   -- the mouse watch asks again and again: say it once per slot
+                if key ~= LP.lastTooLowKey then
+                    LP.lastTooLowKey = key
+                    LP.Debug("pick", "bag %d slot %d is locked but your skill is too low (needs %s, skill %d)", bag, slot, req, LP.Skill())
+                end
             end
         end
     end
@@ -373,8 +384,15 @@ LP.CheckOverlayRaw = CheckOverlayRaw
 -- The tooltip hook runs for EVERY item tooltip in the whole game (including other addons, damage meters, ...):
 -- an error must never escape here; when in doubt the click area is simply hidden.
 local function CheckOverlay(focus)
-    local ok = pcall(CheckOverlayRaw, focus)
-    if not ok then HideOverlay() end
+    local ok, err = pcall(CheckOverlayRaw, focus)
+    if not ok then
+        HideOverlay()
+        err = tostring(err)
+        if err ~= LP.lastCheckError then   -- say each error once: the watch asks again and again
+            LP.lastCheckError = err
+            LP.DevDebug("pick", "the click area check failed: %s", err)
+        end
+    end
 end
 
 -- In combat Picky looks at neither the mouse nor the tooltip: no mouse focus query, no click area, no tooltip changes. Everything that
@@ -389,7 +407,6 @@ LP.CheckOverlayAtMouse = CheckOverlayAtMouse
 -- slot button below it. It must therefore keep showing its tooltip in combat: with no handler the slot would have no tooltip at all.
 -- (New click areas are not made in combat, see CheckOverlayAtMouse: other slots show the game's own tooltip then.)
 overlay:SetScript("OnEnter", function(self)
-    LP.Game.HideGameTooltip()   -- the game's item tooltip of the bag button is replaced by Picky's own (item + hint)
     LP.Tip():SetOwner(self, "ANCHOR_RIGHT")
     if self.isTrade then
         if LP.Tip().SetTradeTargetItem then LP.Tip():SetTradeTargetItem(7) end
@@ -409,7 +426,7 @@ overlay:SetScript("OnLeave", function(self)
 end)
 
 -- Test switches (Developer tab, saved in LP.db.off): parts of Picky that are switched off to find the cause of blocked actions.
--- tooltip = no hook on item tooltips (takes effect at the next /reload), area = no click area, count = no box counting, box = no box button.
+-- tooltip = no mouse watch for the click area (takes effect at the next /reload), area = no click area, count = no box counting, box = no box button.
 function LP.Off(name) return LP.db ~= nil and type(LP.db.off) == "table" and LP.db.off[name] == true end
 function LP.OffList()
     local t = {}
@@ -417,25 +434,38 @@ function LP.OffList()
     return t
 end
 
--- Tooltip hook (modern client) or fallback for older clients. Installed at login (not at load, the saved switches are not there yet).
-local hookInstalled = false
-function LP.TooltipHookWanted() return not LP.Off("tooltip") end
-function LP.InstallTooltipHook()
-    if hookInstalled or not LP.TooltipHookWanted() then return end
-    hookInstalled = true
-    if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
-        TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip)
-            if tooltip == GameTooltip then CheckOverlayAtMouse() end
-        end)
-    elseif GameTooltip.HookScript then
-        pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetItem", function() CheckOverlayAtMouse() end)
-    end
+-- Watching the mouse. The click area used to be made from a function that Picky put into the game's tooltip handling
+-- (TooltipDataProcessor.AddTooltipPostCall): it then ran inside the game's code for EVERY item tooltip, also the tooltips of the action bars,
+-- and the game's own code that went on afterwards counted as tainted ("ADDON_ACTION_BLOCKED ... ActionButton:SetAttribute" in a fight).
+-- Now Picky's own frame looks at what is under the mouse ten times a second instead; nothing of the game's code ever calls Picky.
+local watch
+local lastFocus, pending = nil, 0   -- what was under the mouse at the last look, and how many more looks it gets
+function LP.AreaWatchWanted() return not LP.Off("tooltip") end
+function LP.StartAreaWatch()
+    if watch or not LP.AreaWatchWanted() then return end
+    watch = CreateFrame("Frame")
+    local acc = 0
+    watch:SetScript("OnUpdate", function(_, dt)
+        acc = acc + dt
+        if acc < 0.1 then return end
+        acc = 0
+        if LP.sleeping or LP.Game.InCombat() then return end
+        local focus = LP.Game.MouseFocus()
+        if focus ~= lastFocus then lastFocus, pending = focus, 3 end   -- the mouse moved on: look at what is there (a few times: a tooltip may need a moment)
+        if pending > 0 then
+            pending = pending - 1
+            CheckOverlay(focus)
+        end
+    end)
 end
+function LP.AreaRecheck() pending = 3 end   -- something changed under a resting mouse (a bag update): look again
+function LP.AreaWatchFrame() return watch end   -- seam for the self tests
 
 LP.On("MODIFIER_STATE_CHANGED", function()
     if LP.Game.InCombat() then return end
     if IsShiftKeyDown() then HideOverlay() else CheckOverlayAtMouse() end
 end)
+LP.On("BAG_UPDATE_DELAYED", function() LP.AreaRecheck() end)
 LP.On("TRADE_CLOSED", HideOverlay)
 LP.On("PLAYER_ENTERING_WORLD", HideOverlay)   -- the state driver shows the area once at login: nothing to click yet
 -- A vendor/bank/mail/auction window just opened: the click area must not stay on a box under the mouse
@@ -616,7 +646,7 @@ end
 LP.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit) if unit == "player" then LP.RefreshBoxes() end end)
 
 function LP.OnLogin()
-    LP.InstallTooltipHook()
+    LP.StartAreaWatch()
     local off = LP.OffList()
     if #off > 0 then LP.Print("|cffff5959TEST SWITCHES ON|r (Developer tab): " .. table.concat(off, ", ")) end
     if LP.BuildMinimap then LP.BuildMinimap() end

@@ -2067,9 +2067,9 @@ T("test switches: box off = the box button is not wanted", function()
         falsy(b.wanted, "wanted although switched off")
     end)
 end)
-T("test switches: tooltip off = the hook is not wanted at login", function()
-    truthy(LP.TooltipHookWanted(), "not wanted by default")
-    WithOff("tooltip", function() falsy(LP.TooltipHookWanted(), "wanted although switched off") end)
+T("test switches: tooltip off = the mouse watch is not wanted at login", function()
+    truthy(LP.AreaWatchWanted(), "not wanted by default")
+    WithOff("tooltip", function() falsy(LP.AreaWatchWanted(), "wanted although switched off") end)
 end)
 
 T("click area: left click and drag go through to the bag button (a pickable box can be moved), only the right button is ours", function()
@@ -2382,12 +2382,101 @@ T("tooltips: Picky shows its tooltips in its own tooltip, never in the game's Ga
     truthy(LP.Tip() ~= GameTooltip, "Picky's tooltip is the game's GameTooltip")
     truthy(LP.Tip() == LP.Tip(), "a new tooltip every time")
 end)
-T("tooltips: the click area replaces the game's item tooltip with Picky's own (no two tooltips at once)", function()
-    local hid = 0
+T("tooltips: Picky never hides or changes the game's own tooltip (the bag button's OnLeave does that when the click area appears)", function()
+    eq(LP.Game.HideGameTooltip, nil, "a function to hide the game's tooltip exists")
     local ov = _G.PickyOverlay
-    truthy(ov, "no click area")
-    WithGame({ HideGameTooltip = function() hid = hid + 1 end }, function() ov:GetScript("OnEnter")(ov) end)
-    eq(hid, 1, "the game's tooltip stayed")
+    truthy(ov and ov:GetScript("OnEnter"), "no click area")
+    ov:GetScript("OnEnter")(ov)   -- uses Picky's own tooltip only (check_taint.py forbids every write to GameTooltip)
+end)
+T("click area: Picky's own frame watches the mouse (no hook into the game's tooltips), not in combat and not while asleep", function()
+    LP.StartAreaWatch()
+    local w = LP.AreaWatchFrame()
+    truthy(w, "no watch frame")
+    LP.StartAreaWatch()
+    truthy(LP.AreaWatchFrame() == w, "a second watch frame was made")
+    local tick = w:GetScript("OnUpdate")
+    truthy(tick, "no OnUpdate")
+    local asked, looked = 0, 0
+    local f1, f2 = FakeFocus(2, 1), FakeFocus(2, 2)
+    local cur = f1
+    local game = { MouseFocus = function() asked = asked + 1 return cur end }
+    local keepRaw = LP.CheckOverlayRaw
+    local function Run(g, sleeping)
+        local keep = LP.sleeping
+        LP.sleeping = sleeping
+        WithGame(g or game, function() tick(w, 0.2) end)
+        LP.sleeping = keep
+    end
+    local ok, err = pcall(function()
+        Run()
+        eq(asked, 1, "the mouse was not looked at")
+        WithGame(game, function() tick(w, 0.01) end)
+        eq(asked, 1, "it looked again after only 0.01 s")
+        Run() Run() Run() Run()   -- the same frame under the mouse: only a few looks (a tooltip may need a moment), then it rests
+        eq(asked, 5, "ten times a second")
+        LP.AreaRecheck()
+        Run()
+        LP.AreaRecheck()
+        cur = f2
+        Run()
+        Run({ InCombat = function() return true end, MouseFocus = function() asked = asked + 1 return cur end })
+        local n = asked
+        Run({ InCombat = function() return true end, MouseFocus = function() asked = asked + 1 return cur end })
+        eq(asked, n, "looked at the mouse in combat")
+        Run(game, true)
+        eq(asked, n, "looked at the mouse while asleep")
+    end)
+    if not ok then error(err, 0) end
+end)
+T("click area: the watch looks at a resting mouse only a few times; a moved mouse and a bag update make it look again", function()
+    local checks = 0
+    WithArea({ locked = true }, function(focus, area)
+        LP.StartAreaWatch()
+        local w = LP.AreaWatchFrame()
+        local tick = w:GetScript("OnUpdate")
+        local keepIsLocked, keepSleep = LP.IsLockedItem, LP.sleeping
+        LP.IsLockedItem = function(...) checks = checks + 1 return keepIsLocked(...) end
+        LP.sleeping = false   -- (a stealthed player's Picky sleeps: the watch does nothing then)
+        local ok, err = pcall(function()
+            local cur = focus
+            WithGame({ MouseFocus = function() return cur end }, function()
+                for _ = 1, 10 do tick(w, 0.2) end
+                truthy(area:IsShown(), "the area was made")
+                local rest = checks
+                truthy(rest >= 1 and rest <= 6, "the box was examined " .. rest .. " times for a resting mouse (expected a few)")
+                for _ = 1, 10 do tick(w, 0.2) end
+                eq(checks, rest, "a resting mouse was examined again")
+                LP.AreaRecheck()
+                tick(w, 0.2)
+                truthy(checks > rest, "a bag update did not make it look again")
+                for _ = 1, 10 do tick(w, 0.2) end   -- (the looks from the update are used up)
+                local before = checks
+                cur = FakeFocus(2, 6)
+                for _ = 1, 10 do tick(w, 0.2) end
+                truthy(checks > before, "a moved mouse was not examined")
+            end)
+        end)
+        LP.IsLockedItem, LP.sleeping = keepIsLocked, keepSleep
+        if not ok then error(err, 0) end
+    end)
+end)
+T("click area: the 'skill too low' note is logged once per slot, not on every look of the mouse watch", function()
+    WithArea({ locked = true }, function(focus, area)
+        local keepIsLocked, keepEst, keepKey, keepDebug = LP.IsLockedItem, LP.skillEstimated, LP.lastTooLowKey, LP.Debug
+        local notes = 0
+        LP.IsLockedItem = function() return true, 9999 end
+        LP.skillEstimated = false
+        LP.lastTooLowKey = nil
+        LP.Debug = function(_, msg) if tostring(msg):find("too low", 1, true) then notes = notes + 1 end end
+        local ok, err = pcall(function()
+            LP.CheckOverlayRaw(focus) LP.CheckOverlayRaw(focus) LP.CheckOverlayRaw(focus)
+            eq(notes, 1, "the note was logged more than once for one slot")
+            LP.CheckOverlayRaw(FakeFocus(3, 4))
+            eq(notes, 2, "another slot gets its own note")
+        end)
+        LP.IsLockedItem, LP.skillEstimated, LP.lastTooLowKey, LP.Debug = keepIsLocked, keepEst, keepKey, keepDebug
+        if not ok then error(err, 0) end
+    end)
 end)
 local function Stealth(on, fn) WithGame({ Stealthed = function() return on end }, fn) end
 T("stealth: Picky sleeps quietly while stealthed (the window stays), ignores events, and wakes when the stealth ends", function()
@@ -2949,5 +3038,61 @@ T("words: the window shows the lists, adds a word and tries a sentence", functio
         for _, key in ipairs({ "lock", "open", "seek", "excl", "ad", "mats" }) do LP.WordsSetGroup(key) LP.WordsRefresh() end
         LP.WordsSetGroup("rogue")
         if not was then f:Hide() end
+    end)
+end)
+T("taint scan: the action bar tables are found by name and scanned too, and the list of names does not grow", function()
+    local bar = rawget(_G, "ActionButton1")
+    if not bar then return end   -- (the test runner makes one; in the game the main bar has it)
+    local tables = {}
+    WithGame({ SecureVar = function(t, k) if t ~= nil then tables[t] = (tables[t] or 0) + 1 end return true end }, function() LP.TaintScan(false) end)
+    truthy(tables[bar], "the action button table was not scanned")
+    local first = tables[bar]
+    tables = {}
+    WithGame({ SecureVar = function(t, k) if t ~= nil then tables[t] = (tables[t] or 0) + 1 end return true end }, function() LP.TaintScan(false) LP.TaintScan(false) end)
+    eq(tables[bar], first * 2, "a second scan looks at the bar a different number of times (the name list grew)")
+end)
+T("blocked action report: the report names what Picky tainted, without any command", function()
+    KeepBlockState(function()
+        local printed = {}
+        local keepPrint, keepReport = LP.Print, LP.Report
+        LP.Report = function(lines) for _, l in ipairs(lines) do printed[#printed + 1] = l end end
+        local ok, err = pcall(function()
+            WithGame({ SecureVar = function(t, k)
+                if t == nil and (k == "PickyDB" or k == "SLASH_PICKY1") then return false, "Picky" end
+                if t == nil and k == "UnitName" then return false, "OtherAddon" end
+                return true
+            end }, function()
+                InFight(function() LP.Dispatch("ADDON_ACTION_BLOCKED", "Picky", "SomeButton:SetAttribute()") end)
+                LP.ReportBlock()
+            end)
+            local all = table.concat(printed, "\n")
+            truthy(all:find("taint scan right after the fight: 2 value(s) tainted by Picky", 1, true), "the count is missing: " .. all)
+            truthy(all:find("global PickyDB", 1, true), "the value is not named")
+            truthy(all:find("OtherAddon=1", 1, true), "other addons are not named")
+            truthy(LP.db.lastBlock.taint and LP.db.lastBlock.taint:find("2 value", 1, true), "not kept for /picky block")
+        end)
+        LP.Report, LP.Print = keepReport, keepPrint
+        if not ok then error(err, 0) end
+    end)
+end)
+T("blocked action report: a long list of tainted values is cut after 12 names", function()
+    KeepBlockState(function()
+        local printed = {}
+        local keepReport = LP.Report
+        LP.Report = function(lines) for _, l in ipairs(lines) do printed[#printed + 1] = l end end
+        local ok, err = pcall(function()
+            WithGame({ SecureVar = function(t, k) if t == nil then return false, "Picky" end return true end }, function()
+                InFight(function() LP.Dispatch("ADDON_ACTION_BLOCKED", "Picky", "SomeButton:SetAttribute()") end)
+                LP.ReportBlock()
+            end)
+            local line
+            for _, l in ipairs(printed) do if l:find("taint scan right after the fight", 1, true) then line = l end end
+            truthy(line, "no taint line")
+            truthy(line:find(", ...", 1, true), "the cut is not shown")
+            local _, commas = line:gsub(", ", "")
+            truthy(commas <= 13, "more than 12 names are listed")
+        end)
+        LP.Report = keepReport
+        if not ok then error(err, 0) end
     end)
 end)

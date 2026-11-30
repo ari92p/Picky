@@ -22,7 +22,6 @@ LP.Game = {
     Fighting = function() return UnitAffectingCombat and UnitAffectingCombat("player") and true or false end,   -- simply "in a fight"
     TooltipOwner = function() local t = LP.Tip() return t and t.GetOwner and t:GetOwner() or nil end,
     HideTooltip = function() local t = LP.Tip() if t then t:Hide() end end,
-    HideGameTooltip = function() if GameTooltip and GameTooltip:IsShown() then GameTooltip:Hide() end end,   -- the game's own tooltip (only hidden, never written)
     SecureVar = function(t, k)   -- (is it untainted?, who tainted it): the game's own check (issecurevariable)
         if not issecurevariable then return true end
         if t == nil then return issecurevariable(k) end
@@ -920,7 +919,8 @@ end
 -- reads it later (the blocked action bars). Picky's own globals (PickyDB, SLASH_PICKY1 ...) show up as well: they are expected.
 local SCAN_TABLES = { "UIParent", "Minimap", "MinimapCluster", "GameTooltip", "ShoppingTooltip1", "MainActionBar", "StanceBar", "MultiBarBottomLeft",
     "MultiBarBottomRight", "EditModeManagerFrame", "ActionBarController", "UISpecialFrames", "StaticPopupDialogs", "SlashCmdList", "ChatFrameUtil",
-    "BackpackTokenFrame", "ContainerFrameCombinedBags", "BankFrame", "TradeFrame", "PlayerFrame", "TargetFrame", "PartyFrame" }
+    "BackpackTokenFrame", "ContainerFrameCombinedBags", "BankFrame", "TradeFrame", "PlayerFrame", "TargetFrame", "PartyFrame",
+    "GamepadMainActionBarFrame", "GamepadMainActionBarFramePageUnitTopCenteredAnchorTopBarActionButton1" }   -- the gamepad bars (a 1.3.4 player was blocked there)
 function LP.TaintScan(show)
     if LP.Game.InCombat() then if show then LP.Print("taint scan: not in combat") end return nil end
     local lines = {}
@@ -937,7 +937,15 @@ function LP.TaintScan(show)
     for k in pairs(_G) do
         if type(k) == "string" then Check(nil, "global ", k) end
     end
-    for _, name in ipairs(SCAN_TABLES) do
+    local extra = {}   -- the action bars and their buttons: the blocked actions always came from there (names found in the globals)
+    for k in pairs(_G) do
+        if type(k) == "string" and (k:find("^Gamepad") or k:find("^ActionButton%d") or k:find("^MultiBar") or k:find("^MainActionBar")) then extra[#extra + 1] = k end
+    end
+    table.sort(extra)
+    local names = {}
+    for _, name in ipairs(SCAN_TABLES) do names[#names + 1] = name end
+    for _, name in ipairs(extra) do names[#names + 1] = name end
+    for _, name in ipairs(names) do
         local t = rawget(_G, name)
         if type(t) == "table" then
             for k in pairs(t) do Check(t, name .. ".", k) end

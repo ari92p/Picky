@@ -461,9 +461,25 @@ function LP.ReportBlock(show)
     local b = LP.pendingBlock
     if not b then return end
     LP.pendingBlock = nil
-    LP.Report({ "|cffff5555" .. b.event .. "|r " .. tostring(b.func) .. " | " .. (b.fighting and "in a fight" or "no fight") .. (b.stealth and ", stealthed" or "")
+    local lines = { "|cffff5555" .. b.event .. "|r " .. tostring(b.func) .. " | " .. (b.fighting and "in a fight" or "no fight") .. (b.stealth and ", stealthed" or "")
         .. (b.sleeping and ", Picky asleep" or ", Picky awake"),
-        "  last events Picky saw: " .. (#b.recent > 0 and table.concat(b.recent, ", ") or "none") }, show)
+        "  last events Picky saw: " .. (#b.recent > 0 and table.concat(b.recent, ", ") or "none") }
+    -- What did Picky taint? The game can only be asked out of combat, so this is the first moment: the report names the values by itself,
+    -- the player does not have to type anything (the taint is still there as long as the game has not been reloaded).
+    local found, others = LP.TaintScan(false)
+    if found then
+        local shown = {}
+        for i = 1, math.min(#found, 12) do shown[i] = found[i] end
+        local text = ("  taint scan right after the fight: %d value(s) tainted by Picky%s%s"):format(#found, #found > 0 and ": " or "",
+            table.concat(shown, ", ") .. (#found > 12 and ", ..." or ""))
+        local parts = {}
+        for who, n in pairs(others) do parts[#parts + 1] = who .. "=" .. n end
+        table.sort(parts)
+        lines[#lines + 1] = text
+        if #parts > 0 then lines[#lines + 1] = "  tainted by other addons: " .. table.concat(parts, ", ") end
+        b.taint = text:gsub("^%s+", "")
+    end
+    LP.Report(lines, show)
 end
 for _, ev in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
     LP.On(ev, function(event, addon, func)

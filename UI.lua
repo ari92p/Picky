@@ -1493,7 +1493,7 @@ local function BuildDev(p)
     sw:SetPoint("TOPLEFT", 2, -240)
     p.offCbs = {}
     local OFFS = {
-        { "tooltip", "Tooltip hook (needs /reload)", 0, -258 }, { "area", "Click area on bag items", 214, -258 },
+        { "tooltip", "Mouse watch for the click area (needs /reload)", 0, -258 }, { "area", "Click area on bag items", 214, -258 },
         { "count", "Box counting", 0, -282 }, { "box", "Box button", 214, -282 },
     }
     for _, d in ipairs(OFFS) do
@@ -1505,7 +1505,7 @@ local function BuildDev(p)
         cb:SetScript("OnClick", function(self)
             LP.db.off = LP.db.off or {}
             LP.db.off[d[1]] = self:GetChecked() and true or nil
-            if d[1] == "tooltip" then Out("tooltip hook: " .. (self:GetChecked() and "will be OFF after /reload" or "will be ON after /reload")) end
+            if d[1] == "tooltip" then Out("mouse watch: " .. (self:GetChecked() and "will be OFF after /reload" or "will be ON after /reload")) end
             LP.RefreshBoxes()
             if LP.ApplyBoxButton then LP.ApplyBoxButton() end
         end)

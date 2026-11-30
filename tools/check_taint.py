@@ -41,8 +41,12 @@ def main():
                     problems.append(f"{name}:{lineno}: state drivers are not allowed (they show frames again by themselves)")
                 # Picky's tooltips go through LP.Tip(): the game's GameTooltip creates its text lines for whoever needs them first, and lines that Picky's
                 # code created are tainted for good (the game reads them for every tooltip). Reading (GetOwner, GetItem, IsShown) is fine.
-                if "HideGameTooltip = function" not in line and re.search(r'\bGameTooltip:(SetOwner|SetText|AddLine|AddDoubleLine|SetBagItem|SetHyperlink|SetTradeTargetItem|ClearLines|Show|Hide)\b', line):
-                    problems.append(f"{name}:{lineno}: use LP.Tip() for Picky's tooltips, not GameTooltip")
+                if re.search(r'\bGameTooltip:(SetOwner|SetText|AddLine|AddDoubleLine|SetBagItem|SetHyperlink|SetTradeTargetItem|ClearLines|Show|Hide)\b', line):
+                    problems.append(f"{name}:{lineno}: use LP.Tip() for Picky's tooltips, not GameTooltip (even hiding it runs the game's OnHide code as tainted code)")
+                # A function that Picky puts into the game's tooltip handling runs inside the game's code for every tooltip (also the action bars'),
+                # and the code that goes on after it counts as tainted.
+                if re.search(r'\bAddTooltipPostCall\b|\bTooltipDataProcessor\.|\bTooltipDataProcessor:|GameTooltip:HookScript|GameTooltip\.HookScript|GameTooltip:SetScript|GameTooltip\.SetScript', line):
+                    problems.append(f"{name}:{lineno}: no hook into the game's tooltips (it makes the game's own code run tainted)")
                 # A protected child makes its parent protected: Blizzard's own code is then blocked in combat ("PickyFrame:Hide()").
                 m2 = re.search(r'CreateFrame\(\s*"[^"]*"\s*,\s*[^,]+,\s*([^,]+),\s*"[^"]*Secure\w*Template', line)
                 if m2 and m2.group(1).strip() != "UIParent":

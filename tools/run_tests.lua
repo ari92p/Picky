@@ -89,6 +89,8 @@ function CreateFrame(kind, name, parent, template)
     return f
 end
 UIParent = NewFrame("UIParent")
+ActionButton1 = { Field = 1, Other = 2 }   -- (found by its name, not by the fixed list)
+GamepadMainActionBarFrame = { Field = 1, Other = 2 }   -- a table of the gamepad action bars (the taint scan looks at tables with such names)
 Minimap = NewFrame("Minimap")
 GameTooltip = NewFrame("GameTooltip")
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) if verbose then print("[chat] " .. tostring(m)) end end }
