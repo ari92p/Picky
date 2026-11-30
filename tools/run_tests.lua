@@ -269,6 +269,11 @@ if inspect then   -- print what the addon made of the loaded data (used by tools
     table.sort(ch)
     P("ad_channels", table.concat(ch, ","))
     P("welcomeText", db.finder and db.finder.welcomeText ~= nil and db.finder.welcomeText ~= "")
+    local okR = LP.Analyze("Ищу ВЗЛОМЩИКА сундук", false)
+    local okRog = LP.Analyze("rog kiste", false)
+    local _, zinn = LP.Analyze("suche schurke zinnkiste", false)
+    P("ad_text", db.ad and db.ad.text)
+    P("words_russian", okR and true or false) P("words_rog_off", okRog and true or false) P("words_zinn", zinn)
     os.exit(0)
 end
 
@@ -286,6 +291,7 @@ if bench then   -- timing of the hot paths (use "luajit -joff tools/run_tests.lu
         "WTS [Linen Cloth] x20 cheap, pm me", "LFM BRD need tank and healer", "anyone know where the Defias hideout is?",
         "LF rogue to open my lockbox", "Rogue 300 lockpicking, PM me for lockboxes", "Suche Schurke fuer Kiste, bezahle Trinkgeld",
         "hi guys how is everyone doing today, the weather is nice", "Verkaufe Eisenerz, 5 Stack, Preis VB", "GM can you please ban the gold sellers",
+        "Öffnet jemand meine Truhe? Schurke gesucht, Trinkgeld!", "Verkaufe Schlösser für Größe 5, Preis VB, Händler gesucht",
     }
     local i = 0
     Time("Analyze (public chat, mixed messages)", 20000, function() i = i % #chat + 1 LP.Analyze(chat[i], false) end)

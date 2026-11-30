@@ -312,7 +312,9 @@ end)
 T("announcement text placeholders", function()
     local text = LP.ExpandAd("Skill {skill} and {pick}!")
     falsy(text:find("{skill}", 1, true), "{skill} replaced")
-    falsy(LP.ExpandAd("Bin in {city}."):find("{city}", 1, true), "{city} replaced")
+    falsy(LP.ExpandAd("Bin in {area}."):find("{area}", 1, true), "{area} replaced")
+    falsy(LP.ExpandAd("Bin in {city}."):find("{city}", 1, true), "{city} (old name) still replaced")
+    eq(LP.ExpandAd("Bin in {area}."), LP.ExpandAd("Bin in {city}."), "same result")
     falsy(text:find("{pick}", 1, true), "{pick} replaced")
     truthy(text:find(tostring(LP.Skill()), 1, true), "skill number present")
 end)
@@ -1111,7 +1113,7 @@ local function Diff(a, b, path)   -- first difference between two copies, or nil
     return nil
 end
 local function Snapshot()
-    local snap = { db = DeepCopy(LP.db, true), fields = {}, game = {} }
+    local snap = { db = DeepCopy(LP.db, true), fields = {}, game = {}, words = LP.WordsSignature() }
     for _, k in ipairs(LP_FIELDS) do snap.fields[k] = LP[k] end
     for k, v in pairs(LP.Game) do snap.game[k] = v end
     return snap
@@ -1126,6 +1128,10 @@ local function Leaks(snap)
             leaks[#leaks + 1] = "LP." .. k .. " was not restored"
             LP[k] = snap.fields[k]
         end
+    end
+    if LP.WordsSignature() ~= snap.words then   -- the live word lists (Words.lua) are not saved data: compare them too
+        leaks[#leaks + 1] = "the chat word lists were not restored"
+        LP.RebuildWords()
     end
     for k, v in pairs(snap.game) do   -- the stand-ins for game calls (LP.Game is the addon's own table, so restoring is safe)
         if LP.Game[k] ~= v then
@@ -1166,28 +1172,30 @@ LP.GlobalChanges = GlobalChanges   -- the self tests check it with stand-in tabl
 -- Checks that need real time (only meaningful in the game; the offline runner queues timers without running them). The result comes about
 -- 3 seconds after the tests and goes to the chat and the log like a test result. Out of combat only.
 -- 1) A hidden click area must STAY hidden (a state driver once showed it again every second, over boxes already picked).
-function LP.LiveChecks()
-    if InCombatLockdown and InCombatLockdown() then return end
+-- done(bad): called with the list of problems once the checks are finished (3 seconds later), or at once with nil when they cannot run
+-- (combat, no click area yet). Returns true when the checks were started.
+-- area: a click area to check instead of the real one (the self tests; false = there is none)
+function LP.LiveChecks(done, area)
+    if InCombatLockdown and InCombatLockdown() then if done then done(nil) end return false end
     local overlay, box, win = _G.PickyOverlay, _G.PickyBoxButton, _G.PickyFrame
-    if not overlay then return end
+    if area ~= nil then overlay = area or nil end
+    if not overlay then if done then done(nil) end return false end
     pcall(overlay.Hide, overlay)
     LP.After(3, function()
-        if InCombatLockdown and InCombatLockdown() then return end
+        if InCombatLockdown and InCombatLockdown() then if done then done(nil) end return end
         local bad = {}
         if overlay:IsShown() then bad[#bad + 1] = "the click area came back by itself after it was hidden" end
         if box and win and not win:IsShown() and box:IsShown() and (box:GetAlpha() or 0) > 0 then
             bad[#bad + 1] = "the box button is visible although the window is closed"
         end
         if #bad == 0 then
-            LP.Print("|cff4de88aLive checks passed|r (click area stays hidden, box button follows the window)")
             LP.Debug("test", "live checks passed")
         else
-            for _, m in ipairs(bad) do
-                LP.Print("|cffff5959FAIL|r live check - " .. m)
-                LP.Debug("test", "FAIL live check - %s", m)
-            end
+            for _, m in ipairs(bad) do LP.Debug("test", "FAIL live check - %s", m) end
         end
+        if done then done(bad) end
     end)
+    return true
 end
 
 function LP.RunTests(opts)
@@ -1240,15 +1248,22 @@ function LP.RunTests(opts)
     end
     LP.lastTests = { pass = pass, fail = failed, warn = warned, total = #tests + 1, lines = out, seed = opts.seed }
     local head = ("%d/%d tests passed, %d failed, %d warnings"):format(pass, #tests + 1, failed, warned)
-    LP.Print((failed == 0 and "|cff4de88a" or "|cffff5959") .. head .. "|r")
     LP.Debug("test", "%s", head)
-    for _, o in ipairs(out) do
-        local color = o[1] == "fail" and "|cffff5959FAIL|r" or "|cffffd100WARN|r"
-        LP.Print(("%s %s - %s"):format(color, o[2], o[3]))
-        LP.Debug("test", "%s %s - %s", o[1]:upper(), o[2], o[3])
-    end
+    for _, o in ipairs(out) do LP.Debug("test", "%s %s - %s", o[1]:upper(), o[2], o[3]) end
     if LP.OnTestsDone then LP.OnTestsDone(LP.lastTests) end
-    if LP.LiveChecks then LP.LiveChecks() end
+    -- ONE chat message with the result: the live checks need 3 seconds, so the chat lines wait for them (when they can run at all)
+    local function Show(liveBad)
+        local live = ""
+        if liveBad then live = #liveBad == 0 and ", live checks passed" or (", " .. #liveBad .. " live check(s) failed") end
+        local bad = failed > 0 or (liveBad and #liveBad > 0)
+        LP.Print((bad and "|cffff5959" or "|cff4de88a") .. head .. live .. "|r")
+        for _, o in ipairs(out) do
+            local color = o[1] == "fail" and "|cffff5959FAIL|r" or "|cffffd100WARN|r"
+            LP.Print(("%s %s - %s"):format(color, o[2], o[3]))
+        end
+        for _, m in ipairs(liveBad or {}) do LP.Print("|cffff5959FAIL|r live check - " .. m) end
+    end
+    if LP.LiveChecks then LP.LiveChecks(Show) else Show(nil) end
     return LP.lastTests
 end
 

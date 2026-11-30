@@ -228,6 +228,9 @@ local CHAT2 = {
     { "Wer kann Kisten aufmachen? Schurke gesucht", false, true },
     { "kann ein Schurke bitte diese Eisenkiste oeffnen", false, true },
     { "LF Schurke Bronzekiste", false, true },
+    { "Öffnet jemand meine Truhe?", false, true },                -- a capital Ö at the start was not lowercased: "öffn" was never found
+    { "Kann jemand MEINE KISTE ÖFFNEN?", false, true },
+    { "Brauche einen Schurkenfreund für meine Kiste", false, true },    -- "schurk" inside a longer word is a rogue word too
     { "Hilfe! Schurke gesucht fuer Plunderkiste", false, true },
     -- not requests
     { "WTS lockbox 5g", false, false },
@@ -2504,4 +2507,447 @@ end)
 T("combat sleep: the sleep hint is only shown when asked for", function()
     falsy(LP.SleepsNow(), "no fight, no sleep")
     InFight(function() truthy(LP.SleepsNow(true), "asleep in a fight") end)
+end)
+
+-- 4) Words: lowercase of any language, own words, switched-off words --------------------------------------------------------------
+T("lowercase: capital letters of other alphabets become small (the game's own lower() only knows ASCII)", function()
+    eq(LP.Lower("ÖFFNE Kiste"), "öffne kiste", "German umlaut")
+    eq(LP.Lower("ÀÉÎÕÜ"), "àéîõü", "Latin-1")
+    eq(LP.Lower("ŁÓDŹ"), "łódź", "Latin Extended-A")
+    eq(LP.Lower("ПРИВЕТ Ёж"), "привет ёж", "Cyrillic")
+    eq(LP.Lower("ΑΒΓΩ"), "αβγω", "Greek")
+    eq(LP.Lower("×"), "×", "the multiplication sign is no letter")
+    eq(LP.Lower("Hello World 123"), "hello world 123", "plain ASCII")
+    eq(LP.Lower("开锁 Rogue"), "开锁 rogue", "Chinese stays, ASCII is lowered")
+    eq(LP.Lower("ĀĆĘŠŸĲŊŴŶ"), "āćęšÿĳŋŵŷ", "Latin Extended-A, capitals at even places")
+    eq(LP.Lower("ĹŇŹŽ"), "ĺňźž", "Latin Extended-A, capitals at odd places")
+    eq(LP.Lower("āćęšÿ ĺňźž ĳŋŵŷ ıßĸ"), "āćęšÿ ĺňźž ĳŋŵŷ ıßĸ", "small letters are not touched")
+    eq(LP.Lower("İ"), "İ", "the dotted capital I is left alone")
+    eq(LP.Lower("АЯ ЀЏ"), "ая ѐџ", "first and last Cyrillic capitals")
+    eq(LP.Lower("ÞÝ"), "þý", "last Latin-1 capitals")
+    eq(LP.Lower("ΑΣΩ"), "ασω", "Greek first, middle, last")
+end)
+
+local function WithWords(fn)   -- own words and switched-off words for one test; the live lists and the saved data are put back afterwards
+    local db = LP.db
+    local keep = db.words
+    db.words = {}
+    LP.RebuildWords()
+    local ok, err = pcall(fn)
+    db.words = keep
+    LP.RebuildWords()
+    if not ok then error(err, 0) end
+end
+local function Req(msg, whisper) return (LP.Analyze(msg, whisper or false)) and true or false end
+
+T("words: damaged saved words do not break anything", function()
+    WithWords(function()
+        LP.db.words = { rogue = { add = { "zorro", 5, "", {} }, off = { 7, "rog" } }, seek = "damaged", mats = { { w = "zinn", skill = 40 }, { w = "kaputt" }, "x", 5 } }
+        LP.RebuildWords()
+        truthy(Req("zorro kiste"), "the good word works")
+        falsy(Req("rog kiste"), "the good switched-off word is off")
+        local _, own = LP.GroupWords("rogue")
+        eq(#own, 1, "only the good word is listed")
+        local _, ownM = LP.GroupWords("mats")
+        eq(#ownM, 1, "only the good material is listed")
+        local _, reqZ = LP.Analyze("suche schurke zinnkiste", false)
+        eq(reqZ, 40, "the good material works")
+        truthy(LP.AddWord("seek", "vorp"), "a damaged group is made new")
+        truthy(LP.AddWord("mats", "kupfer 30"), "a material is added next to damaged ones")
+        falsy(LP.RemoveWord("mats", "kaputt"), "a damaged entry cannot be removed by name")
+    end)
+end)
+T("words: built-in words belong to a language; the window shows English plus the client's own", function()
+    local keepDe = LP.isGerman
+    local ok, err = pcall(function()
+        for _, w in ipairs({ "kiste", "schurke", "öffn", "der mir", "schurke hier", "trinkgeld willkommen", "suche", "bitte" }) do eq(LP.WordLang(w), "de", w .. " is German") end
+        for _, w in ipairs({ "rogue", "chest", "lf", "please", "rogue here", "tips welcome", "pm me", "open" }) do eq(LP.WordLang(w), "en", w .. " is English") end
+        local function Shown(group)
+            local set = {}
+            for _, e in ipairs((LP.GroupWords(group))) do set[e.w] = true end
+            return set
+        end
+        LP.isGerman = false
+        truthy(LP.ShowWordLang("en"), "English always shown")
+        falsy(LP.ShowWordLang("de"), "German not shown in an English client")
+        falsy(LP.ShowWordLang("fr"), "French not shown")
+        local en = Shown("rogue")
+        truthy(en.rogue, "English word shown")
+        falsy(en.schurke, "German word hidden in an English client")
+        LP.isGerman = true
+        truthy(LP.ShowWordLang("de"), "German shown in a German client")
+        truthy(Shown("rogue").schurke, "German word shown in a German client")
+        truthy(Shown("rogue").rogue, "English words are still shown in a German client")
+        LP.isGerman = false
+        falsy(Shown("lock").kiste, "hidden in the list ...")
+        truthy(Req("schurke kiste"), "... but still used by the detection")
+    end)
+    LP.isGerman = keepDe
+    if not ok then error(err, 0) end
+end)
+T("words: every German word is a built-in word, and no other built-in word has a German letter", function()
+    local builtIn = {}
+    for _, g in ipairs(LP.WORD_GROUPS) do
+        if g.key ~= "mats" then
+            local keepDe = LP.isGerman
+            LP.isGerman = true
+            local b = LP.GroupWords(g.key)
+            LP.isGerman = keepDe
+            for _, e in ipairs(b) do builtIn[e.w] = true end
+        end
+    end
+    for _, w in ipairs(LP.WordsOfLang("de")) do truthy(builtIn[w], "German word not found in the lists: " .. w) end
+    for w in pairs(builtIn) do
+        if LP.WordLang(w) ~= "de" then falsy(w:find("[äöüßÄÖÜ]"), "not marked German: " .. w) end
+    end
+end)
+T("words: the box materials group lists every known box and chest", function()
+    WithWords(function()
+        local built = LP.GroupWords("mats")
+        local names = {}
+        for _, e in ipairs(built) do truthy(e.fixed, "built-in rows cannot be changed") names[e.w] = true end
+        local n = 0
+        for id, b in pairs(LP.BOXES) do
+            n = n + 1
+            truthy(names[LP.BoxName(id) .. " " .. b[1]], "listed: " .. LP.BoxName(id))
+        end
+        eq(n, 19, "the addon knows 19 boxes")
+        truthy(names[LP.BoxName(6354) .. " 1"] and names[LP.BoxName(13918) .. " 250"], "chests are in it")
+        truthy(names[LP.L["Bronze box"] .. " 25"], "the material words are still there")
+    end)
+end)
+T("announcement: {city} in saved texts becomes {area}", function()
+    local db = { ad = { text = "Rogue in {city}! {pick} {city}", channelMatch = "trade" }, finder = { welcomeText = "Welcome to {city}", thanksText = "Thanks", enabled = true, leaveDelay = 5 } }
+    LP.MigrateAreaName(db)
+    eq(db.ad.text, "Rogue in {area}! {pick} {area}", "ad text, every place")
+    eq(db.finder.welcomeText, "Welcome to {area}", "another text")
+    eq(db.finder.thanksText, "Thanks", "a text without it stays")
+    eq(db.ad.channelMatch, "trade", "other fields stay")
+    eq(db.finder.leaveDelay, 5, "numbers stay")
+    LP.MigrateAreaName(db)
+    eq(db.areaMigrated, true, "remembered")
+    db.ad.text = "again {city}"
+    LP.MigrateAreaName(db)
+    eq(db.ad.text, "again {city}", "it runs only once (a {city} typed later is left alone, it still works)")
+    LP.MigrateAreaName({})   -- damaged data does not break it
+    LP.MigrateAreaName({ ad = "damaged", finder = 5 })
+end)
+T("live checks: the result is handed back (one chat message with the test result)", function()
+    local keepAfter = LP.After
+    local function Fake(shown) return setmetatable({ Hide = function() end, IsShown = function() return shown end }, { __index = function() return function() end end }) end
+    local ok, err = pcall(function()
+        local got, calls = "unset", 0
+        LP.After = function(_, fn) fn() end   -- no waiting
+        eq(LP.LiveChecks(function(bad) got = bad calls = calls + 1 end, false), false, "no click area: nothing started")
+        eq(got, nil, "told at once that nothing ran")
+        eq(calls, 1, "exactly once")
+        got, calls = "unset", 0
+        eq(LP.LiveChecks(function(bad) got = bad calls = calls + 1 end, Fake(false)), true, "started")
+        eq(type(got), "table", "the list of problems")
+        eq(#got, 0, "no problems")
+        eq(calls, 1, "exactly once")
+        got = nil
+        LP.LiveChecks(function(bad) got = bad end, Fake(true))
+        eq(#got, 1, "a click area that came back is a problem")
+        LP.LiveChecks(nil, Fake(false))   -- no callback is fine
+    end)
+    LP.After = keepAfter
+    if not ok then error(err, 0) end
+end)
+T("words: a name is cleaned and checked", function()
+    eq(LP.NormalizeWord("  Zorro   BOX "), "zorro box", "trimmed, lowercase, one space")
+    eq(LP.NormalizeWord("ПРИВЕТ"), "привет", "Cyrillic is lowercased")
+    eq(LP.NormalizeWord("ищ"), "ищ", "two letters of another alphabet are enough")
+    eq(LP.NormalizeWord("abc"), "abc", "three letters")
+    eq((LP.NormalizeWord("ab")), nil, "two ASCII letters are too short")
+    eq((LP.NormalizeWord("")), nil, "empty")
+    eq((LP.NormalizeWord("   ")), nil, "only spaces")
+    eq((LP.NormalizeWord(("x"):rep(40))), ("x"):rep(40), "the longest word")
+    eq((LP.NormalizeWord(("x"):rep(41))), nil, "one letter too long")
+    eq((LP.NormalizeWord(("я"):rep(40))), ("я"):rep(40), "letters are counted, not bytes")
+    eq((LP.NormalizeWord("a|cff")), nil, "no color codes")
+    eq((LP.NormalizeWord("ab\1cd")), nil, "no control characters")
+    eq((LP.NormalizeWord("ab,cd")), nil, "no commas (the import splits there)")
+    eq((LP.NormalizeWord("ab;cd")), nil, "no semicolons (the import splits there)")
+    eq((LP.NormalizeWord("я")), nil, "one letter is too short in every alphabet")
+    eq((LP.NormalizeWord(nil)), nil, "not a text")
+end)
+
+T("words: an own word of every group changes the decision (one signal each)", function()
+    WithWords(function()
+        -- rogue word
+        falsy(Req("zorro kiste"), "unknown rogue word: no request")
+        truthy(LP.AddWord("rogue", "zorro"), "added")
+        truthy(Req("zorro kiste"), "rogue word")
+        -- box word
+        falsy(Req("schurke plork"), "unknown box word")
+        truthy(LP.AddWord("lock", "plork"))
+        truthy(Req("schurke plork"), "box word")
+        -- open word
+        falsy(Req("schurke fnord"), "unknown open word")
+        truthy(LP.AddWord("open", "fnord"))
+        truthy(Req("schurke fnord"), "open word (with a rogue word)")
+        -- request word (the rogue is not named: a request word and an open word are needed)
+        falsy(Req("kiste vorp öffnen"), "unknown request word")
+        truthy(LP.AddWord("seek", "vorp"))
+        truthy(Req("kiste vorp öffnen"), "request word")
+        -- ignore word
+        truthy(Req("schurke kiste blarg"), "nothing wrong yet")
+        truthy(LP.AddWord("excl", "blarg"))
+        falsy(Req("schurke kiste blarg"), "ignore word for groups")
+        -- ad word
+        truthy(Req("schurke kiste quux"), "nothing wrong yet")
+        truthy(LP.AddWord("ad", "quux"))
+        falsy(Req("schurke kiste quux"), "ad word")
+    end)
+    truthy(Req("schurke kiste"), "the live lists are back to the built-in words")
+    falsy(Req("zorro kiste"), "own words are gone after the test")
+end)
+
+T("words: a request word is also a word that says somebody is ASKING (so an offer phrase is no ad)", function()
+    WithWords(function()
+        falsy(Req("plorp schurke kiste tip whatever"), "offer phrase and nobody asks: an ad")
+        truthy(LP.AddWord("seek", "plorp"))
+        truthy(Req("plorp schurke kiste tip whatever"), "somebody asks: a request")
+    end)
+end)
+
+T("words: a whole language by own words (Russian), also in capital letters", function()
+    WithWords(function()
+        falsy(Req("ищу взломщика сундук"), "unknown language")
+        truthy(LP.AddWord("rogue", "взломщик"))
+        truthy(LP.AddWord("lock", "сундук"))
+        truthy(Req("ищу взломщика сундук"), "rogue and box")
+        truthy(Req("ИЩУ ВЗЛОМЩИКА СУНДУК"), "the same in capital letters")
+        truthy(Req("Нужен ВЗЛОМЩИК СУНДУК"), "capital letters inside")
+    end)
+end)
+
+T("words: an own box material gives the skill estimate", function()
+    WithWords(function()
+        local _, req0 = LP.Analyze("suche schurke zinnkiste", false)
+        eq(req0, nil, "no estimate before")
+        truthy(LP.AddWord("mats", "Zinn 40"))
+        local ok, req, label = LP.Analyze("suche schurke zinnkiste", false)
+        truthy(ok, "still a request")
+        eq(req, 40, "estimated skill")
+        eq(label, "zinn", "label")
+        local _, reqB = LP.Analyze("suche schurke bronzekiste", false)
+        eq(reqB, 25, "the built-in material still works")
+        LP.SetLanguage(LP.db.lang)   -- the box keys are made again: own materials must come back
+        local _, reqL = LP.Analyze("suche schurke zinnkiste", false)
+        eq(reqL, 40, "after a language change")
+        truthy(LP.RemoveWord("mats", "zinn 40"), "removed")
+        local _, reqR = LP.Analyze("suche schurke zinnkiste", false)
+        eq(reqR, nil, "gone again")
+    end)
+end)
+
+T("words: a built-in word can be switched off and on again", function()
+    WithWords(function()
+        truthy(Req("kiste rogue"), "rogue is a built-in rogue word")
+        truthy(LP.SetWordOff("rogue", "rogue", true), "switched off")
+        falsy(Req("kiste rogue"), "no rogue word left")
+        eq(LP.db.words.rogue.off[1], "rogue", "only the difference is saved")
+        local built = LP.GroupWords("rogue")
+        local found
+        for _, e in ipairs(built) do if e.w == "rogue" then found = e end end
+        truthy(found and found.off, "the list shows it as off")
+        truthy(LP.SetWordOff("rogue", "rogue", false), "switched on again")
+        truthy(Req("kiste rogue"), "back")
+        eq(#LP.db.words.rogue.off, 0, "nothing saved any more")
+        falsy(LP.SetWordOff("rogue", "no such word", true), "a word that is not built in")
+        falsy(LP.SetWordOff("mats", "bronz", true), "materials cannot be switched off")
+    end)
+end)
+
+T("words: adding fails with a reason", function()
+    WithWords(function()
+        local ok, why = LP.AddWord("rogue", "rogue")
+        falsy(ok, "built-in word")
+        truthy(why and why ~= "", "a reason")
+        truthy(LP.AddWord("rogue", "zorro"))
+        local ok2, why2 = LP.AddWord("rogue", "ZORRO")
+        falsy(ok2, "twice")
+        truthy(why2 and why2 ~= "", "a reason")
+        LP.SetWordOff("rogue", "rogue", true)
+        local ok3, why3 = LP.AddWord("rogue", "rogue")
+        falsy(ok3, "built-in but switched off")
+        truthy(why3:find("on again", 1, true) or why3:find("anschalten", 1, true), "tells to switch it on again")
+        falsy((LP.AddWord("nonsense", "zorro")), "unknown group")
+        falsy((LP.AddWord("rogue", "")), "empty")
+        falsy((LP.AddWord("mats", "bronzo")), "no skill")
+        falsy((LP.AddWord("mats", "bronzo 0")), "skill 0")
+        falsy((LP.AddWord("mats", "bronzo 301")), "skill 301")
+        truthy(LP.AddWord("mats", "bronzo 300"), "skill 300")
+        falsy((LP.AddWord("mats", "bronzo 5")), "the same material twice")
+        for i = 1, 199 do truthy(LP.AddWord("lock", "wort" .. string.char(97 + math.floor(i / 26), 97 + i % 26)), "filling " .. i) end
+        truthy(LP.AddWord("lock", "wortlast"), "the last free place")
+        local ok4, why4 = LP.AddWord("lock", "wortzuviel")
+        falsy(ok4, "the group is full")
+        truthy(why4 and why4 ~= "", "a reason")
+        eq(#LP.db.words.lock.add, 200, "exactly the maximum is kept")
+        for i = 1, 199 do truthy(LP.AddWord("mats", "stoff" .. string.char(97 + math.floor(i / 26), 97 + i % 26) .. " 10"), "filling materials " .. i) end
+        local okM, whyM = LP.AddWord("mats", "stoffzuviel 10")   -- 199 here + "bronzo" from above = 200
+        falsy(okM, "the material group is full")
+        truthy(whyM and whyM ~= "", "a reason")
+    end)
+end)
+
+T("words: export and import of the own words of a group", function()
+    WithWords(function()
+        eq(LP.ExportWords("rogue"), "", "nothing to export")
+        local a, s = LP.ImportWords("rogue", "zorro\nbandit, ab, rogue; Zorro\n\n   \n  neu wort \r\n")
+        eq(a, 3, "added: zorro, bandit, neu wort")
+        eq(s, 3, "skipped: too short, built in, twice")
+        local _, _, why = LP.ImportWords("rogue", "ab\nrogue")
+        eq(why, LP.L["This word is too short."], "the first reason is given (not the last)")
+        eq(LP.ExportWords("rogue"), "zorro\nbandit\nneu wort", "one word per line, in the order they were added")
+        truthy(Req("zorro kiste"), "imported words work")
+        local text = LP.ExportWords("rogue")
+        LP.ResetWords("rogue")
+        falsy(Req("zorro kiste"), "reset")
+        eq(LP.ImportWords("rogue", text), 3, "the export can be imported again")
+        eq(LP.ExportWords("rogue"), text, "the same list")
+        -- materials: one per line, "word skill"; a comma does not separate them
+        local am, sm = LP.ImportWords("mats", "zinn 40\nkupfer 30\nkaputt\nblei, 20")
+        eq(am, 2, "two materials")
+        eq(sm, 2, "one without a skill, one with a comma in the word")
+        eq(LP.ExportWords("mats"), "zinn 40\nkupfer 30", "materials with their skill")
+        eq(select(1, LP.ImportWords("nonsense", "zorro")), 0, "unknown group")
+        eq(select(1, LP.ImportWords("rogue", nil)), 0, "no text")
+        local many = {}
+        for i = 1, 450 do many[i] = "wort" .. string.char(97 + math.floor(i / 26) % 26, 97 + i % 26) .. string.char(97 + math.floor(i / 676)) end
+        local ad = LP.ImportWords("lock", table.concat(many, "\n"))
+        eq(ad, 200, "a group takes 200 words; the rest is skipped")
+    end)
+end)
+T("words: the window exports and imports the own words of a group", function()
+    WithWords(function()
+        local keepShow = LP.ShowCopy
+        local shown = {}
+        LP.ShowCopy = function(t) shown[#shown + 1] = t end
+        local was = _G.PickyWordsFrame and _G.PickyWordsFrame:IsShown()
+        local ok, err = pcall(function()
+            LP.ShowWords()
+            local f = LP.WordsFrame()
+            if not f:IsShown() then LP.ShowWords() end
+            LP.WordsSetGroup("rogue")
+            LP.WordsRefresh()
+            LP.WordsExport()
+            eq(#shown, 0, "nothing to export: no box")
+            truthy(f.error:GetText() ~= "", "a hint instead")
+            LP.AddWord("rogue", "zorro")
+            LP.WordsExport()
+            eq(shown[1], "zorro", "the own words in the copy box")
+            LP.WordsShowImport()
+            local d = LP.WordsImportBox()
+            truthy(d:IsShown(), "the import box is open")
+            d.eb:SetText("bandit\nab")
+            -- the OK button is the second child that was made; find it through the box's scripts instead of the order
+            local clicked
+            for _, b in ipairs({ d.okButton }) do clicked = b end
+            truthy(clicked, "the import button")
+            clicked:GetScript("OnClick")(clicked)
+            falsy(d:IsShown(), "closed")
+            truthy(LP.ExportWords("rogue"):find("bandit", 1, true), "imported")
+            truthy(f.error:GetText():find("1", 1, true), "the result is reported")
+            LP.WordsShowImport()
+            LP.HideWords()
+            falsy(d:IsShown(), "the import box closes for a fight too")
+        end)
+        LP.ShowCopy = keepShow
+        if not was and LP.WordsFrame() then LP.HideWords() end
+        if not ok then error(err, 0) end
+    end)
+end)
+T("words: remove and reset", function()
+    WithWords(function()
+        LP.AddWord("rogue", "zorro")
+        LP.AddWord("rogue", "bandit")
+        LP.SetWordOff("rogue", "rog", true)
+        truthy(LP.RemoveWord("rogue", "zorro"), "removed")
+        falsy(LP.RemoveWord("rogue", "zorro"), "twice")
+        falsy(Req("zorro kiste"), "no longer a rogue word")
+        truthy(Req("bandit kiste"), "the other stays")
+        LP.ResetWords("rogue")
+        falsy(Req("bandit kiste"), "reset removes own words")
+        eq(LP.db.words.rogue, nil, "nothing saved for the group")
+        local sig = LP.WordsSignature()
+        LP.RebuildWords() LP.RebuildWords()
+        eq(LP.WordsSignature(), sig, "rebuilding twice changes nothing")
+    end)
+end)
+
+T("words: the sentence check names the reason", function()
+    WithWords(function()
+        local r = LP.ExplainSentence("LF rogue open my lockbox")
+        truthy(r.public and r.whisper, "a request")
+        eq(r.why, nil, "no reason needed")
+        local x = LP.ExplainSentence("wts rogue lockbox")
+        falsy(x.public, "sale")
+        truthy(x.flags.excl, "ignore word")
+        truthy(x.why:find("sales", 1, true) or x.why:find("Verk", 1, true), "reason: ignore word")
+        local a = LP.ExplainSentence("rogue tips welcome lockbox")
+        truthy(a.flags.ad, "ad")
+        truthy(a.why:find("offer", 1, true) or a.why:find("Angebot", 1, true), "reason: ad")
+        local n = LP.ExplainSentence("hello there")
+        falsy(n.flags.lock, "no box")
+        eq(n.why, LP.L["No box word (or open word and rogue word) found."], "reason: nothing found")
+        local w = LP.ExplainSentence("open pls")
+        falsy(w.public, "not in public chat")
+        truthy(w.whisper, "but as a whisper")
+        local nr = LP.ExplainSentence("kiste")
+        truthy(nr.flags.lock and not nr.flags.rogue, "a box but nobody to ask")
+        eq(nr.why, LP.L["It needs a rogue word, or a request word and an open word."], "reason: no rogue")
+        local s = LP.ExplainSentence("LF rogue iron lockbox")
+        eq(s.skill, 125, "skill")
+    end)
+end)
+
+T("words: the chat words window closes for a fight (Picky sleeps)", function()
+    WithWords(function()
+        local main = _G.PickyFrame
+        local mainWasShown = main and main:IsShown()
+        LP.ShowWords()
+        local f = LP.WordsFrame()
+        if not f:IsShown() then LP.ShowWords() end
+        truthy(f:IsShown(), "open")
+        LP.FightHide()
+        falsy(f:IsShown(), "closed for the fight")
+        LP.FightShow()   -- brings the main window back if it was open
+        falsy(f:IsShown(), "it does not come back by itself")
+        if main then
+            if mainWasShown and not main:IsShown() then main:Show() end   -- the test leaves the window as it found it
+            eq(main:IsShown() and true or false, mainWasShown and true or false, "the main window is as before")
+        end
+    end)
+end)
+T("words: the window shows the lists, adds a word and tries a sentence", function()
+    WithWords(function()
+        local was = _G.PickyWordsFrame and _G.PickyWordsFrame:IsShown()
+        LP.ShowWords()
+        local f = LP.WordsFrame()
+        truthy(f, "the window exists")
+        if not f:IsShown() then LP.ShowWords() end
+        truthy(f:IsShown(), "shown")
+        LP.WordsSetGroup("rogue")
+        LP.WordsRefresh()
+        truthy(f.builtPool[1] and f.builtPool[1]:IsShown(), "built-in words are listed")
+        f.input:SetText("zorro")
+        f.input:GetScript("OnEnterPressed")(f.input)
+        eq(LP.db.words.rogue.add[1], "zorro", "added through the window")
+        f.input:SetText("rogue")
+        f.input:GetScript("OnEnterPressed")(f.input)
+        truthy(f.error:GetText() ~= "", "an error is shown")
+        f.test:SetText("zorro kiste")
+        f.test:GetScript("OnTextChanged")(f.test)
+        truthy(f.result:GetText():find("|cff4de88a", 1, true), "the result shows a request")
+        f.test:SetText("")
+        f.test:GetScript("OnTextChanged")(f.test)
+        truthy(f.result:GetText() ~= "", "an empty sentence has a hint")
+        for _, key in ipairs({ "lock", "open", "seek", "excl", "ad", "mats" }) do LP.WordsSetGroup(key) LP.WordsRefresh() end
+        LP.WordsSetGroup("rogue")
+        if not was then f:Hide() end
+    end)
 end)

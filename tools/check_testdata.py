@@ -19,6 +19,7 @@ EXPECT = {
     "03-new-installation.lua": {"picked": "0", "tips": "0", "invited": "0", "thanked": "0", "orders": "0", "leaveDelay": "5", "debug": "false",
         "dev": "false", "skillBase": "nil", "chars": "false", "welcomeText": "true"},
     "04-lots-of-data.lua": {"picked": "412", "tips": "1200450", "orders": "80", "leaveDelay": "5", "skillBase": "300"},
+    "06-own-chat-words.lua": {"picked": "2", "words_russian": "true", "words_rog_off": "false", "words_zinn": "40", "orders": "0", "ad_text": "Schurke in {area}! {pick}"},
     "05-partly-damaged.lua": {"picked": "5", "tips": "0", "orders": "2", "order_names": "Heil,OhneStatus", "leaveDelay": "5"},
 }
 

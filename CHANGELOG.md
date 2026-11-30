@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+- New: the **Chat words** window (Settings > Chat words..., or `/picky words`). It shows every word the chat detection looks for, in seven groups (rogue words, box words, open words, request words, ignore: groups, ignore: ads, box materials). The window lists English words and those of your client language (German words only in a German client); the detection always uses all built-in words. Each group can export and import its own words as plain text (one per line). You can add your own words (they are found anywhere in a message, in any language, so a Russian, French or Spanish client can use Picky), switch built-in words off and on again, and reset a group. Only the difference to the built-in words is saved (account wide), so new built-in words from an update still arrive.
+- New: "Try a sentence" in that window: type a chat message and see whether Picky takes it for a request (in public chat and as a whisper), which kinds of word it found (box, rogue, open, request, ignore, ad) and, if not, why.
+- Changed: the announcement placeholder `{city}` is now `{area}`, because it always was the area you are in right now (a city, but also a zone). Saved texts are changed to `{area}` once at load; a typed `{city}` still works.
+- The self test now prints ONE chat message with the result, including the live checks (it waits the 3 seconds they need), instead of two.
+- Fixed: capital letters outside A-Z were not lowercased (the game's own lower() only knows ASCII), so "Öffnet jemand meine Truhe?" was not taken for a request. Picky now lowercases umlauts, accents and Greek and Cyrillic letters itself.
+- Tests: 488 tests and 376 mutations; a test data file with own chat words (also damaged ones).
+
 ## 1.3.4
 - Picky now also sleeps while you are stealthed, not only in a fight (the game rebuilds its action bars when you stealth or vanish, which is exactly when blocked action bars were reported). It wakes up when the stealth ends. In stealth the window stays as it is, in a fight it closes. While stealthed Picky does not see chat requests or count boxes; it catches up afterwards.
 - Picky shows its tooltips in its own tooltip instead of the game's. Before, Picky had created lines 3-9 of the game's tooltip text (GameTooltipTextLeft3 ... Right9), which the game reads for every tooltip. `/picky taint` listed them; now it does not.

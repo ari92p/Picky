@@ -1,0 +1,326 @@
+-- Picky / WordsUI.lua : the "Chat words" window: look at every word the chat detection uses, add your own, switch built-in ones off,
+-- and try a sentence. The logic is in Words.lua (LP.GroupWords, LP.AddWord ...).
+local ADDON, LP = ...
+local L = LP.L
+
+local frame
+local current = "rogue"
+
+local function FS(parent, font, text)
+    local fs = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlight")
+    fs:SetJustifyH("LEFT")
+    if text then fs:SetText(text) end
+    return fs
+end
+
+-- Words as small buttons that flow from left to right. onClick(word) is called when one is clicked.
+local function Flow(f, pool, list, colorOn, colorOff, onClick, hint)
+    for i, e in ipairs(list) do
+        local b = pool[i]
+        if not b then
+            b = CreateFrame("Button", nil, f.child)
+            b.fs = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            b.fs:SetPoint("LEFT", 2, 0)
+            b:SetScript("OnClick", function(self) if self.onClick then self.onClick(self.word) end end)
+            b:SetScript("OnEnter", function(self)
+                if LP.Game.InCombat() or not self.tip then return end
+                LP.Tip():SetOwner(self, "ANCHOR_RIGHT")
+                LP.Tip():SetText(self.tip, 1, 1, 1, 1, true)
+                LP.Tip():Show()
+            end)
+            b:SetScript("OnLeave", function(self) if LP.Tip():GetOwner() == self then LP.Tip():Hide() end end)
+            pool[i] = b
+        end
+        b.word, b.onClick, b.tip = e.w, (not e.fixed) and onClick or nil, (not e.fixed) and hint or nil
+        local c = e.off and colorOff or colorOn
+        b.fs:SetText(e.off and (e.w .. " (off)") or e.w)
+        b.fs:SetTextColor(c[1], c[2], c[3])
+        b.entry = e
+    end
+    return list
+end
+
+local function Layout(f, pool, list, x0, y, width)
+    local x = x0
+    local rowH = 16
+    for i, e in ipairs(list) do
+        local b = pool[i]
+        local w = math.ceil(b.fs:GetStringWidth() or 40) + 10
+        if x + w > width and x > x0 then x = x0 y = y - rowH end
+        b:ClearAllPoints()
+        b:SetSize(w, rowH - 1)
+        b:SetPoint("TOPLEFT", f.child, "TOPLEFT", x, y)
+        b:Show()
+        x = x + w
+    end
+    for i = #list + 1, #pool do pool[i]:Hide() end
+    return y - rowH - 4
+end
+
+local WHITE = { 0.9, 0.9, 0.9 }
+local GREY = { 0.45, 0.45, 0.45 }
+local GREEN = { 0.3, 0.91, 0.54 }
+
+local function GroupTitle(g) return g.title() end
+
+local function Refresh()
+    if not frame or not frame:IsShown() then return end
+    local g
+    for _, x in ipairs(LP.WORD_GROUPS) do if x.key == current then g = x end end
+    for i, b in ipairs(frame.groupBtns) do
+        local k = LP.WORD_GROUPS[i]
+        b:SetText(GroupTitle(k) .. (k.key == current and "*" or ""))
+    end
+    frame.help:SetText(g.help())
+    local built, own = LP.GroupWords(current)
+    local ownEntries = {}
+    for i, w in ipairs(own) do ownEntries[i] = { w = w } end
+    local y = -4
+    frame.builtHead:ClearAllPoints()
+    frame.builtHead:SetPoint("TOPLEFT", frame.child, "TOPLEFT", 4, y)
+    frame.builtHead:SetText(current == "mats" and L["Built in"] or L["Built in (click a word to switch it off)"])
+    y = y - 18
+    Flow(frame, frame.builtPool, built, WHITE, GREY, function(word)
+        for _, e in ipairs(built) do
+            if e.w == word then LP.SetWordOff(current, word, not e.off) end
+        end
+        Refresh()
+    end, L["Click: switch this word off or on again"])
+    y = Layout(frame, frame.builtPool, built, 4, y, 360)
+    frame.ownHead:ClearAllPoints()
+    frame.ownHead:SetPoint("TOPLEFT", frame.child, "TOPLEFT", 4, y - 6)
+    frame.ownHead:SetText(L["Your own words (click a word to remove it)"] .. " " .. #own .. "/" .. LP.WORD_MAX)
+    y = y - 24
+    frame.none:ClearAllPoints()
+    frame.none:SetPoint("TOPLEFT", frame.child, "TOPLEFT", 8, y)
+    frame.none:SetShown(#own == 0)
+    Flow(frame, frame.ownPool, ownEntries, GREEN, GREEN, function(word)
+        LP.RemoveWord(current, word)
+        Refresh()
+    end, L["Click: remove this word"])
+    y = Layout(frame, frame.ownPool, ownEntries, 4, y, 360)
+    if #own == 0 then y = y - 16 end
+    frame.child:SetHeight(math.max(10, -y + 8))
+    frame.input:SetText("")
+    frame.error:SetText("")
+end
+
+local function Tester()
+    if not frame then return end
+    local text = frame.test:GetText() or ""
+    if text:gsub("%s", "") == "" then frame.result:SetText(L["Type a chat sentence to see what Picky makes of it."]) return end
+    local r = LP.ExplainSentence(text)
+    local f = r.flags
+    local function Mark(on) return on and "|cff4de88a+|r" or "|cff6c7280-|r" end
+    local lines = {}
+    lines[1] = (r.public and ("|cff4de88a" .. L["Request in public chat"] .. "|r") or ("|cffff5959" .. L["No request in public chat"] .. "|r"))
+        .. "  /  " .. (r.whisper and ("|cff4de88a" .. L["request as whisper"] .. "|r") or ("|cffff5959" .. L["no request as whisper"] .. "|r"))
+    if r.skill then lines[#lines + 1] = L["Skill needed: %d"]:format(r.skill) .. (r.label and (" (" .. r.label .. ")") or "") end
+    lines[#lines + 1] = ("%s %s  %s %s  %s %s  %s %s  %s %s  %s %s"):format(
+        Mark(f.lock), L["box"], Mark(f.rogue), L["rogue"], Mark(f.verb), L["open"], Mark(f.seek), L["request"], Mark(f.excl), L["ignore"], Mark(f.ad), L["ad"])
+    if r.why then lines[#lines + 1] = "|cffffd100" .. r.why .. "|r" end
+    frame.result:SetText(table.concat(lines, "\n"))
+end
+
+local function Add()
+    local ok, why = LP.AddWord(current, frame.input:GetText())
+    if not ok then
+        frame.error:SetText("|cffff5959" .. (why or L["Not added."]) .. "|r")
+        return
+    end
+    Refresh()
+    Tester()
+end
+
+-- Export: the own words of the current group in the copy box (Ctrl+C). Import: a box to paste into (Ctrl+V).
+local importBox
+local function Export()
+    local text = LP.ExportWords(current)
+    if text == "" then frame.error:SetText("|cffffd100" .. L["No own words in this group yet."] .. "|r") return end
+    frame.error:SetText("")
+    if LP.ShowCopy then LP.ShowCopy(text) end
+end
+
+local function ShowImport()
+    if not importBox then
+        local d = CreateFrame("Frame", "PickyWordsImportFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+        d:SetSize(400, 300)
+        d:SetPoint("CENTER", 0, 20)
+        d:SetFrameStrata("FULLSCREEN_DIALOG")
+        d:EnableMouse(true)
+        if d.SetBackdrop then
+            d:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+                tile = true, tileSize = 32, edgeSize = 16, insets = { left = 5, right = 5, top = 5, bottom = 5 } })
+        end
+        d.hint = FS(d, "GameFontNormalSmall", L["Paste your words here, one per line (commas also work). Materials: the word and the skill, for example bronzo 25."])
+        d.hint:SetPoint("TOPLEFT", 16, -14)
+        d.hint:SetWidth(368)
+        local sf = CreateFrame("ScrollFrame", "PickyWordsImportScroll", d, "UIPanelScrollFrameTemplate")
+        sf:SetPoint("TOPLEFT", 16, -56)
+        sf:SetPoint("BOTTOMRIGHT", -34, 44)
+        local eb = CreateFrame("EditBox", nil, sf)
+        eb:SetMultiLine(true)
+        eb:SetAutoFocus(false)
+        eb:SetFontObject("ChatFontNormal")
+        eb:SetWidth(340)
+        eb:SetMaxLetters(20000)
+        eb.PickyEdit = true
+        eb:SetScript("OnEscapePressed", function() d:Hide() end)
+        sf:SetScrollChild(eb)
+        d.eb = eb
+        local ok = CreateFrame("Button", nil, d, "UIPanelButtonTemplate")
+        ok:SetSize(110, 22)
+        ok:SetPoint("BOTTOMLEFT", 16, 14)
+        ok:SetText(L["Import words"])
+        d.okButton = ok
+        ok:SetScript("OnClick", function()
+            local added, skipped, why = LP.ImportWords(current, eb:GetText())
+            d:Hide()
+            local msg = L["%d added, %d skipped"]:format(added, skipped)
+            if skipped > 0 and why then msg = msg .. " (" .. why .. ")" end
+            Refresh()
+            frame.error:SetText((skipped > 0 and "|cffffd100" or "|cff4de88a") .. msg .. "|r")
+            Tester()
+        end)
+        local cancel = CreateFrame("Button", nil, d, "UIPanelButtonTemplate")
+        cancel:SetSize(90, 22)
+        cancel:SetPoint("LEFT", ok, "RIGHT", 4, 0)
+        cancel:SetText(L["Cancel"])
+        cancel:SetScript("OnClick", function() d:Hide() end)
+        tinsert(UISpecialFrames, "PickyWordsImportFrame")
+        d:Hide()
+        importBox = d
+    end
+    importBox.eb:SetText("")
+    importBox:Show()
+    importBox.eb:SetFocus()
+end
+
+local function Build()
+    if frame then return end
+    local f = CreateFrame("Frame", "PickyWordsFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    f:SetSize(430, 596)
+    f:SetPoint("CENTER", 0, 20)
+    f:SetFrameStrata("DIALOG")
+    f:EnableMouse(true)
+    f:SetMovable(true)
+    f:SetClampedToScreen(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving)
+    f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    if f.SetBackdrop then
+        f:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+            tile = true, tileSize = 32, edgeSize = 16, insets = { left = 5, right = 5, top = 5, bottom = 5 } })
+    end
+    local title = FS(f, "GameFontNormalLarge", L["Picky: chat words"])
+    title:SetPoint("TOPLEFT", 16, -14)
+    local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", -2, -2)
+    tinsert(UISpecialFrames, "PickyWordsFrame")
+
+    local intro = FS(f, "GameFontHighlightSmall", L["Picky reads chat for these words. A new language needs at least a rogue word, a box word and a request word. Own words are found anywhere in a message, in any language."])
+    intro:SetPoint("TOPLEFT", 16, -38)
+    intro:SetWidth(396)
+
+    f.groupBtns = {}
+    for i, g in ipairs(LP.WORD_GROUPS) do
+        local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+        b:SetSize(128, 22)
+        local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
+        b:SetPoint("TOPLEFT", 16 + col * 132, -84 - row * 24)
+        b:SetScript("OnClick", function() current = g.key Refresh() end)
+        f.groupBtns[i] = b
+    end
+
+    f.help = FS(f, "GameFontNormalSmall")
+    f.help:SetPoint("TOPLEFT", 16, -160)
+    f.help:SetWidth(396)
+    f.help:SetHeight(30)
+    f.help:SetJustifyV("TOP")
+
+    local sf = CreateFrame("ScrollFrame", "PickyWordsScroll", f, "UIPanelScrollFrameTemplate")
+    sf:SetPoint("TOPLEFT", 16, -194)
+    sf:SetPoint("TOPRIGHT", -34, -194)
+    sf:SetHeight(170)
+    local child = CreateFrame("Frame", nil, sf)
+    child:SetSize(370, 400)
+    sf:SetScrollChild(child)
+    f.child = child
+    f.builtHead = FS(child, "GameFontNormalSmall")
+    f.ownHead = FS(child, "GameFontNormalSmall")
+    f.none = FS(child, "GameFontDisableSmall", L["None yet."])
+    f.builtPool, f.ownPool = {}, {}
+
+    local add = FS(f, "GameFontNormalSmall", L["Add a word"])
+    add:SetPoint("TOPLEFT", 16, -372)
+    f.input = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+    f.input:SetSize(250, 22)
+    f.input:SetPoint("TOPLEFT", 22, -388)
+    f.input:SetAutoFocus(false)
+    f.input:SetMaxLetters(60)
+    f.input.PickyEdit = true
+    f.input:SetScript("OnEnterPressed", function() Add() end)
+    f.input:SetScript("OnEscapePressed", function(s) s:ClearFocus() end)
+    local addBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    addBtn:SetSize(70, 22)
+    addBtn:SetPoint("LEFT", f.input, "RIGHT", 6, 0)
+    addBtn:SetText(L["Add"])
+    addBtn:SetScript("OnClick", Add)
+    local reset = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    reset:SetSize(80, 22)
+    reset:SetPoint("LEFT", addBtn, "RIGHT", 4, 0)
+    reset:SetText(L["Reset"])
+    reset:SetScript("OnClick", function() LP.ResetWords(current) Refresh() Tester() end)
+    local exp = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    exp:SetSize(120, 22)
+    exp:SetPoint("TOPLEFT", 16, -414)
+    exp:SetText(L["Export own words"])
+    exp:SetScript("OnClick", function() Export() end)
+    local imp = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    imp:SetSize(120, 22)
+    imp:SetPoint("LEFT", exp, "RIGHT", 4, 0)
+    imp:SetText(L["Import words"])
+    imp:SetScript("OnClick", function() ShowImport() end)
+    f.error = FS(f, "GameFontHighlightSmall")
+    f.error:SetPoint("TOPLEFT", 16, -442)
+    f.error:SetWidth(396)
+
+    local tl = FS(f, "GameFontNormal", L["Try a sentence"])
+    tl:SetPoint("TOPLEFT", 16, -464)
+    f.test = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+    f.test:SetSize(386, 22)
+    f.test:SetPoint("TOPLEFT", 22, -482)
+    f.test:SetAutoFocus(false)
+    f.test:SetMaxLetters(255)
+    f.test.PickyEdit = true
+    f.test:SetScript("OnTextChanged", function() Tester() end)
+    f.test:SetScript("OnEscapePressed", function(s) s:ClearFocus() end)
+    f.result = FS(f, "GameFontHighlightSmall")
+    f.result:SetPoint("TOPLEFT", 16, -510)
+    f.result:SetWidth(396)
+    f.result:SetJustifyV("TOP")
+
+    f:SetScript("OnShow", function() Refresh() Tester() end)
+    f:Hide()
+    frame = f
+end
+
+function LP.ShowWords()
+    if LP.SleepsNow() then return end
+    Build()
+    if frame:IsShown() then frame:Hide() else frame:Show() end
+end
+
+-- closed for a fight (Picky sleeps: nothing of it is left to see or click)
+function LP.HideWords()
+    if frame and frame:IsShown() then frame:Hide() end
+    if importBox and importBox:IsShown() then importBox:Hide() end
+end
+
+-- seam for the self tests
+function LP.WordsFrame() return frame end
+function LP.WordsRefresh() Refresh() end
+function LP.WordsImportBox() return importBox end
+function LP.WordsExport() Export() end
+function LP.WordsShowImport() ShowImport() end
+function LP.WordsSetGroup(key) current = key end

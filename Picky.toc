@@ -14,10 +14,12 @@
 Locale.lua
 Core.lua
 Data.lua
+Words.lua
 Pick.lua
 Finder.lua
 State.lua
 Toast.lua
 UI.lua
+WordsUI.lua
 Tests.lua
 Tests2.lua

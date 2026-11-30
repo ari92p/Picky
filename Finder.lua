@@ -60,6 +60,19 @@ local CONTACT_SUB = { "pm me", "pm for", "pm if", "pm to", "whisper me", "whispe
 -- or when it describes the rogue who is wanted ("rogue that can open", "rogue who can unlock").
 local CAN_OFFER = { "can open", "can unlock" }
 
+-- Substring lists that start (almost) empty: the player's own words go in here (Words.lua). They are substrings, never whole words,
+-- so that words of any language work (the whole-word check only knows ASCII letters).
+local ROGUE_SUB = { "schurk" }
+local VERB_SUB, SEEK_SUB, ASKER_SUB, EXCL_SUB = {}, {}, {}, {}
+-- The lists the player can look at and extend (Words tab): group, list, whether the player's own words go into this list
+LP.WordList("rogue", ROGUE) LP.WordList("rogue", ROGUE_SUB, true)
+LP.WordList("lock", LOCKTOK) LP.WordList("lock", LOCKSUB, true)
+LP.WordList("open", VERB) LP.WordList("open", ACT_SUB) LP.WordList("open", VERB_SUB, true)
+LP.WordList("seek", SEEK) LP.WordList("seek", ASKER) LP.WordList("seek", SEEK_SUB, true) LP.WordList("seek", ASKER_SUB, true)
+LP.WordList("excl", EXCL) LP.WordList("excl", EXCL_SUB, true)
+LP.WordList("ad", AD_TOK) LP.WordList("ad", AD_SOFT_TOK) LP.WordList("ad", AD_SOFT_SUB) LP.WordList("ad", AD_NOASK) LP.WordList("ad", AD_NOSEEK)
+LP.WordList("ad", CONTACT_SUB) LP.WordList("ad", AD_SUB, true)
+
 local tokPattern = {}   -- word -> pattern, built once (this runs for every chat message: no string building per call)
 local function HasTok(s, list)
     for _, w in ipairs(list) do
@@ -112,7 +125,7 @@ local function Analyze(msg, isWhisper)
     end)
     clean = clean:gsub("|H[^|]*|h([^|]*)|h", "%1")
     clean = clean:gsub("{%a+%d*}", "")
-    local s = clean:lower()
+    local s = LP.Lower(clean)
 
     local req, label
     for _, id in ipairs(ids) do
@@ -135,12 +148,12 @@ local function Analyze(msg, isWhisper)
     end
 
     local lock = linked or hint
-    local verb = HasTok(s, VERB)
-    local rogue = HasTok(s, ROGUE) or s:find("schurk", 1, true) ~= nil
-    local seek = HasTok(s, SEEK)
+    local verb = HasTok(s, VERB) or HasSub(s, VERB_SUB)
+    local rogue = HasTok(s, ROGUE) or HasSub(s, ROGUE_SUB)
+    local seek = HasTok(s, SEEK) or HasSub(s, SEEK_SUB)
     local act = verb or HasSub(s, ACT_SUB)
-    local excl = HasTok(s, EXCL)
-    local asked = HasTok(s, ASKER) or s:find("?", 1, true) ~= nil   -- somebody really asks (a question mark too)
+    local excl = HasTok(s, EXCL) or HasSub(s, EXCL_SUB)
+    local asked = HasTok(s, ASKER) or HasSub(s, ASKER_SUB) or s:find("?", 1, true) ~= nil   -- somebody really asks (a question mark too)
     local offersCan = not asked and HasSub(s:gsub("that can", "that"):gsub("who can", "who"), CAN_OFFER)
     local offerPhrase = not asked and HasSub(s, AD_NOASK)
     local isAd = msg:find("|Hspell:" .. tostring(LP.PICK_SPELL_ID), 1, true) ~= nil or HasTok(s, AD_TOK) or HasSub(s, AD_SUB) or offersCan or offerPhrase
@@ -156,7 +169,7 @@ local function Analyze(msg, isWhisper)
         -- without "rogue" a request alone is not enough: it must also say to open/pick something
         ok = (lock or (verb and rogue)) and (rogue or (seek and act)) and not excl and not isAd
     end
-    return ok, req, label, { lock = lock, verb = verb, rogue = rogue, seek = seek, excl = excl, ad = isAd }
+    return ok, req, label, { lock = lock, verb = verb, act = act, rogue = rogue, seek = seek, excl = excl, ad = isAd }
 end
 LP.Analyze = Analyze
 

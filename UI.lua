@@ -785,6 +785,20 @@ local function BuildSettings(p)
     Check(L["Accept invites automatically"], "finder", "autoAccept")
     Check(L["Reply to whispers that need a higher skill"], "finder", "tooHighReply")
 
+    Section(L["Chat words"])
+    do
+        local hint = FS(child, "GameFontHighlightSmall", L["The words Picky looks for in chat. Look at them, add words of your language and try a sentence."])
+        hint:SetPoint("TOPLEFT", 4, y)
+        hint:SetWidth(360)
+        y = y - 32
+        local b = CreateFrame("Button", nil, child, "UIPanelButtonTemplate")
+        b:SetSize(170, 24)
+        b:SetPoint("TOPLEFT", 4, y)
+        b:SetText(L["Chat words..."])
+        b:SetScript("OnClick", NoCombat(function() if LP.ShowWords then LP.ShowWords() end end))
+        y = y - 32
+    end
+
     Section(L["Channels"])
     do
         -- Generic channel menu: one button, a list with a tick per source. get/set decide what a tick means.
@@ -954,7 +968,7 @@ local function BuildSettings(p)
     Edit(L["Skill too high reply ({need} = needed skill, {skill} = your skill)"], "finder", "tooHighText")
 
     Section(L["Announcement"])
-    Edit(L["Text ({skill} = skill, {pick} = spell link, {city} = current city; links can be inserted with Shift-click)"], "ad", "text")
+    Edit(L["Text ({skill} = skill, {pick} = spell link, {area} = current area; links can be inserted with Shift-click)"], "ad", "text")
 
     child:SetHeight(-y + 20)
 end
@@ -1774,6 +1788,7 @@ function LP.FightHide()
     local mmButton = _G.PickyMinimap
     if mmButton and LP.Game.TooltipOwner() == mmButton then LP.Game.HideTooltip() end
     if LP.Toast and LP.Toast.Dismiss then LP.Toast.Dismiss() end
+    if LP.HideWords then LP.HideWords() end
     if win and win:IsShown() then
         hiddenForFight = true
         win:Hide()

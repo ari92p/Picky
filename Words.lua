@@ -1,0 +1,314 @@
+-- Picky / Words.lua : the words the chat detection looks for (Finder.lua), and the player's own changes to them.
+-- The built-in lists stay in Finder.lua. This file keeps the live lists in step with what the player saved in LP.db.words:
+--   LP.db.words[group] = { add = { "word", ... }, off = { "built-in word", ... } }   (only the DIFFERENCE to the built-in lists is saved,
+--   so new built-in words from an update still arrive), and LP.db.words.mats = { { w = "bronzo", skill = 25 }, ... } for box materials.
+-- Own words are always checked as plain substrings of the lowercase message (not as whole words): that works for every language.
+local ADDON, LP = ...
+local L = LP.L
+
+-- Lowercase for chat text. The game's string.lower only knows ASCII, so "Öffne" or "Привет" stayed capitalized and missed the words.
+-- This also lowers the two-byte letters of Latin-1/Latin Extended-A, Greek and Cyrillic (only when the message has such bytes).
+local function LowerSeq(seq)
+    local b1, b2 = seq:byte(1, 2)
+    local cp = (b1 - 192) * 64 + (b2 - 128)
+    local n = cp
+    if cp >= 0xC0 and cp <= 0xDE and cp ~= 0xD7 then n = cp + 32                                   -- À-Þ (not ×)
+    elseif cp >= 0x100 and cp <= 0x137 and cp ~= 0x130 and cp % 2 == 0 then n = cp + 1            -- Ā ... Ķ
+    elseif cp >= 0x139 and cp <= 0x148 and cp % 2 == 1 then n = cp + 1                              -- Ĺ ... Ň
+    elseif cp >= 0x14A and cp <= 0x177 and cp % 2 == 0 then n = cp + 1                              -- Ŋ ... Ŷ
+    elseif cp == 0x178 then n = 0xFF                                                                -- Ÿ
+    elseif cp >= 0x179 and cp <= 0x17E and cp % 2 == 1 then n = cp + 1                              -- Ź ... Ž
+    elseif cp >= 0x391 and cp <= 0x3A9 then n = cp + 32                                                 -- Greek capitals
+    elseif cp >= 0x410 and cp <= 0x42F then n = cp + 32                                             -- А-Я
+    elseif cp >= 0x400 and cp <= 0x40F then n = cp + 80 end                                         -- Ѐ-Џ
+    if n == cp then return seq end
+    return string.char(192 + math.floor(n / 64), 128 + n % 64)
+end
+local function LowerAscii(c) return string.char(c:byte() + 32) end
+function LP.Lower(s)
+    if not s:find("[\128-\255]") then return s:lower() end   -- plain ASCII (the usual chat): the game's lower() is right
+    -- Other bytes: the game's own lower() may change them in ways of its own (in the game "×" came back as "÷"), so only A-Z is lowered
+    -- here and the two-byte letters are done below
+    s = s:gsub("[A-Z]", LowerAscii)
+    return (s:gsub("[\192-\223][\128-\191]", LowerSeq))
+end
+
+-- Groups (what the player sees) ---------------------------------------------------------------------------
+-- The keys are the English texts (translated in Locale.lua). "seek" is two lists in Finder.lua (SEEK and ASKER): an own word goes into both.
+LP.WORD_GROUPS = {
+    { key = "rogue", title = function() return L["Rogue words"] end, help = function() return L["Words for the rogue you are looking for: rogue, rogues ..."] end },
+    { key = "lock", title = function() return L["Box words"] end, help = function() return L["Words for the box or the lock: chest, lockbox, junkbox ..."] end },
+    { key = "open", title = function() return L["Open words"] end, help = function() return L["Words for opening it: open, unlock, lockpick ..."] end },
+    { key = "seek", title = function() return L["Request words"] end, help = function() return L["Words that show somebody is asking: lf, need, please, anyone ..."] end },
+    { key = "excl", title = function() return L["Ignore: groups"] end, help = function() return L["A message with one of these is never a request: lfm, dps, wts, raid ..."] end },
+    { key = "ad", title = function() return L["Ignore: ads"] end, help = function() return L["A message with one of these is an offer of another rogue: tips welcome, invite me, offering ..."] end },
+    { key = "mats", title = function() return L["Box materials"] end, help = function() return L["Material words in a box name and the skill they need, for a guess when the message has no item link, then every box and chest Picky knows. Add a material word and its skill: bronzo 25"] end },
+}
+local groupByKey = {}
+for _, g in ipairs(LP.WORD_GROUPS) do groupByKey[g.key] = g end
+
+-- Language of the built-in words, by ISO 639-1 code ("de", "fr" ...). A word that is not listed here is English ("en").
+-- The window shows English words plus those of the client's language, or every language when the player asks for it;
+-- the detection always uses all of them (German is often written on English clients too). A new language: add its words here.
+local wordLang = {}
+local function Tag(code, text)
+    for w in text:gmatch("[^,]+") do wordLang[(w:gsub("^%s+", ""))] = code end   -- (line breaks and indentation between the words are dropped)
+end
+Tag("de", [[schurke,schurken,schurkin,schurk,kiste,kisten,truhe,truhen,schloss,schlösser,schlüssel,schlossknack,knack,aufschlie,schließkass,
+    schliesskass,öffnen,aufmachen,aufbrechen,kassette,plunder,öffn,aufmach,aufbrech,aufsperr,suche,suchen,sucht,gesucht,brauche,braucht,wer,jemand,
+    bitte,hilfe,meine,meinen,meiner,meinem,mir,biete,bietet,bieten,verkaufe,wo,wie,anbieten,kostenlos,gratis,umsonst,anflüstern,
+    der mir,die mir,schurke hier,schurke in ,für trinkgeld,gegen trinkgeld,trinkgeld erwünscht,trinkgeld gern,trinkgeld willkommen,
+    öffnet,knackt,öffne alle,öffne eure,knacke alle,knacke eure,flüster mir,flüstert mir,pn an mich,einfach einladen,lade mich ein,
+    ich öffne,ich knacke]])
+function LP.WordLang(w) return wordLang[w] or "en" end
+function LP.WordsOfLang(code) local t = {} for w, c in pairs(wordLang) do if c == code then t[#t + 1] = w end end table.sort(t) return t end
+-- The language code of the client: only German has own words so far (the texts of the window exist in German and English)
+function LP.ClientLang() return LP.isGerman and "de" or "en" end
+-- The window lists the English words and those of the client's language, nothing else (the detection still uses all of them)
+function LP.ShowWordLang(code) return code == "en" or code == LP.ClientLang() end
+
+LP.WORD_MAX = 200        -- own words per group
+LP.WORD_MIN_ASCII = 3    -- characters; words in other alphabets may be shorter (two letters are a word in Chinese or Russian)
+LP.WORD_MIN_OTHER = 2
+LP.WORD_MAX_LEN = 40
+
+-- Live lists --------------------------------------------------------------------------------------------------
+local wordLists = {}   -- group -> { { live = table, def = { built-in words }, user = true if own words go into it } }
+function LP.WordList(group, live, user)
+    wordLists[group] = wordLists[group] or {}
+    local def = {}
+    for i, w in ipairs(live) do def[i] = w end
+    table.insert(wordLists[group], { live = live, def = def, user = user and true or false })
+end
+
+local function Store(group, create)
+    local db = LP.db
+    if not db then return nil end
+    if type(db.words) ~= "table" then
+        if not create then return nil end
+        db.words = {}
+    end
+    local g = db.words[group]
+    if type(g) ~= "table" then
+        if not create then return nil end
+        g = {}
+        db.words[group] = g
+    end
+    if group ~= "mats" then
+        if type(g.add) ~= "table" and create then g.add = {} end
+        if type(g.off) ~= "table" and create then g.off = {} end
+    end
+    return g
+end
+
+local function Set(list)
+    local set = {}
+    for _, w in ipairs(list or {}) do set[w] = true end
+    return set
+end
+
+local function ValidMat(e) return type(e) == "table" and type(e.w) == "string" and e.w ~= "" and tonumber(e.skill) ~= nil end   -- saved data may be damaged
+
+local function Count(s)   -- letters, not bytes
+    return #(s:gsub("[\128-\191]", ""))
+end
+
+-- Fills the live lists again from the built-in words, the switched-off ones and the player's own words. Called at load and after every change.
+function LP.RebuildWords()
+    for key, lists in pairs(wordLists) do
+        local g = Store(key)
+        local off = Set(g and g.off)
+        for _, e in ipairs(lists) do
+            for i = #e.live, 1, -1 do e.live[i] = nil end
+            for _, w in ipairs(e.def) do
+                if not off[w] then e.live[#e.live + 1] = w end
+            end
+            if e.user and g and type(g.add) == "table" then
+                for _, w in ipairs(g.add) do
+                    if type(w) == "string" and w ~= "" then e.live[#e.live + 1] = w end
+                end
+            end
+        end
+    end
+    -- own box materials (after the built-in ones, so the highest skill still wins)
+    local keys = LP.BOXKEYS
+    if keys then
+        for i = #keys, 1, -1 do if keys[i].user then table.remove(keys, i) end end
+        local m = Store("mats")
+        for _, e in ipairs(m or {}) do
+            if ValidMat(e) then keys[#keys + 1] = { e.w, tonumber(e.skill), e.w, nil, user = true } end
+        end
+    end
+end
+LP.OnLanguage(function() if LP.BOXKEYS and LP.db then LP.RebuildWords() end end)   -- Data.lua makes BOXKEYS again when the language changes
+
+-- A string of every live list (the leak check of the self tests compares it before and after a test)
+function LP.WordsSignature()
+    local parts = {}
+    for key, lists in pairs(wordLists) do
+        for i, e in ipairs(lists) do parts[#parts + 1] = key .. i .. ":" .. table.concat(e.live, "\1") end
+    end
+    table.sort(parts)
+    local keys = {}
+    for _, k in ipairs(LP.BOXKEYS or {}) do keys[#keys + 1] = tostring(k[1]) .. "=" .. tostring(k[2]) end
+    return table.concat(parts, "\2") .. "\3" .. table.concat(keys, ",")
+end
+
+-- Changing the words ---------------------------------------------------------------------------------------------
+-- Returns the cleaned word, or nil and the reason (an English text for the UI).
+function LP.NormalizeWord(raw)
+    if type(raw) ~= "string" then return nil, L["Write a word first."] end
+    local w = LP.Lower(raw):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
+    if w == "" then return nil, L["Write a word first."] end
+    if w:find("[%c|,;]") then return nil, L["This word has characters that are not allowed."] end
+    local n = Count(w)
+    if n > LP.WORD_MAX_LEN then return nil, L["This word is too long."] end
+    local min = w:find("[\128-\255]") and LP.WORD_MIN_OTHER or LP.WORD_MIN_ASCII
+    if n < min then return nil, L["This word is too short."] end
+    return w
+end
+
+local function BuiltIn(group)
+    local seen, out = {}, {}
+    for _, e in ipairs(wordLists[group] or {}) do
+        for _, w in ipairs(e.def) do
+            if not seen[w] then seen[w] = true out[#out + 1] = w end
+        end
+    end
+    return out
+end
+
+-- Everything the Words window shows for a group: built-in words (with off flag) and own words
+function LP.GroupWords(group)
+    local g = Store(group)
+    local off = Set(g and g.off)
+    local built = {}
+    if group == "mats" then
+        local seenRow = {}   -- "Iron box 125" is two words (iron, eisen): one row
+        for _, k in ipairs(LP.BOXKEYS or {}) do
+            local row = k[3] .. " " .. k[2]
+            if not k.user and not seenRow[row] then seenRow[row] = true built[#built + 1] = { w = row, off = false, fixed = true } end
+        end
+        -- every box and chest that the addon knows (with the exact skill; an item link in chat gives the same), lowest skill first
+        local ids = {}
+        for id in pairs(LP.BOXES or {}) do ids[#ids + 1] = id end
+        table.sort(ids, function(a, b)
+            if LP.BOXES[a][1] ~= LP.BOXES[b][1] then return LP.BOXES[a][1] < LP.BOXES[b][1] end
+            return a < b
+        end)
+        for _, id in ipairs(ids) do built[#built + 1] = { w = LP.BoxName(id) .. " " .. LP.BOXES[id][1], off = false, fixed = true } end
+        local own = {}
+        for _, e in ipairs(g or {}) do if ValidMat(e) then own[#own + 1] = e.w .. " " .. tonumber(e.skill) end end
+        return built, own
+    end
+    for _, w in ipairs(BuiltIn(group)) do
+        if LP.ShowWordLang(LP.WordLang(w)) then built[#built + 1] = { w = w, off = off[w] and true or false } end
+    end
+    local own = {}
+    for _, w in ipairs(g and g.add or {}) do if type(w) == "string" and w ~= "" then own[#own + 1] = w end end
+    return built, own
+end
+
+-- Adds an own word (or, for materials, "word skill"). Returns true, or false and the reason.
+function LP.AddWord(group, raw)
+    if not groupByKey[group] then return false, L["Unknown group."] end
+    if not LP.db then return false, L["Not loaded yet."] end
+    if group == "mats" then
+        local word, skill = tostring(raw or ""):match("^(.-)%s+(%d+)$")
+        local w, why = LP.NormalizeWord(word or "")
+        if not w then return false, why or L["Write the word and the skill, for example: bronzo 25"] end
+        skill = tonumber(skill)
+        if not skill or skill < 1 or skill > 300 then return false, L["The skill must be between 1 and 300."] end
+        local m = Store("mats", true)
+        if #m >= LP.WORD_MAX then return false, L["This group is full."] end
+        for _, e in ipairs(m) do if ValidMat(e) and e.w == w then return false, L["You added this word already."] end end
+        m[#m + 1] = { w = w, skill = skill }
+        LP.RebuildWords()
+        return true
+    end
+    local w, why = LP.NormalizeWord(raw)
+    if not w then return false, why end
+    local g = Store(group, true)
+    if #g.add >= LP.WORD_MAX then return false, L["This group is full."] end
+    for _, x in ipairs(g.add) do if x == w then return false, L["You added this word already."] end end
+    for _, x in ipairs(BuiltIn(group)) do
+        if x == w then
+            if g.off and Set(g.off)[w] then return false, L["This word is built in. Click it to switch it on again."] end
+            return false, L["This word is built in already."]
+        end
+    end
+    g.add[#g.add + 1] = w
+    LP.RebuildWords()
+    return true
+end
+
+-- Export / import of the own words of ONE group, as plain text (one word per line; materials: "word skill") -------------------------
+function LP.ExportWords(group)
+    local _, own = LP.GroupWords(group)
+    return table.concat(own, "\n")
+end
+
+-- Adds every word of a text as an own word. Words are separated by line breaks (and, except for materials, by commas and semicolons).
+-- Returns the number added, the number skipped and the first reason for a skipped one.
+function LP.ImportWords(group, text)
+    if not groupByKey[group] or type(text) ~= "string" then return 0, 0 end
+    local pattern = group == "mats" and "[^\r\n]+" or "[^\r\n,;]+"
+    local added, skipped, first = 0, 0, nil
+    for entry in text:gmatch(pattern) do
+        if entry:find("%S") then
+            local ok, why
+            ok, why = LP.AddWord(group, entry)
+            if ok then added = added + 1 else skipped = skipped + 1 first = first or why end
+        end
+    end
+    return added, skipped, first
+end
+
+function LP.RemoveWord(group, word)
+    local g = Store(group)
+    if not g then return false end
+    if group == "mats" then
+        for i, e in ipairs(g) do
+            if ValidMat(e) and (e.w .. " " .. tonumber(e.skill)) == word then table.remove(g, i) LP.RebuildWords() return true end
+        end
+        return false
+    end
+    for i, x in ipairs(g.add or {}) do
+        if x == word then table.remove(g.add, i) LP.RebuildWords() return true end
+    end
+    return false
+end
+
+-- Switches a built-in word off (or on again). Nothing is deleted from the built-in lists.
+function LP.SetWordOff(group, word, off)
+    if group == "mats" or not groupByKey[group] or not LP.db then return false end
+    local known = false
+    for _, w in ipairs(BuiltIn(group)) do if w == word then known = true end end
+    if not known then return false end
+    local g = Store(group, true)
+    for i = #g.off, 1, -1 do if g.off[i] == word then table.remove(g.off, i) end end
+    if off then g.off[#g.off + 1] = word end
+    LP.RebuildWords()
+    return true
+end
+
+function LP.ResetWords(group)
+    if not groupByKey[group] or not LP.db or type(LP.db.words) ~= "table" then return end
+    LP.db.words[group] = nil
+    LP.RebuildWords()
+end
+
+-- "Try a sentence": what the detection says about a message, and which kind of word was found ------------------------------
+-- Returns { public = bool, whisper = bool, skill, label, flags = {...}, why = English reason or nil }
+function LP.ExplainSentence(msg)
+    local pub, skill, label, f = LP.Analyze(msg, false)
+    local whisper = LP.Analyze(msg, true)
+    local why
+    if not pub then
+        if f.excl then why = L["An ignore word for groups and sales is in it."]
+        elseif f.ad then why = L["It looks like an offer of another rogue."]
+        elseif not (f.lock or (f.verb and f.rogue)) then why = L["No box word (or open word and rogue word) found."]
+        elseif not (f.rogue or (f.seek and f.act)) then why = L["It needs a rogue word, or a request word and an open word."] end
+    end
+    return { public = pub and true or false, whisper = whisper and true or false, skill = skill, label = label, flags = f, why = why }
+end
