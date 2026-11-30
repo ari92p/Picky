@@ -183,6 +183,7 @@ local DE = {
     ["You can reach %d right now. The maximum is 300."] = "Du kannst im Moment bis %d kommen. Das Maximum ist 300.",
     ["Buccaneer's Strongbox"] = "Piratenkiste (Buccaneer's Strongbox)",
     ["Practice Lockbox"] = "Übungsschlosskiste (Practice Lockbox)",
+    ["Footlocker"] = "Truhe (Footlocker)",
     ["Battered Footlocker"] = "Ramponierte Truhe (Battered Footlocker)",
     ["Waterlogged Footlocker"] = "Durchnässte Truhe (Waterlogged Footlocker)",
     ["Dented Footlocker (lower)"] = "Verbeulte Truhe, unten (Dented Footlocker, 200)",

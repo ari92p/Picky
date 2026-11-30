@@ -81,7 +81,7 @@ LP.OnLanguage(function()
         { "mithril", 225, L["Mithril box"] },
         { "thorium", 225, L["Thorium box"] },
         { "eternium", 225, L["Eternium box"] },
-        { "footlocker", 70, "Footlocker" },
+        { "footlocker", 70, L["Footlocker"] },
     }
 
     -- Guide ----------------------------------------------------------------------
