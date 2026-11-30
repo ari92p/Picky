@@ -1198,7 +1198,6 @@ end)
 T("statistics: tips add up and are never counted for a simulation", function()
     Sandbox(nil, function(db)
         Real(function()
-            LP.requests = { Request("Geber", "done") }   -- a customer: only tips with an order are summed
             local before = db.stats.tips
             LP.HandleTip("Geber", 2500, true)
             eq(db.stats.tips, before, "simulated: not counted")
@@ -2811,21 +2810,6 @@ T("announcement: {city} and {area} in saved texts become {zone}", function()
     eq(db.ad.text, "again {city} {area}", "it runs only once (an old name typed later is left alone, it still works)")
     LP.MigrateZoneName({})   -- damaged data does not break it
     LP.MigrateZoneName({ ad = "damaged", finder = 5 })
-end)
-T("tips: gold from someone without an order is not added to the total", function()
-    Sandbox(nil, function()
-        local before = LP.db.stats.tips
-        LP.requests = {}
-        LP.partner = nil
-        Real(function()
-            LP.HandleTip("Passerby", 10000)
-            eq(LP.db.stats.tips, before, "no order: total unchanged")
-            LP.requests = { Request("Anna", "done", { tipTotal = 0, boxes = 0 }) }
-            LP.HandleTip("Anna", 2500)
-            eq(LP.db.stats.tips, before + 2500, "with an order: total grows")
-            eq(LP.requests[1].tipTotal, 2500, "and the order shows it")
-        end)
-    end)
 end)
 T("live checks: the result is handed back (one chat message with the test result)", function()
     local keepAfter = LP.After

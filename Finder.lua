@@ -765,9 +765,8 @@ function LP.HandleTip(name, tip, simulated)
     local f = LP.db.finder
     LP.Debug("trade", "tip %s from %s%s", LP.Money(tip), name, simulated and " (simulated)" or "")
     LP.Feed("tip", L["Tip from %s: |cffffd100%s|r"]:format(name, LP.Money(tip)))
+    if not simulated then LP.db.stats.tips = LP.db.stats.tips + tip end
     local req = LP.FindRequest(name)
-    -- the total counts only tips of customers (an order exists): gold from a trade with anyone else has no order to be taken off again
-    if not simulated and req then LP.db.stats.tips = LP.db.stats.tips + tip end
     local how   -- for the hint in the toast: "later" = thanks follows on leaving, "sent" = sent immediately
     if f.thanks then
         if req and LP.partner and LP.SameName(req.name, LP.partner) then
