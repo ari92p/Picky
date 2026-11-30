@@ -1000,7 +1000,7 @@ SlashCmdList["PICKY"] = function(msg)
                 tostring(drv), tostring(made), nb, tostring(ov and ov:IsShown()), tostring(LP.Game.InLockdown()), tostring(LP.Game.Fighting())),
             ("guard driver: state-combat %s | its code last saw %s | hid %s button(s) at the last fight start"):format(tostring(state), tostring(last), tostring(hid)),
             ("Picky asleep %s | stealthed %s"):format(tostring(LP.sleeping), tostring(LP.Game.Stealthed())) }, true)
-    elseif cmd == "words" or cmd == "wörter" then   -- the words the chat detection looks for
+    elseif cmd == "filter" or cmd == "words" or cmd == "wörter" then   -- the words the chat detection looks for
         if LP.SleepsNow() then return end
         if LP.ShowWords then LP.ShowWords() end
     elseif cmd == "dev" then
@@ -1008,6 +1008,6 @@ SlashCmdList["PICKY"] = function(msg)
         LP.Print("Developer tab: " .. (LP.db.dev and "ON" or "OFF"))
         if LP.RefreshDevTab then LP.RefreshDevTab() end
     else
-        LP.Print("/picky | /picky duty | /picky stats | /picky words")
+        LP.Print("/picky | /picky duty | /picky stats | /picky filter")
     end
 end

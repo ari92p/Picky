@@ -319,10 +319,10 @@ local DE = {
     ["The first slot is a simulated box. The other slots are your real locked boxes: right-click picks them with the same mechanism as in your bags."] = "Der erste Platz ist eine simulierte Kiste. Die anderen Plätze sind deine echten Schließkisten: Rechtsklick knackt sie mit demselben Mechanismus wie in deinen Taschen.",
 
     -- Chat words (Words.lua, WordsUI.lua)
-    ["Chat words"] = "Chat-Wörter",
-    ["Chat words..."] = "Chat-Wörter...",
+    ["Chat filter"] = "Chat-Filter",
+    ["Chat filter..."] = "Chat-Filter...",
     ["The words Picky looks for in chat. Look at them, add words of your language and try a sentence."] = "Die Wörter, nach denen Picky im Chat sucht. Sieh sie dir an, ergänze Wörter deiner Sprache und probiere einen Satz aus.",
-    ["Picky: chat words"] = "Picky: Chat-Wörter",
+    ["Picky: chat filter"] = "Picky: Chat-Filter",
     ["Picky reads chat for these words. A new language needs at least a rogue word, a box word and a request word. Own words are found at the start of a word, in any language (not inside another word)."] = "Picky sucht im Chat nach diesen Wörtern. Eine neue Sprache braucht mindestens ein Schurken-Wort, ein Kisten-Wort und ein Anfrage-Wort. Eigene Wörter werden am Anfang eines Wortes gefunden, in jeder Sprache (nicht mitten in einem anderen Wort).",
     ["Rogue words"] = "Schurken-Wörter",
     ["Box words"] = "Kisten-Wörter",

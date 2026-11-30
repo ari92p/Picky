@@ -1,4 +1,4 @@
--- Picky / WordsUI.lua : the "Chat words" window: look at every word the chat detection uses, add your own, switch built-in ones off,
+-- Picky / WordsUI.lua : the "Chat filter" window: look at every word the chat detection uses, add your own, switch built-in ones off,
 -- and try a sentence. The logic is in Words.lua (LP.GroupWords, LP.AddWord ...).
 local ADDON, LP = ...
 local L = LP.L
@@ -218,7 +218,7 @@ local function Build()
         f:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
             tile = true, tileSize = 32, edgeSize = 16, insets = { left = 5, right = 5, top = 5, bottom = 5 } })
     end
-    local title = FS(f, "GameFontNormalLarge", L["Picky: chat words"])
+    local title = FS(f, "GameFontNormalLarge", L["Picky: chat filter"])
     title:SetPoint("TOPLEFT", 16, -14)
     local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -2, -2)

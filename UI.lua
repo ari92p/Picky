@@ -786,7 +786,7 @@ local function BuildSettings(p)
     Check(L["Accept invites automatically"], "finder", "autoAccept")
     Check(L["Reply to whispers that need a higher skill"], "finder", "tooHighReply")
 
-    Section(L["Chat words"])
+    Section(L["Chat filter"])
     do
         local hint = FS(child, "GameFontHighlightSmall", L["The words Picky looks for in chat. Look at them, add words of your language and try a sentence."])
         hint:SetPoint("TOPLEFT", 4, y)
@@ -795,7 +795,7 @@ local function BuildSettings(p)
         local b = CreateFrame("Button", nil, child, "UIPanelButtonTemplate")
         b:SetSize(170, 24)
         b:SetPoint("TOPLEFT", 4, y)
-        b:SetText(L["Chat words..."])
+        b:SetText(L["Chat filter..."])
         b:SetScript("OnClick", NoCombat(function() if LP.ShowWords then LP.ShowWords() end end))
         y = y - 32
     end
