@@ -1180,8 +1180,12 @@ function LP.SimulateReset()
             if LP.requests[i].sim then table.remove(LP.requests, i) end
         end
         if LP.pending and LP.pending.sim then LP.pending = nil end
+        simCount, simJoins = 0, 0   -- the numbering starts again: Testplayer1, Guest1
+        for key in pairs(LP.recentMsgs) do   -- message fragments of the simulated players
+            if tostring(key):lower():find("^testplayer") then LP.recentMsgs[key] = nil end
+        end
         if LP.OnSimChange then LP.OnSimChange() end
-        LP.Debug("sim", "simulation reset: nobody in the group, simulated requests removed")
+        LP.Debug("sim", "simulation reset: nobody in the group, simulated requests removed, numbering starts again")
         Touch()
     end)
 end

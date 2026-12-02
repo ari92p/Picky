@@ -3162,6 +3162,10 @@ T("test mode end to end: two requests, two players in the group, pick, tip, than
         for _, r in ipairs(LP.requests) do falsy(r.sim, "reset: no simulated request is left") end
         -- alone with a customer: Picky leaves, and with it the whole simulated group
         local r3 = LP.SimulateChat("LF rogue to open a bronze lockbox pls", false)
+        eq(r3.name, "Testplayer1", "reset: the customers are numbered from 1 again")
+        LP.SimulateOtherJoin()
+        eq(LP.simGroup[#LP.simGroup], "Guest1", "reset: the guests are numbered from 1 again")
+        LP.SimulateLeave()
         LP.SimulateJoin()
         eq(LP.partner, r3.name, "a new customer")
         LP.SimulatePick()

@@ -448,6 +448,8 @@ M = [
     ("e2e: reset ends the customer's group", "Finder.lua", "        if LP.partner and LP.partnerSim then LP.HandleLeave() end\n        LP.leaveToken", "        LP.leaveToken"),
     ("e2e: the pick is counted", "Finder.lua", "        LP.OnPickSuccess(true)\n        LP.Debug(\"sim\", \"box picked", "        LP.Debug(\"sim\", \"box picked"),
     ("guest: the name is Guest and a number", "Finder.lua", 'local name = "Guest" .. simJoins', 'local name = "Guest"'),
+    ("e2e: reset starts the customer numbering again", "Finder.lua", "        simCount, simJoins = 0, 0", "        simJoins = 0"),
+    ("e2e: reset starts the guest numbering again", "Finder.lua", "        simCount, simJoins = 0, 0", "        simCount = 0"),
     ("live checks: the result is handed back", "Tests.lua", "        if done then done(bad) end\n    end)\n    return true", "    end)\n    return true"),
     ("live checks: a missing click area is reported at once", "Tests.lua", "if not overlay then if done then done(nil) end return false end", "if not overlay then return false end"),
     ("live checks: a click area that came back is a problem", "Tests.lua", 'if overlay:IsShown() then bad[#bad + 1] = "the click area came back', 'if false then bad[#bad + 1] = "the click area came back'),
