@@ -4615,6 +4615,36 @@ T("words: the window shows the lists, adds a word and tries a sentence", functio
         if not was then f:Hide() end
     end)
 end)
+T("words: removing an own word or switching a built-in word off tries the sentence again", function()
+    WithWords(function()
+        local was = _G.PickyWordsFrame and _G.PickyWordsFrame:IsShown()
+        LP.ShowWords()
+        local f = LP.WordsFrame()
+        if not f:IsShown() then LP.ShowWords() end
+        local function IsRequest() return f.result:GetText():find("|cff4de88a" .. LP.L["Request"] .. "|r", 1, true) ~= nil end
+        LP.WordsSetGroup("rogue")
+        LP.WordsRefresh()
+        f.input:SetText("zorro")
+        f.input:GetScript("OnEnterPressed")(f.input)
+        f.test:SetText("zorro kiste?")
+        f.test:GetScript("OnTextChanged")(f.test)
+        truthy(IsRequest(), "a request while the word is there")
+        local b = f.ownPool[1]
+        b:GetScript("OnClick")(b)
+        eq(LP.db.words.rogue.add[1], nil, "the word is removed")
+        falsy(IsRequest(), "removed: the sentence is tried again and is no request any more")
+        f.test:SetText("rogue kiste?")
+        f.test:GetScript("OnTextChanged")(f.test)
+        truthy(IsRequest(), "a request with the built-in word")
+        -- switch the built-in word "rogue" off through its button in the list
+        for _, btn in ipairs(f.builtPool) do
+            if btn:IsShown() and btn.word == "rogue" then btn:GetScript("OnClick")(btn) end
+        end
+        falsy(IsRequest(), "switched off: the sentence is tried again and is no request any more")
+        LP.WordsSetGroup("rogue")
+        if not was then f:Hide() end
+    end)
+end)
 T("taint scan: the action bar tables are found by name and scanned too, and the list of names does not grow", function()
     local bar = rawget(_G, "ActionButton1")
     if not bar then return end   -- (the test runner makes one; in the game the main bar has it)

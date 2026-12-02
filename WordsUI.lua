@@ -72,6 +72,7 @@ local GREEN = { 0.3, 0.91, 0.54 }
 
 local function GroupTitle(g) return g.title() end
 
+local Tester   -- (below: the click handlers in Refresh try the sentence again)
 local function Refresh()
     if not frame or not frame:IsShown() then return end
     local g
@@ -94,6 +95,7 @@ local function Refresh()
             if e.w == word then LP.SetWordOff(current, word, not e.off) end
         end
         Refresh()
+        Tester()
     end, L["Click: switch this word off or on again"])
     y = Layout(frame, frame.builtPool, built, 4, y, 360)
     frame.ownHead:ClearAllPoints()
@@ -106,6 +108,7 @@ local function Refresh()
     Flow(frame, frame.ownPool, ownEntries, GREEN, GREEN, function(word)
         LP.RemoveWord(current, word)
         Refresh()
+        Tester()
     end, L["Click: remove this word"])
     y = Layout(frame, frame.ownPool, ownEntries, 4, y, 360)
     if #own == 0 then y = y - 16 end
@@ -114,7 +117,7 @@ local function Refresh()
     frame.error:SetText("")
 end
 
-local function Tester()
+function Tester()
     if not frame then return end
     local text = frame.test:GetText() or ""
     if text:gsub("%s", "") == "" then frame.result:SetText(L["Type a chat sentence to see what Picky makes of it."]) return end

@@ -598,6 +598,8 @@ M = [
     ("words: shortest ASCII word", "Words.lua", "LP.WORD_MIN_ASCII = 2", "LP.WORD_MIN_ASCII = 1"),
     ("words: shortest ASCII word is not longer", "Words.lua", "LP.WORD_MIN_ASCII = 2", "LP.WORD_MIN_ASCII = 3"),
     ("words: a two-letter word is found inside a longer word", "Words.lua", 'if #w > 2 or w:find("[\\128-\\255]") or not LetterBefore(str, i + #w + 1) then return i end', 'return i'),
+    ("words window: removing an own word does not try the sentence again", "WordsUI.lua", "        LP.RemoveWord(current, word)\n        Refresh()\n        Tester()\n", "        LP.RemoveWord(current, word)\n        Refresh()\n"),
+    ("words window: switching a built-in word off does not try the sentence again", "WordsUI.lua", "        Refresh()\n        Tester()\n    end, L[\"Click: switch this word off or on again\"])", "        Refresh()\n    end, L[\"Click: switch this word off or on again\"])"),
     ("words: shortest word of another alphabet", "Words.lua", "LP.WORD_MIN_OTHER = 2", "LP.WORD_MIN_OTHER = 1"),
     ("words: shortest word of another alphabet is not longer", "Words.lua", "LP.WORD_MIN_OTHER = 2", "LP.WORD_MIN_OTHER = 3"),
     ("words: most own words per group", "Words.lua", "LP.WORD_MAX = 200", "LP.WORD_MAX = 201"),
