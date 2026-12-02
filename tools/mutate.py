@@ -474,6 +474,7 @@ M = [
     ("one customer: an awaited player stops the click", "Finder.lua", "if f.onlyWhenFree and (LP.partner or LP.pending) then\n        local msg", "if f.onlyWhenFree and LP.partner then\n        local msg"),
     ("one customer: the pop-up of a waiting request uses the check", "Toast.lua", 'item.hint = L["Waiting - click: invite now"]\n        item.onClick = function() LP.ManualInvite(req) end', 'item.hint = L["Waiting - click: invite now"]\n        item.onClick = function() LP.TryInvite(req) end'),
     ("one customer: the pop-up of a new request uses the check", "Toast.lua", 'item.hint = L["Click: invite"]\n        item.onClick = function() LP.ManualInvite(req) end', 'item.hint = L["Click: invite"]\n        item.onClick = function() LP.TryInvite(req) end'),
+    ("defaults: several customers are allowed", "Core.lua", "        onlyWhenFree = false,", "        onlyWhenFree = true,"),
     ("live checks: the result is handed back", "Tests.lua", "        if done then done(bad) end\n    end)\n    return true", "    end)\n    return true"),
     ("live checks: a missing click area is reported at once", "Tests.lua", "if not overlay then if done then done(nil) end return false end", "if not overlay then return false end"),
     ("live checks: a click area that came back is a problem", "Tests.lua", 'if overlay:IsShown() then bad[#bad + 1] = "the click area came back', 'if false then bad[#bad + 1] = "the click area came back'),
