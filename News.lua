@@ -15,7 +15,7 @@ LP.NEWS = {
           "The box count could stay stale after a fight or a zone change until a reload. It counts again after the next change in your bags.",
         },
         note = {
-          "You are welcome to message me on Discord to help shape Picky actively: ideas, bugs and wishes are welcome.",
+          "Want to help shape Picky? Message me on Discord: ari92p. Ideas, bugs and wishes are welcome.",
         },
       },
       de = {
@@ -27,7 +27,7 @@ LP.NEWS = {
           "Die Kistenzahl konnte nach einem Kampf oder Zonenwechsel bis zum Reload veraltet bleiben. Sie zählt jetzt nach der nächsten Änderung in deinen Taschen wieder.",
         },
         note = {
-          "Du darfst mich gern auf Discord anschreiben, um Picky aktiv mitzugestalten: Ideen, Fehler und Wünsche sind willkommen.",
+          "Du willst Picky mitgestalten? Schreib mir auf Discord: ari92p. Ideen, Fehler und Wünsche sind willkommen.",
         },
       },
     },
