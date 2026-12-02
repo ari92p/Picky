@@ -40,8 +40,8 @@ LP.WORD_GROUPS = {
     { key = "lock", title = function() return L["Box words"] end, help = function() return L["Words for the box or the lock: chest, lockbox, junkbox ..."] end },
     { key = "open", title = function() return L["Open words"] end, help = function() return L["Words for opening it: open, unlock, lockpick ..."] end },
     { key = "seek", title = function() return L["Request words"] end, help = function() return L["Words that show somebody is asking: lf, need, please, anyone ..."] end },
-    { key = "excl", title = function() return L["Never a request"] end, help = function() return L["A message with one of these is never a request: lfm, dps, wts, raid ..."] end },
-    { key = "ad", title = function() return L["Ads of rogues"] end, help = function() return L["A message with one of these is an offer of another rogue: tips welcome, invite me, offering ..."] end },
+    { key = "excl", title = function() return L["Ignore: Words"] end, help = function() return L["A message with one of these is never a request: lfm, dps, wts, raid ..."] end },
+    { key = "ad", title = function() return L["Ignore: Ads"] end, help = function() return L["A message with one of these is an offer of another rogue: tips welcome, invite me, offering ..."] end },
     { key = "mats", title = function() return L["Boxes"] end, help = function() return L["Material words in a box name and the skill they need, for a guess when the message has no item link, then every box and chest Picky knows. Add a material word and its skill: bronzo 25"] end },
 }
 local groupByKey = {}
