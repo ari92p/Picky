@@ -1171,16 +1171,16 @@ local function BuildDebug(p)
     ToolBtn(L["As chat"], 66, 242, -15, function() LP.SimulateChat(e:GetText(), false) end)
     ToolBtn(L["As whisper"], 86, 312, -15, function() LP.SimulateChat(e:GetText(), true) end)
 
-    -- three columns, read from the top: who joins (left), the trade (middle), who leaves and what the buttons act on (right)
+    -- Row 1: who is in the group and who the buttons below act on. Row 2: the trade. Row 3: who leaves, start again.
     ToolBtn(L["Customer joins"], 130, 0, -44, function() LP.SimulateJoin() end)
-    ToolBtn(L["Guest joins"], 130, 0, -70, function() LP.SimulateOtherJoin() end)
-    ToolBtn(L["Pick succeeded"], 130, 138, -44, function() LP.SimulatePick() end)
-    ToolBtn(L["Tip"], 130, 138, -70, function() LP.SimulateTip(12500) end)
-    ToolBtn(L["No tip"], 130, 138, -96, function() LP.SimulateNoTip() end)
-    ToolBtn(L["Customer leaves"], 130, 276, -44, function() LP.SimulateLeave() end)
-    p.targetBtn = ToolBtn(LP.SimTargetText(), 130, 276, -70, function() LP.SimTargetCycle() end)
+    ToolBtn(L["Guest joins"], 130, 138, -44, function() LP.SimulateOtherJoin() end)
+    p.targetBtn = ToolBtn(LP.SimTargetText(), 130, 276, -44, function() LP.SimTargetCycle() end)
     LP.OnSimChange = function() if p.targetBtn then p.targetBtn:SetText(LP.SimTargetText()) end end
-    ToolBtn(L["Reset"], 130, 276, -96, function() LP.SimulateReset() end)
+    ToolBtn(L["Pick succeeded"], 130, 0, -70, function() LP.SimulatePick() end)
+    ToolBtn(L["Tip"], 130, 138, -70, function() LP.SimulateTip(12500) end)
+    ToolBtn(L["No tip"], 130, 276, -70, function() LP.SimulateNoTip() end)
+    ToolBtn(L["Customer leaves"], 130, 0, -96, function() LP.SimulateLeave() end)
+    ToolBtn(L["Reset"], 130, 138, -96, function() LP.SimulateReset() end)
 
     -- Log: title, chat switch and "Clear log" in one header row directly above the field
     local lh = FS(p, "GameFontNormalSmall", L["Log"])
