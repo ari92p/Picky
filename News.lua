@@ -5,6 +5,30 @@ local ADDON, LP = ...
 
 -- Per version, per language: three lists, "new", "changed", "fixed"; every point is one sentence for the player.
 LP.NEWS = {
+    { version = "1.5.2",
+      en = {
+        new = {
+          "New setting \"Thank-you after N seconds\" (Settings > Group, 5 by default). Leaving the group or a click on the pop-up still thanks right away.",
+        },
+        changed = {
+          "The default text for a trade without a tip no longer says \"Have a nice day\", it sounded like a goodbye. A saved text that is still the old default is replaced.",
+        },
+        fixed = {
+          "A request like \"schurke in sw der mit ... öffnen kann?\" is no longer taken for an advertisement because of the words \"schurke in\".",
+        },
+      },
+      de = {
+        new = {
+          "Neue Einstellung \"Danke nach N Sekunden\" (Einstellungen > Gruppe, standardmäßig 5). Beim Verlassen der Gruppe oder per Klick auf das Pop-up kommt das Danke weiter sofort.",
+        },
+        changed = {
+          "Der Standardtext für einen Handel ohne Trinkgeld sagt nicht mehr \"Schönen Tag noch\", das klang nach Abschied. Ein gespeicherter Text, der noch der alte Standard ist, wird ersetzt.",
+        },
+        fixed = {
+          "Eine Anfrage wie \"schurke in sw der mit ... öffnen kann?\" gilt wegen der Wörter \"schurke in\" nicht mehr als Werbung.",
+        },
+      },
+    },
     { version = "1.5.1",
       en = {
         new = {},
