@@ -3489,6 +3489,7 @@ T("news: the window lists every version that is newer than the last one seen (sk
     truthy(LP.NewsText(nil):find("Version 1.0.0", 1, true) or LP.NewsText(nil):find(LP.L["Version"] .. " 1.0.0", 1, true), "without a last version the list goes back to the first one")
     -- a version that is older than 1.0.0 in the list, and a new window text for every opening
     local keepSeen, keepVersion, keepSelf, keepNever = LP.db.newsSeen, LP.version, LP.selfTesting, LP.db.newsNever
+    local keepPrev = LP.db.newsPrev
     local ok, err = pcall(function()
         LP.selfTesting, LP.db.newsNever = false, false
         LP.version = LP.NEWS[1].version
@@ -3507,6 +3508,7 @@ T("news: the window lists every version that is newer than the last one seen (sk
         LP.HideNews()
     end)
     LP.db.newsSeen, LP.version, LP.selfTesting, LP.db.newsNever = keepSeen, keepVersion, keepSelf, keepNever
+    LP.db.newsPrev = keepPrev
     if not ok then error(err, 0) end
 end)
 T("news: every version has its own bar colour, and they repeat", function()
@@ -3517,8 +3519,31 @@ T("news: every version has its own bar colour, and they repeat", function()
     truthy(n < 50 and n >= 3, "the colours repeat after a few versions, not " .. n)
     eq(col(n + 1), col(1), "and then start again")
 end)
+T("news: the versions of the last update are marked New", function()
+    local db = LP.db
+    local keep = db.newsPrev
+    local ok, err = pcall(function()
+        db.newsPrev = nil
+        truthy(LP.NewsIsNew(LP.NEWS[1].version), "no earlier version known: the newest one is marked")
+        falsy(LP.NewsIsNew(LP.NEWS[2].version), "and only that one")
+        db.newsPrev = LP.NEWS[3].version
+        truthy(LP.NewsIsNew(LP.NEWS[1].version) and LP.NewsIsNew(LP.NEWS[2].version), "newer than the version seen before: marked")
+        falsy(LP.NewsIsNew(LP.NEWS[3].version), "the version seen before: not marked")
+        falsy(LP.NewsIsNew(LP.NEWS[4].version), "older ones: not marked")
+        LP.ShowNews()
+        local f = LP.NewsFrame()
+        f:GetScript("OnShow")(f)
+        local shown = LP.NewsShownText()
+        truthy(shown:find(LP.NEWS[1].version .. "  |cff4de88a* " .. LP.L["New"], 1, true), "the heading of a new version has the mark")
+        falsy(shown:find(LP.NEWS[4].version .. "  |cff4de88a", 1, true), "an old one has none")
+        LP.HideNews()
+    end)
+    db.newsPrev = keep
+    if not ok then error(err, 0) end
+end)
 T("news: the window opens once after an update, not in a fight, not on a new installation", function()
     local db = LP.db
+    local keepPrev = db.newsPrev
     local keep = { seen = db.newsSeen, never = db.newsNever, version = LP.version, selfTesting = LP.selfTesting, sleeps = LP.SleepsNow }
     local ok, err = pcall(function()
         LP.version = LP.NEWS[1].version   -- a version that has an entry
@@ -3529,6 +3554,7 @@ T("news: the window opens once after an update, not in a fight, not on a new ins
         f = LP.NewsFrame()
         truthy(f and f:IsShown(), "after an update: shown")
         eq(db.newsSeen, LP.version, "and remembered")
+        eq(db.newsPrev, "0.0.1", "the version seen before is kept for the New marks")
         LP.HideNews()
         falsy(f:IsShown(), "closed")
         LP.ShowNewsOnce()
@@ -3599,6 +3625,7 @@ T("news: the window opens once after an update, not in a fight, not on a new ins
         LP.HideNews()
     end)
     db.newsSeen, db.newsNever, LP.version, LP.selfTesting, LP.SleepsNow = keep.seen, keep.never, keep.version, keep.selfTesting, keep.sleeps
+    db.newsPrev = keepPrev
     if LP.NewsFrame() then LP.HideNews() end
     if not ok then error(err, 0) end
 end)

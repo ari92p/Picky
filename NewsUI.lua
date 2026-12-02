@@ -52,6 +52,15 @@ function LP.NewsText(seen)   -- seen: the version that was seen last (only newer
     return table.concat(parts, "\n")
 end
 
+-- A version is marked "New" when it came with the last update: it is newer than the version that was seen before (db.newsPrev, set when the
+-- window counts the new version as seen). Without a known earlier version only the newest entry is marked.
+function LP.NewsIsNew(version)
+    local prev = LP.db and LP.db.newsPrev
+    if prev == nil then return LP.NEWS[1] ~= nil and LP.NEWS[1].version == version end
+    local from, v = LP.VersionNumber(prev), LP.VersionNumber(version)
+    return from ~= nil and v ~= nil and v > from
+end
+
 -- Every version has its own bar colour (they repeat after the last one), so the start of the next version stands out
 local BAR_COLORS = {
     { 0.45, 0.30, 0.05 },   -- bronze
@@ -90,7 +99,7 @@ local function Layout(self)
         b.bar:SetSize(364, 34)
         b.head:ClearAllPoints()
         b.head:SetPoint("LEFT", b.bar, "LEFT", 10, 0)
-        b.head:SetText(L["Version"] .. " " .. e.version)
+        b.head:SetText(L["Version"] .. " " .. e.version .. (LP.NewsIsNew(e.version) and ("  |cff4de88a* " .. L["New"] .. "|r") or ""))
         b.body:ClearAllPoints()
         b.body:SetPoint("TOPLEFT", self.child, "TOPLEFT", 8, -(y + 42))
         b.body:SetText(LP.NewsBody(e))
@@ -193,6 +202,7 @@ function LP.ShowNewsOnce()
     if not db or LP.selfTesting or db.newsSeen == LP.version then return end
     if LP.SleepsNow(true) then return end
     local seen = db.newsSeen
+    db.newsPrev = seen   -- what came with this update is marked "New" in the window
     db.newsSeen = LP.version
     if db.newsNever then return end   -- "Never show this again"
     if not LP.NewsEntryToShow(LP.version) then return end
