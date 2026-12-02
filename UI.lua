@@ -937,6 +937,7 @@ local function BuildSettings(p)
         end
     end
     Check(L["Tooltip hint on locks"], "pick", "hint")
+    Check(L["Box button also opens picked boxes"], "pick", "openBoxes", function() LP.RefreshBoxes() end)
     Check(L["Minimap button"], "ui", "minimap", function() LP.UpdateMinimap() end)
 
     -- Window size
@@ -1624,7 +1625,8 @@ local function MakeBoxButton(parent)
             LP.Tip():AddLine("|cff00ccffPicky|r  |cff4de88a" .. (e.action == "pick" and L["Click: pick the next box"] or L["Click: open the next box"]) .. "|r")
             local nPick, nOpen = 0, 0
             for _, x in ipairs(LP.boxes) do if x.action == "pick" then nPick = nPick + 1 else nOpen = nOpen + 1 end end
-            LP.Tip():AddLine(L["%d to pick, %d to open"]:format(nPick, nOpen), 0.8, 0.8, 0.8)
+            local counts = (LP.db.pick and LP.db.pick.openBoxes) and L["%d to pick, %d to open"]:format(nPick, nOpen) or L["%d to pick"]:format(nPick)
+            LP.Tip():AddLine(counts, 0.8, 0.8, 0.8)
         else
             LP.Tip():AddLine("Picky", 1, 0.82, 0)
             LP.Tip():AddLine(L["No box to pick or open in your bags"], 1, 1, 1)

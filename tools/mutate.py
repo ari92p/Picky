@@ -241,7 +241,7 @@ M = [
     ("boxes: estimated skill offers all", "Pick.lua", "if LP.skillEstimated or skill >= box[1] then", "if skill >= box[1] then"),
     ("boxes: skill equal is enough", "Pick.lua", "skill >= box[1] then", "skill > box[1] then"),
     ("boxes: just picked counts as open", "Pick.lua", "if LP.RecentlyPicked(bag, slot) then locked = false else", "if false then locked = false else"),
-    ("boxes: unreadable slots are skipped", "Pick.lua", "if locked == false then\n                    list", "if not locked then\n                    list"),
+    ("boxes: unreadable slots are skipped", "Pick.lua", "if locked == false then\n                    if withOpen", "if not locked then\n                    if withOpen"),
     ("boxes: too-high count", "Pick.lua", "tooHigh = tooHigh + 1", "tooHigh = tooHigh"),
     # --- secret values (1.2.4: "attempt to index local 'msg' (a secret string value")
     ("secret: skill message", "Core.lua", 'if type(msg) == "string" and not LP.Game.IsSecret(msg) and LP.db', 'if type(msg) == "string" and LP.db'),
@@ -392,6 +392,9 @@ M = [
     ("zone: the migration runs only once", "Core.lua", "    if db.zoneMigrated then return end\n", ""),
     ("zone: the migration is remembered", "Core.lua", "    db.zoneMigrated = true\n", ""),
     ("zone: migrating happens at load", "Core.lua", "    LP.MigrateZoneName(LP.db)\n", ""),
+    ("boxes: the box button skips open boxes unless the setting is on", "Pick.lua", "if withOpen then list[#list + 1]", "if true then list[#list + 1]"),
+    ("boxes: opening is off by default", "Core.lua", "pick = { hint = true, openBoxes = false },", "pick = { hint = true, openBoxes = true },"),
+    ("boxes: the setting is read from the saved data", "Pick.lua", "local withOpen = LP.db and LP.db.pick and LP.db.pick.openBoxes", "local withOpen = false"),
     ("live checks: the result is handed back", "Tests.lua", "        if done then done(bad) end\n    end)\n    return true", "    end)\n    return true"),
     ("live checks: a missing click area is reported at once", "Tests.lua", "if not overlay then if done then done(nil) end return false end", "if not overlay then return false end"),
     ("live checks: a click area that came back is a problem", "Tests.lua", 'if overlay:IsShown() then bad[#bad + 1] = "the click area came back', 'if false then bad[#bad + 1] = "the click area came back'),

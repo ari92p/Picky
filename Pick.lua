@@ -582,6 +582,7 @@ end
 function LP.BoxList()
     local list, tooHigh = {}, 0
     local skill = LP.Skill()
+    local withOpen = LP.db and LP.db.pick and LP.db.pick.openBoxes   -- off by default: Picky picks, the player opens (people trade boxes back)
     for bag = 0, 5 do
         for slot = 1, LP.Game.BagSlots(bag) do
             local id = LP.Game.ContainerItemID(bag, slot)
@@ -590,7 +591,7 @@ function LP.BoxList()
                 local locked
                 if LP.RecentlyPicked(bag, slot) then locked = false else locked = LP.Game.SlotLocked(bag, slot) end
                 if locked == false then
-                    list[#list + 1] = { bag = bag, slot = slot, id = id, action = "open", req = box[1] }
+                    if withOpen then list[#list + 1] = { bag = bag, slot = slot, id = id, action = "open", req = box[1] } end
                 elseif locked then
                     if LP.skillEstimated or skill >= box[1] then
                         list[#list + 1] = { bag = bag, slot = slot, id = id, action = "pick", req = box[1] }

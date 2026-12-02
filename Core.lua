@@ -113,7 +113,7 @@ LP.Game = {
 -- (Bindings.xml) still work; the key binding list shows their plain names PICKY_TOGGLE and PICKY_AD.
 
 LP.defaults = {
-    pick = { hint = true },
+    pick = { hint = true, openBoxes = false },   -- openBoxes: the box button also opens (loots) the picked boxes; off = it only picks
     finder = {
         enabled = false,
         autoInvite = false,

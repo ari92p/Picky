@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Changed: the box button in the window now only picks the boxes in your bags, it no longer opens (loots) them. Reason: people trade you boxes to pick and want them back closed. The old behavior is a setting: Settings > "Box button also opens picked boxes" (off by default). The count on the button and in the tooltip then counts only boxes still to pick.
 - Changed: the announcement placeholder is now `{zone}` (it was `{city}` before 1.4.0 and `{area}` in 1.4.0 and 1.4.1). Saved texts with the old names are changed once at load; a typed `{city}` or `{area}` still works.
 
 ## 1.4.1

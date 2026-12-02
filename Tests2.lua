@@ -1461,16 +1461,18 @@ T("pick: an unknown item whose tooltip is not readable yet is not cached as 'no 
 end)
 
 -- 14) The box list (minimap badge) ------------------------------------------------------------------------------------------------------
-local function BoxWorld(items, locks, skill, fn)   -- items["bag:slot"] = id, locks["bag:slot"] = true/false/nil
-    local keepSkill, keepEst = LP.Skill, LP.skillEstimated
+local function BoxWorld(items, locks, skill, fn, openBoxes)   -- items["bag:slot"] = id, locks["bag:slot"] = true/false/nil
+    local keepSkill, keepEst, keepOpen = LP.Skill, LP.skillEstimated, LP.db.pick.openBoxes
     LP.Skill = function() return skill end
     LP.skillEstimated = false
+    if openBoxes == nil then openBoxes = true end   -- most box list tests are about the full list: open boxes included
+    LP.db.pick.openBoxes = openBoxes
     local ok, err = pcall(function()
         PickWorld(items, locks, function(w)
             WithGame({ BagSlots = function(bag) return bag == 0 and 8 or 0 end }, function() fn(w) end)
         end)
     end)
-    LP.Skill, LP.skillEstimated = keepSkill, keepEst
+    LP.Skill, LP.skillEstimated, LP.db.pick.openBoxes = keepSkill, keepEst, keepOpen
     if not ok then error(err, 0) end
 end
 T("box list: open boxes first, then the highest skill you can pick, boxes that are too high only counted", function()
@@ -1484,6 +1486,21 @@ T("box list: open boxes first, then the highest skill you can pick, boxes that a
         eq(list[2].req, 125, "then the highest skill that can be picked")
         eq(list[3].req, 70, "then lower")
     end)
+end)
+T("box list: by default the box button only picks, boxes that are already open are left out", function()
+    eq(LP.defaults.pick.openBoxes, false, "default: off")
+    local items = { ["0:1"] = 4634, ["0:2"] = 4637, ["0:3"] = 4636 }
+    local locks = { ["0:1"] = true, ["0:2"] = false, ["0:3"] = true }
+    BoxWorld(items, locks, 300, function()
+        local list = LP.BoxList()
+        eq(#list, 2, "two locked boxes, the open one is not listed")
+        for _, e in ipairs(list) do eq(e.action, "pick", "only picking") end
+    end, false)
+    BoxWorld(items, locks, 300, function()
+        local list = LP.BoxList()
+        eq(#list, 3, "with the setting on the open box is listed too")
+        eq(list[1].action, "open", "first")
+    end, true)
 end)
 T("box list: unreadable tooltips are skipped, and a just-picked box counts as open", function()
     BoxWorld({ ["0:7"] = 4634, ["0:8"] = 4634 }, { ["0:7"] = nil, ["0:8"] = true }, 300, function()
