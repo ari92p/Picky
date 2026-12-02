@@ -168,8 +168,11 @@ local function Analyze(msg, isWhisper)
     local asked = HasTok(s, ASKER) or HasSub(s, ASKER_SUB) or s:find("?", 1, true) ~= nil   -- somebody really asks (a question mark too)
     local offersCan = not asked and HasSub(s:gsub("that can", "that"):gsub("who can", "who"), CAN_OFFER)
     local offerPhrase = not asked and HasSub(s, AD_NOASK)
+    -- "Schurke in SW der mit ... öffnen kann?": the place phrase ("schurke in ") only marks an ad when nothing asks; a question mark AFTER it asks
+    local place = s:find("schurke in ", 1, true) or s:find("rogue in ", 1, true)
+    local adText = (place and s:find("?", place, true)) and s:gsub("rogue in ", ""):gsub("schurke in ", "") or s   -- (a question BEFORE the phrase is an ad: "Kisten? Schurke in Og, einfach anschreiben")
     local isAd = msg:find("|Hspell:" .. tostring(LP.PICK_SPELL_ID), 1, true) ~= nil or HasTok(s, AD_TOK) or HasSub(s, AD_SUB) or offersCan or offerPhrase
-        or (not seek and (HasSub(s, CONTACT_SUB) or HasSub(s, AD_NOSEEK) or HasTok(s, AD_SOFT_TOK) or HasSub(s, AD_SOFT_SUB)))                    -- "Rogue 300 lockpicking, PM me for lockboxes"
+        or (not seek and (HasSub(s, CONTACT_SUB) or HasSub(adText, AD_NOSEEK) or HasTok(s, AD_SOFT_TOK) or HasSub(s, AD_SOFT_SUB)))                    -- "Rogue 300 lockpicking, PM me for lockboxes"
         or (not seek and rogue and ExplicitSkill(s) ~= nil)         -- a rogue stating HIS skill ("Rogue 300 lockpicking"), not asking for one
 
     local ok

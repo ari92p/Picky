@@ -299,7 +299,11 @@ local CHAT2 = {
     { "LF rogue", false, false },
     -- real case: a typo made "schurke in " (an ad phrase) out of a question; the question mark says somebody is asking
     { "schurke in if der mir [Eisenschließkassette] öffnen kann ?", false, true },   -- (the ad phrase "schurke in " is cancelled by "der mir")
-    { "Schurke in Orgrimmar, öffne alle Kisten", false, false },   -- the same phrase as a real ad (no question)
+    { "Schurke in Orgrimmar, öffne alle Kisten", false, false },
+    -- real case: "der mit" (a typo for "der mir"): the place phrase "schurke in " must not make an ad out of a question
+    { "schurke in sw der mit 2x [Starke Eisenschließkassette] öffnen kann?", false, true },
+    { "Rogue in SW who can open my 2x [Strong Iron Lockbox]?", false, true },
+    { "Schurke in SW öffnet alle Kisten für Trinkgeld, Interesse?", false, false },   -- a real ad that ends in a question: still an ad (öffnet, für Trinkgeld)   -- the same phrase as a real ad (no question)
     -- real case (yell): an advertisement that says "Can open all lockboxes"; "can" must not turn it into a request
     { "Nephz' lockpicking services are now available! Can open all lockboxes. Tips are accepted! :)", false, false },
     { "Lockpicking services are up, open lockboxes any time", false, false },        -- only "services are"
