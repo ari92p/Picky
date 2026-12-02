@@ -23,7 +23,52 @@ def strip(src):
     return src
 
 
+# Events at which the game rebuilds its action bars (stealth, forms, bar pages). Picky does not listen to them: reacting there once ended in
+# blocked action bars ("ADDON_ACTION_BLOCKED ... MultiBarBottomRight"), and it needs nothing from them.
+BAR_EVENTS = r'(UPDATE_STEALTH|UPDATE_SHAPESHIFT_FORM|UPDATE_SHAPESHIFT_FORMS|UPDATE_BONUS_ACTIONBAR|ACTIONBAR_\w+|UPDATE_MULTI_CAST_ACTIONBAR|UPDATE_OVERRIDE_ACTIONBAR|UPDATE_VEHICLE_ACTIONBAR|UPDATE_POSSESS_BAR|PET_BAR_\w+)'
+# Hooks into the game's code that Picky already has (a secure hook runs after the game's function and does not taint it): nothing new without a decision
+ALLOWED_HOOKS = ('hooksecurefunc(ChatFrameUtil, "InsertLink", InsertIntoPickyEdit)', 'hooksecurefunc("ChatEdit_InsertLink", InsertIntoPickyEdit)')
+# Blizzard's own frames: Picky never puts a script on them or hooks one
+BLIZZARD_FRAME = r'(UIParent|WorldFrame|Minimap\w*|TradeFrame|ContainerFrame\w*|Bank\w*Frame|MerchantFrame|MailFrame|AuctionHouseFrame|PlayerFrame|TargetFrame|PartyFrame|ChatFrame\d|ActionButton\d+|MultiBar\w+|MainActionBar|StanceBar|PetActionBar\w*|GameTooltip|EditModeManagerFrame)'
+
+
+def extra_rules(line):
+    """Rules for the addon code (not the tests). Returns the problems found in one line (comments already removed)."""
+    out = []
+    bare = re.sub(r'"[^"\n]*"', '""', line)   # the text inside quotes is no code
+    if re.search(r'\bLP\.On\(\s*"' + BAR_EVENTS + r'"', line) or re.search(r'RegisterEvent\(\s*"' + BAR_EVENTS + r'"', line):
+        out.append("do not listen to the events at which the game rebuilds its action bars (stealth, forms, bar pages)")
+    if "hooksecurefunc" in bare and not any(h in line for h in ALLOWED_HOOKS):
+        out.append("a new hooksecurefunc: Picky hooks only the two chat link functions; a new hook needs a decision (and a test)")
+    if re.search(r'\b' + BLIZZARD_FRAME + r'\s*[:.]\s*(HookScript|SetScript|SetAttribute|RegisterEvent|UnregisterEvent|Hide|Show|SetParent|ClearAllPoints|SetPoint)\b', bare):
+        out.append("do not call a script, attribute, event or layout function on one of Blizzard's frames")
+    if re.search(r'\b(MultiBar\w+|ActionButton\d+|MainActionBar|StanceBar|PetActionBar\w*|GamepadMainActionBar\w*)\b', bare) and "SCAN_TABLES" not in bare:
+        out.append("Picky's code does not use the action bar frames by name (the taint scan names them in strings only)")
+    return out
+
+
+def selftest():
+    """The rules must catch what they are for: every sample line has to be flagged, every allowed line must pass."""
+    must = [
+        'LP.On("UPDATE_STEALTH", function() end)', 'LP.On("ACTIONBAR_SLOT_CHANGED", f)', 'frame:RegisterEvent("UPDATE_SHAPESHIFT_FORM")',
+        'hooksecurefunc("ActionButton_Update", f)', 'hooksecurefunc(GameTooltip, "Show", f)', 'TradeFrame:HookScript("OnShow", f)',
+        'UIParent:SetScript("OnUpdate", f)', 'MultiBarBottomLeft:Hide()', 'local b = ActionButton1', 'MerchantFrame:SetPoint("TOP")',
+    ]
+    ok = [
+        'hooksecurefunc(ChatFrameUtil, "InsertLink", InsertIntoPickyEdit)', 'hooksecurefunc("ChatEdit_InsertLink", InsertIntoPickyEdit)',
+        'LP.On("PLAYER_REGEN_ENABLED", f)', 'local x = "MultiBarBottomLeft"', 'if TradeFrame and TradeFrame:IsShown() then', 'win:HookScript("OnShow", f)',
+        'local SCAN_TABLES = { "MainActionBar", "StanceBar" }',
+    ]
+    bad = [l for l in must if not extra_rules(l)] 
+    wrong = [l for l in ok if extra_rules(l)]
+    for l in bad: print("selftest: NOT flagged: " + l)
+    for l in wrong: print("selftest: flagged but allowed: " + l)
+    return 1 if bad or wrong else 0
+
+
 def main():
+    if "--selftest" in sys.argv:
+        return selftest()
     problems = []
     for path in sorted(glob.glob(os.path.join(ROOT, "*.lua"))):
         name = os.path.basename(path)
@@ -55,6 +100,9 @@ def main():
                 m2 = re.search(r'CreateFrame\(\s*"[^"]*"\s*,\s*[^,]+,\s*([^,]+),\s*"[^"]*Secure\w*Template', line)
                 if m2 and m2.group(1).strip() != "UIParent":
                     problems.append(f"{name}:{lineno}: a secure frame must be created on UIParent, not on {m2.group(1).strip()}")
+            if not is_test:
+                for msg in extra_rules(line):
+                    problems.append(f"{name}:{lineno}: {msg}")
             for m in re.finditer(r'\b_G(\.\w+|\[[^\]]+\])\s*=[^=]', line):
                 target = "_G" + m.group(1)
                 if is_test or not ALLOWED_G.match(target):

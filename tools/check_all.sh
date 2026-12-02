@@ -20,6 +20,8 @@ step "2. No game global is written (taint)"
 out=$(python3 tools/check_taint.py 2>&1); code=$?
 echo "$out" | head -1
 [ $code = 0 ] || { echo "$out" | tail -n +2 | sed 's/^/   /'; fail=1; }
+# the taint rules themselves: each one must flag what it is for (a rule that flags nothing would pass every run)
+out=$(python3 tools/check_taint.py --selftest 2>&1) || { echo "   rules: $out"; fail=1; }
 
 step "3. All tests"
 out=$(luajit tools/run_tests.lua 2>&1); code=$?
