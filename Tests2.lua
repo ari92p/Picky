@@ -256,8 +256,6 @@ local CHAT2 = {
     { "Rogue here for lockboxes", false, false },
     { "Rogue in Orgrimmar opening boxes", false, false },
     { "Rogue available, lockboxes, /w me", false, false },
-    { "Rogue dispo pour vos chests mp", false, false },                 -- French ad (a real hit from the game)
-    { "Rogue disponible pour vos coffres, mp moi", false, false },
     { "rogue lockpicking 300 whisper for chests", false, false },
     -- "LFW" = looking for work: a rogue offering himself (reported on CurseForge: "Rogue LFW Locking!" got invited)
     { "Rogue LFW Locking!", false, false },
