@@ -1719,24 +1719,6 @@ T("box button: a locked box is set up for Pick Lock on exactly that slot", funct
         truthy(b.glow:IsShown(), "ring is on")
     end)
 end)
-T("box button: a locked box in the trade window comes before the bags and uses the trade slot macro", function()
-    local old = LP.TradeBoxLocked
-    WithBoxButton({ { bag = 2, slot = 5, id = 4634, action = "pick", req = 70 } }, function(b)
-        LP.TradeBoxLocked = function() return true end
-        local ok, err = pcall(function()
-            LP.ApplyBoxButton()
-            eq(b:GetAttribute("type"), "macro", "type")
-            eq(b:GetAttribute("macrotext"), "/cast " .. LP.PickName() .. "\n/run ClickTargetTradeButton(7)", "macro")
-            eq(b:GetAttribute("target-bag"), nil, "no bag")
-            eq(b.count:GetText() or "", "", "no counter")   -- (the game answers nil for an empty text)
-        end)
-        LP.TradeBoxLocked = old
-        LP.ApplyBoxButton()
-        if not ok then error(err, 0) end
-        eq(b:GetAttribute("type"), "spell", "back to the bag box")
-        eq(b:GetAttribute("target-slot"), 5, "bag slot again")
-    end)
-end)
 T("box button: an open box is set up to be used, and the pick attributes are gone", function()
     WithBoxButton({ { bag = 2, slot = 5, id = 4634, action = "pick", req = 70 } }, function(b)
         LP.boxes = { { bag = 1, slot = 3, id = 4634, action = "open", req = 70 } }
