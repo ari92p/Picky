@@ -15,6 +15,7 @@ LP.NEWS = {
         },
         changed = {
           "The box button in the window only picks the boxes in your bags now. A new setting lets it open them too.",
+          "The announcement placeholder is now {zone} (it was {city}, later {area}). Saved texts are changed once, the old names still work.",
           "Picky leaves the group by itself only when you switch it on, and only when nobody else is in the group. The trade pop-up never takes you out of a group with others.",
         },
         fixed = {
@@ -31,6 +32,7 @@ LP.NEWS = {
         },
         changed = {
           "Der Kisten-Knopf im Fenster knackt jetzt nur noch die Kisten in deinen Taschen. Eine neue Einstellung lässt ihn sie auch öffnen.",
+          "Der Platzhalter in der Werbung heißt jetzt {zone} (vorher {city}, später {area}). Gespeicherte Texte werden einmal umgestellt, die alten Namen funktionieren weiter.",
           "Picky verlässt die Gruppe nur noch von selbst, wenn du es einschaltest, und nur wenn sonst niemand in der Gruppe ist. Das Pop-up nach dem Handel nimmt dich nie aus einer Gruppe mit anderen.",
         },
         fixed = {
@@ -38,6 +40,512 @@ LP.NEWS = {
           "Außer Dienst ist Gold aus einem Handel kein Trinkgeld mehr: kein Pop-up, kein Danke, keine Zählung.",
         },
       },
+    },
+    { version = "1.4.1",
+      en = { new = {}, changed = {
+          "The Chat filter's export now holds all built-in words of a group, followed by your own words, so you can translate the whole list and import it again.",
+        }, fixed = {} },
+      de = { new = {}, changed = {
+          "Der Export im Chat-Filter enthält jetzt alle eingebauten Wörter einer Gruppe, danach deine eigenen. So kannst du die ganze Liste übersetzen und wieder importieren.",
+        }, fixed = {} },
+    },
+    { version = "1.4.0",
+      en = {
+        new = {
+          "The Chat filter window (Settings > Chat filter, or /picky filter) shows every word the chat detection uses. You can add your own words, switch built-in ones off, and export or import them, so other languages work too.",
+          "\"Try a sentence\" in that window shows whether Picky takes a chat message for a request, and why or why not.",
+        },
+        changed = {
+          "A whispered message follows the same exclusions as public chat: offers of other rogues, group searches and sales are no requests when whispered either.",
+          "The announcement placeholder {city} is now {area}. Saved texts are changed once, the old name still works.",
+        },
+        fixed = {
+          "Capital letters like Ö were not lowercased, so \"Öffnet jemand meine Truhe?\" was not taken for a request.",
+          "Blocked action reports at the start of a fight (ActionButton:SetAttribute): Picky no longer hooks the game's tooltip handling.",
+        },
+      },
+      de = {
+        new = {
+          "Das Chat-Filter-Fenster (Einstellungen > Chat-Filter oder /picky filter) zeigt jedes Wort der Chat-Erkennung. Du kannst eigene Wörter hinzufügen, eingebaute abschalten sowie exportieren und importieren, so geht Picky auch in anderen Sprachen.",
+          "\"Satz ausprobieren\" in diesem Fenster zeigt, ob Picky eine Chat-Nachricht für eine Anfrage hält, und warum oder warum nicht.",
+        },
+        changed = {
+          "Geflüsterte Nachrichten folgen den gleichen Ausschlüssen wie der öffentliche Chat: Angebote anderer Schurken, Gruppensuchen und Verkäufe sind auch geflüstert keine Anfragen.",
+          "Der Platzhalter in der Werbung heißt jetzt {area} statt {city}. Gespeicherte Texte werden einmal umgestellt, der alte Name funktioniert weiter.",
+        },
+        fixed = {
+          "Große Buchstaben wie Ö wurden nicht klein gemacht, darum galt \"Öffnet jemand meine Truhe?\" nicht als Anfrage.",
+          "Meldungen über blockierte Aktionen am Kampfbeginn (ActionButton:SetAttribute): Picky hängt sich nicht mehr in die Tooltip-Verarbeitung des Spiels.",
+        },
+      },
+    },
+    { version = "1.3.4",
+      en = {
+        new = {
+          "New commands /picky taint, /picky guard, /picky block and /picky copy to find out what is behind a report of a blocked action.",
+        },
+        changed = {
+          "Picky shows its tooltips in its own tooltip and no longer writes the key binding names of the game. The keys still work, in the key binding list they show as PICKY_TOGGLE and PICKY_AD.",
+          "Picky also sleeps while you are stealthed, not only in a fight, and wakes up when the stealth ends.",
+        },
+        fixed = {},
+      },
+      de = {
+        new = {
+          "Neue Befehle /picky taint, /picky guard, /picky block und /picky copy, um herauszufinden, was hinter einer Meldung über eine blockierte Aktion steckt.",
+        },
+        changed = {
+          "Picky zeigt seine Tooltips in einem eigenen Tooltip und schreibt die Tastenbelegungs-Namen des Spiels nicht mehr. Die Tasten gehen weiter, in der Tastenliste heißen sie PICKY_TOGGLE und PICKY_AD.",
+          "Picky schläft auch im Schleichen, nicht nur im Kampf, und wacht auf, wenn das Schleichen endet.",
+        },
+        fixed = {},
+      },
+    },
+    { version = "1.3.3",
+      en = {
+        new = {
+          "Picky sleeps while you fight: its events are off, its timers wait, and the window, toast, click area and box button are gone. After the fight it wakes up and reads equipment, skill, group and bags once.",
+        },
+        changed = {
+          "Advertisements of other rogues (\"services are now available ... tips accepted\", \"can open all lockboxes\") are no longer taken for requests.",
+        },
+        fixed = {
+          "A reload or login in the middle of a fight no longer loses the login events.",
+        },
+      },
+      de = {
+        new = {
+          "Picky schläft, solange du kämpfst: Seine Ereignisse sind aus, seine Zeitgeber warten, und Fenster, Hinweis, Klickfläche und Kisten-Knopf sind weg. Nach dem Kampf wacht es auf und liest Ausrüstung, Skill, Gruppe und Taschen einmal neu.",
+        },
+        changed = {
+          "Werbung anderer Schurken (\"services are now available ... tips accepted\", \"can open all lockboxes\") gilt nicht mehr als Anfrage.",
+        },
+        fixed = {
+          "Ein Reload oder Login mitten im Kampf verliert die Login-Ereignisse nicht mehr.",
+        },
+      },
+    },
+    { version = "1.3.2",
+      en = { new = {}, changed = {}, fixed = {
+          "More advertisements of other rogues are no longer taken for requests, for example \"can open ...\" as a statement or \"tip whatever you want or nothing at all\".",
+          "Requests that were taken for advertisements are found again: a question mark counts as asking, and so do \"der mir\", \"die mir\" and \"meine\".",
+        } },
+      de = { new = {}, changed = {}, fixed = {
+          "Weitere Werbung anderer Schurken gilt nicht mehr als Anfrage, zum Beispiel \"can open ...\" als Aussage oder \"tip whatever you want or nothing at all\".",
+          "Anfragen, die für Werbung gehalten wurden, werden wieder erkannt: Ein Fragezeichen zählt als Fragen, ebenso \"der mir\", \"die mir\" und \"meine\".",
+        } },
+    },
+    { version = "1.3.1",
+      en = { new = {}, changed = {
+          "Safer in combat: the buttons that cast Pick Lock (right-click area, box button) no longer run any Picky code inside their click. This was the cause of blocked action bars in combat.",
+        }, fixed = {
+          "Which box is being picked is noticed when the cast starts. The guard against clicking twice while a pick runs is removed for now, so a second quick click can cancel the pick.",
+        } },
+      de = { new = {}, changed = {
+          "Sicherer im Kampf: Die Knöpfe, die Schlösser knacken (Rechtsklick-Fläche, Kisten-Knopf), führen in ihrem Klick keinen Picky-Code mehr aus. Das war die Ursache für blockierte Aktionsleisten im Kampf.",
+        }, fixed = {
+          "Welche Kiste gerade geknackt wird, merkt Picky beim Start des Zaubers. Der Schutz gegen doppeltes Klicken während des Knackens ist vorerst entfernt, ein zweiter schneller Klick kann das Knacken abbrechen.",
+        } },
+    },
+    { version = "1.3.0",
+      en = {
+        new = {
+          "The box button is back in the Picky window: one click picks or opens the next box, with cooldown swipe, tooltip and box count.",
+        },
+        changed = {
+          "In combat Picky no longer does anything with the mouse that could disturb Blizzard's UI.",
+        },
+        fixed = {
+          "Clicking the pick button over and over no longer cancels the running Pick Lock just before it finishes.",
+          "The box button no longer causes Lua errors from \"secret\" cast times in combat.",
+        },
+      },
+      de = {
+        new = {
+          "Der Kisten-Knopf ist zurück im Picky-Fenster: Ein Klick knackt oder öffnet die nächste Kiste, mit Abklingzeit, Tooltip und Kistenzahl.",
+        },
+        changed = {
+          "Im Kampf macht Picky mit der Maus nichts mehr, was Blizzards Oberfläche stören könnte.",
+        },
+        fixed = {
+          "Wildes Klicken auf den Knack-Knopf bricht das laufende Schloss knacken nicht mehr kurz vor dem Ende ab.",
+          "Der Kisten-Knopf verursacht keine Lua-Fehler mehr durch \"geheime\" Zauberzeiten im Kampf.",
+        },
+      },
+    },
+    { version = "1.2.9",
+      en = { new = {}, changed = {}, fixed = {
+          "A box that can be picked can be moved in your bags again. The click area over it swallowed every mouse button, now only the right button belongs to it.",
+        } },
+      de = { new = {}, changed = {}, fixed = {
+          "Eine Kiste, die man knacken kann, lässt sich in den Taschen wieder verschieben. Die Klickfläche darüber hat jede Maustaste verschluckt, jetzt gehört ihr nur noch die rechte.",
+        } },
+    },
+    { version = "1.2.8",
+      en = { new = {}, changed = {}, fixed = {
+          "The right-click pick on locked boxes in your bags is back. It had been taken out by mistake in 1.2.7.",
+        } },
+      de = { new = {}, changed = {}, fixed = {
+          "Das Knacken per Rechtsklick auf verschlossene Kisten in den Taschen ist zurück. Es war in 1.2.7 aus Versehen entfernt worden.",
+        } },
+    },
+    { version = "1.2.7",
+      en = { new = {}, changed = {
+          "Picky no longer puts a button over or next to your bags, because that blocked Blizzard's action bars in combat. The box count on the minimap button stays.",
+          "The box button in the window header was removed.",
+        }, fixed = {} },
+      de = { new = {}, changed = {
+          "Picky legt keinen Knopf mehr über oder neben deine Taschen, weil das Blizzards Aktionsleisten im Kampf blockiert hat. Die Kistenzahl am Minimap-Knopf bleibt.",
+          "Der Kisten-Knopf in der Kopfzeile des Fensters wurde entfernt.",
+        }, fixed = {} },
+    },
+    { version = "1.2.6",
+      en = { new = {}, changed = {}, fixed = {
+          "Lua error \"attempt to index local 'msg' (a secret string value)\": Picky now skips the \"secret\" values the client hands out in some situations, for example in combat.",
+        } },
+      de = { new = {}, changed = {}, fixed = {
+          "Lua-Fehler \"attempt to index local 'msg' (a secret string value)\": Picky überspringt jetzt die \"geheimen\" Werte, die der Client in manchen Situationen herausgibt, zum Beispiel im Kampf.",
+        } },
+    },
+    { version = "1.2.4",
+      en = { new = {}, changed = {}, fixed = {
+          "The pick click area kept coming back over boxes that were already picked, so a right-click did nothing (\"Invalid target\") and the tooltip flickered. It now hides when its box is no longer locked.",
+          "The box button no longer shows up over a closed window.",
+        } },
+      de = { new = {}, changed = {}, fixed = {
+          "Die Knack-Klickfläche kam immer wieder über bereits geknackte Kisten zurück, ein Rechtsklick tat nichts (\"Ungültiges Ziel\") und der Tooltip flackerte. Sie verschwindet jetzt, wenn ihre Kiste nicht mehr verschlossen ist.",
+          "Der Kisten-Knopf erscheint nicht mehr über einem geschlossenen Fenster.",
+        } },
+    },
+    { version = "1.2.3",
+      en = { new = {
+          "Each guide stage shows its level range, for example \"Level 30-40\".",
+        }, changed = {
+          "The leveling guide follows the Warcraft Tavern WoW Forever route now: stages 1-110, 110-150, 150-200, 200-250 and 250-300.",
+          "Burg Durnholde is the first spot for 150-200.",
+        }, fixed = {
+          "The guide no longer warns \"your level limits your skill\" when only the gear bonus reached the cap.",
+        } },
+      de = { new = {
+          "Jede Stufe der Anleitung zeigt ihren Stufenbereich, zum Beispiel \"Stufe 30-40\".",
+        }, changed = {
+          "Die Leveling-Anleitung folgt jetzt der Route der Warcraft Tavern für WoW Forever: Stufen 1-110, 110-150, 150-200, 200-250 und 250-300.",
+          "Burg Durnholde ist der erste Ort für 150-200.",
+        }, fixed = {
+          "Die Anleitung warnt nicht mehr \"dein Level begrenzt deinen Skill\", wenn nur der Ausrüstungsbonus das Limit erreicht hat.",
+        } },
+    },
+    { version = "1.2.2",
+      en = { new = {}, changed = {}, fixed = {
+          "Blocked action reports in combat (PickyFrame:Hide, SetPassThroughButtons): the buttons that cast Pick Lock no longer sit inside the Picky window or on the bag buttons.",
+        } },
+      de = { new = {}, changed = {}, fixed = {
+          "Meldungen über blockierte Aktionen im Kampf (PickyFrame:Hide, SetPassThroughButtons): Die Knöpfe, die Schlösser knacken, sitzen nicht mehr im Picky-Fenster oder auf den Taschenknöpfen.",
+        } },
+    },
+    { version = "1.2.1",
+      en = { new = {}, changed = {
+          "A number right before \"lockbox\" or \"junkbox\" counts as the required skill, so \"Suche Schurke für 175 Lockbox\" is recognised as skill 175.",
+        }, fixed = {
+          "The box button no longer causes a Lua error (IsEquippableItem) when it opens a box.",
+        } },
+      de = { new = {}, changed = {
+          "Eine Zahl direkt vor \"lockbox\" oder \"junkbox\" zählt als nötiger Skill, so wird \"Suche Schurke für 175 Lockbox\" als Skill 175 erkannt.",
+        }, fixed = {
+          "Der Kisten-Knopf verursacht keinen Lua-Fehler (IsEquippableItem) mehr, wenn er eine Kiste öffnet.",
+        } },
+    },
+    { version = "1.2.0",
+      en = { new = {
+          "A box button in the window header: one click does the next step on the next box in your bags. It shows the cooldown, a tooltip, and how many boxes you carry.",
+          "The minimap button shows the number of boxes in your bags.",
+        }, changed = {
+          "The skill bar in the window header is gone, the statistics line moved up into its place.",
+          "Less work in the background: Picky only listens to your own spell events, and the chat word lists are matched with patterns built once.",
+        }, fixed = {} },
+      de = { new = {
+          "Ein Kisten-Knopf in der Kopfzeile des Fensters: Ein Klick macht den nächsten Schritt an der nächsten Kiste in deinen Taschen. Er zeigt die Abklingzeit, einen Tooltip und wie viele Kisten du dabeihast.",
+          "Der Minimap-Knopf zeigt die Zahl der Kisten in deinen Taschen.",
+        }, changed = {
+          "Die Skill-Leiste in der Kopfzeile ist weg, die Statistikzeile ist an ihre Stelle gerückt.",
+          "Weniger Arbeit im Hintergrund: Picky hört nur noch auf deine eigenen Zauber-Ereignisse, und die Chat-Wortlisten werden mit einmal gebauten Mustern geprüft.",
+        }, fixed = {} },
+    },
+    { version = "1.1.3",
+      en = { new = {}, changed = {}, fixed = {
+          "The click area on a box now hides itself when combat starts. Before, it stayed on the bag button and Blizzard's bag code was blocked.",
+        } },
+      de = { new = {}, changed = {}, fixed = {
+          "Die Klickfläche auf einer Kiste versteckt sich jetzt, wenn ein Kampf beginnt. Vorher blieb sie auf dem Taschenknopf und Blizzards Taschen-Code wurde blockiert.",
+        } },
+    },
+    { version = "1.1.2",
+      en = { new = {}, changed = {
+          "Guide: the tips of the stages 100-150, 150-225 and 225-300 sit directly with the places they belong to. The tips block with the level note is shown first.",
+        }, fixed = {} },
+      de = { new = {}, changed = {
+          "Anleitung: Die Tipps der Stufen 100-150, 150-225 und 225-300 stehen direkt bei den Orten, zu denen sie gehören. Der Tipp-Block mit dem Level-Hinweis steht zuerst.",
+        }, fixed = {} },
+    },
+    { version = "1.1.1",
+      en = { new = {
+          "Guide: Lost Rigger Cove (Tanaris) and Tyr's Hand (Eastern Plaguelands) set a map pin too.",
+        }, changed = {}, fixed = {
+          "Buttons in the Test and Developer tabs fit their text, also for the longer German labels.",
+        } },
+      de = { new = {
+          "Anleitung: Auch Lost Rigger Cove (Tanaris) und Tyr's Hand (Östliche Pestländer) setzen eine Kartenmarkierung.",
+        }, changed = {}, fixed = {
+          "Knöpfe im Test- und Entwickler-Tab passen sich dem Text an, auch bei den längeren deutschen Beschriftungen.",
+        } },
+    },
+    { version = "1.1.0",
+      en = { new = {
+          "The guide page is rebuilt: each skill stage lists several places with zone, coordinates and a \"Map\" button that opens the world map and sets a pin. Horde and Alliance get their own places.",
+          "The stage buttons show your progress in that stage. A new tab \"All boxes\" lists every box by required skill, boxes above your skill are greyed out.",
+          "Tips are shown in a bronze frame with a sign for the kind: a warning, a tip or a note. A note tells you when your level holds your skill back.",
+        }, changed = {
+          "The skill bar in the window header shows what you can reach right now, the lower of your rank limit and your level limit.",
+        }, fixed = {} },
+      de = { new = {
+          "Die Anleitung ist neu gebaut: Jede Skill-Stufe listet mehrere Orte mit Zone, Koordinaten und einem \"Karte\"-Knopf, der die Weltkarte öffnet und eine Markierung setzt. Horde und Allianz haben eigene Orte.",
+          "Die Stufen-Knöpfe zeigen deinen Fortschritt in der Stufe. Ein neuer Reiter \"Alle Kisten\" listet jede Kiste nach nötigem Skill, Kisten über deinem Skill sind ausgegraut.",
+          "Tipps stehen in einem Bronze-Rahmen mit einem Zeichen für die Art: Warnung, Tipp oder Hinweis. Ein Hinweis sagt dir, wenn dein Level deinen Skill bremst.",
+        }, changed = {
+          "Die Skill-Leiste in der Kopfzeile zeigt, was du jetzt erreichen kannst, den niedrigeren Wert aus Rang-Grenze und Level-Grenze.",
+        }, fixed = {} },
+    },
+    { version = "1.0.22",
+      en = { new = {
+          "A request that a player splits into several short messages is recognised in any order, for example \"LF rogue\", \"for\", then the item link.",
+        }, changed = {}, fixed = {
+          "Running the self tests no longer taints game functions, which made Blizzard's own code (nameplates, unit frames) fail until the next /reload.",
+        } },
+      de = { new = {
+          "Eine Anfrage, die ein Spieler in mehrere kurze Nachrichten aufteilt, wird in jeder Reihenfolge erkannt, zum Beispiel \"LF rogue\", \"for\", dann der Gegenstandslink.",
+        }, changed = {}, fixed = {
+          "Die Selbsttests verunreinigen keine Spielfunktionen mehr. Das hatte Blizzards eigenen Code (Namensplaketten, Einheitenfenster) bis zum nächsten /reload scheitern lassen.",
+        } },
+    },
+    { version = "1.0.21",
+      en = { new = {}, changed = {}, fixed = {
+          "A customer who uses an offer word is no longer taken for an advertisement: \"can someone open my lockbox for free pls\" and \"any rogue available to open a lockbox?\" are requests again.",
+        } },
+      de = { new = {}, changed = {}, fixed = {
+          "Ein Kunde, der ein Angebotswort benutzt, gilt nicht mehr als Werbung: \"Kann mir jemand umsonst meine Kisten öffnen?\" ist wieder eine Anfrage.",
+        } },
+    },
+    { version = "1.0.20",
+      en = { new = {}, changed = {}, fixed = {
+          "Advertisements of other rogues that say they are looking for work (\"Rogue LFW Locking!\", \"for hire\") are no longer taken as requests, so Picky does not invite them. \"umsonst\" counts as an offer word too.",
+        } },
+      de = { new = {}, changed = {}, fixed = {
+          "Werbung anderer Schurken, die Arbeit suchen (\"Rogue LFW Locking!\", \"for hire\"), gilt nicht mehr als Anfrage, Picky lädt sie nicht mehr ein. \"umsonst\" zählt auch als Angebotswort.",
+        } },
+    },
+    { version = "1.0.19",
+      en = { new = {
+          "Guild chat can be read: \"Guild\" is in the \"Listen in\" menu (on by default).",
+          "\"Advertise in\" can include the guild: the Announce button then also posts into guild chat. It is never part of the default.",
+        }, changed = {
+          "The two menus only list what your character really has: the channels it joined, and the guild only when it is in one.",
+        }, fixed = {} },
+      de = { new = {
+          "Der Gildenchat kann gelesen werden: \"Gilde\" steht im Menü \"Mithören in\" (standardmäßig an).",
+          "\"Werben in\" kann die Gilde enthalten: Der Werbe-Knopf schreibt dann auch in den Gildenchat. Sie gehört nie zum Standard.",
+        }, changed = {
+          "Die beiden Menüs listen nur, was dein Charakter wirklich hat: die Kanäle, in denen er ist, und die Gilde nur, wenn er in einer ist.",
+        }, fixed = {} },
+    },
+    { version = "1.0.18",
+      en = { new = {
+          "A rogue who has not learned Pick Lock yet shows \"Lockpicking: not learned yet\" with skill 0 instead of a guess from the level. An alt no longer inherits the skill of your main.",
+          "A request that is split into two messages (\"LF rogue for\", then the item link a few seconds later) is taken as one request.",
+        }, changed = {
+          "Statistics, orders and the stored skill are shared by the whole account again. The per-character storage of the withdrawn 1.0.17 was taken back, existing entries are merged once.",
+          "The wait before leaving the group after the last trade is 5 seconds by default (was 10). The only slash command is /picky now.",
+        }, fixed = {} },
+      de = { new = {
+          "Ein Schurke, der Schloss knacken noch nicht gelernt hat, zeigt \"Schlossknacken: noch nicht gelernt\" mit Skill 0 statt einer Schätzung aus dem Level. Ein Zweitcharakter erbt den Skill des Hauptcharakters nicht mehr.",
+          "Eine Anfrage, die in zwei Nachrichten aufgeteilt ist (\"LF rogue for\", wenige Sekunden später der Gegenstandslink), wird als eine Anfrage genommen.",
+        }, changed = {
+          "Statistik, Aufträge und gespeicherter Skill gelten wieder für den ganzen Account. Die Speicherung pro Charakter der zurückgezogenen Version 1.0.17 wurde zurückgenommen, vorhandene Einträge werden einmal zusammengeführt.",
+          "Die Wartezeit vor dem Verlassen der Gruppe nach dem letzten Handel beträgt standardmäßig 5 Sekunden (vorher 10). Der einzige Slash-Befehl ist jetzt /picky.",
+        }, fixed = {} },
+    },
+    { version = "1.0.16",
+      en = { new = {
+          "A \"Channels\" section in the settings: \"Listen in\" chooses which chats Picky reads for requests (whispers are always read), \"Advertise in\" chooses where the Announce button posts.",
+        }, changed = {
+          "By default Picky advertises in the normal trade channel, not in the local one. New installations start with automatic inviting off.",
+        }, fixed = {
+          "Advertisements of other rogues (\"Rogue 300 lockpicking, PM me\", \"free lockbox opening\") are no longer taken as requests, so Picky does not invite other rogues.",
+        } },
+      de = { new = {
+          "Ein Abschnitt \"Kanäle\" in den Einstellungen: \"Mithören in\" legt fest, welche Chats Picky nach Anfragen liest (Flüstern wird immer gelesen), \"Werben in\" legt fest, wohin der Werbe-Knopf schreibt.",
+        }, changed = {
+          "Standardmäßig wirbt Picky im normalen Handelskanal, nicht im lokalen. Neue Installationen starten mit ausgeschaltetem automatischem Einladen.",
+        }, fixed = {
+          "Werbung anderer Schurken (\"Rogue 300 lockpicking, PM me\", \"free lockbox opening\") gilt nicht mehr als Anfrage, Picky lädt keine anderen Schurken mehr ein.",
+        } },
+    },
+    { version = "1.0.15",
+      en = { new = {}, changed = {}, fixed = {
+          "The Battered Chest (only from pickpocketing) has no lockpicking requirement, so it is never refused for a too low skill.",
+        } },
+      de = { new = {}, changed = {}, fixed = {
+          "Die Ramponierte Truhe (nur durch Taschendiebstahl) braucht keinen Skill, sie wird nie wegen zu niedrigem Skill abgelehnt.",
+        } },
+    },
+    { version = "1.0.14",
+      en = { new = {}, changed = {}, fixed = {
+          "Box skill values corrected against the item tooltips in WoW Forever: Ornate Bronze Lockbox 1, Heavy Bronze Lockbox 25, Eternium Lockbox 225 and Reinforced Locked Chest 250.",
+        } },
+      de = { new = {}, changed = {}, fixed = {
+          "Skill-Werte der Kisten anhand der Item-Tooltips in WoW Forever korrigiert: Verzierte Bronzekiste 1, Schwere Bronzekiste 25, Eterniumkiste 225 und Verstärkte verschlossene Truhe 250.",
+        } },
+    },
+    { version = "1.0.13",
+      en = { new = {}, changed = {}, fixed = {
+          "The Thorium Lockbox needs lockpicking 225, not 250, so requests for it are no longer refused at skill 225 to 249.",
+          "The word \"iron\" in chat only counts as a box hint when it stands alone, so \"ironforge\" no longer gives a skill estimate of 125.",
+        } },
+      de = { new = {}, changed = {}, fixed = {
+          "Die Thoriumkiste braucht Schlossknacken 225, nicht 250. Anfragen dafür werden bei Skill 225 bis 249 nicht mehr abgelehnt.",
+          "Das Wort \"iron\" im Chat zählt nur noch als Kistenhinweis, wenn es allein steht. \"Ironforge\" ergibt keine Skill-Schätzung von 125 mehr.",
+        } },
+    },
+    { version = "1.0.12",
+      en = { new = {}, changed = {}, fixed = {
+          "At a vendor you can sell a locked box again: while a vendor, bank, mail, auction house or guild bank window is open, the click area no longer covers your boxes.",
+          "An empty amount now shows \"0g\" instead of \"0k\".",
+        } },
+      de = { new = {}, changed = {}, fixed = {
+          "Beim Händler kannst du eine verschlossene Kiste wieder verkaufen: Solange ein Händler-, Bank-, Post-, Auktionshaus- oder Gildenbank-Fenster offen ist, liegt die Klickfläche nicht mehr auf den Kisten.",
+          "Ein leerer Betrag zeigt jetzt \"0g\" statt \"0k\".",
+        } },
+    },
+    { version = "1.0.11",
+      en = { new = {}, changed = {}, fixed = {
+          "A false request in public chat is gone: a message like \"suche ... sitze auf den Kisten\" was taken for a request. Without the word rogue, a public message now also needs an open or pick word.",
+        } },
+      de = { new = {}, changed = {}, fixed = {
+          "Eine falsche Anfrage im öffentlichen Chat ist weg: Eine Nachricht wie \"suche ... sitze auf den Kisten\" wurde für eine Anfrage gehalten. Ohne das Wort Schurke braucht eine öffentliche Nachricht jetzt auch ein Öffnen- oder Knacken-Wort.",
+        } },
+    },
+    { version = "1.0.10",
+      en = { new = {}, changed = {}, fixed = {
+          "On clients that only have the newer skill API, a fresh install did not find your lockpicking skill and fell back to the level estimate. Picky now reads the skill list through C_SkillInfo as well.",
+          "The lockpicking bonus from equipment (for example gloves with +4) is also read through a hidden tooltip when the normal data is empty.",
+        } },
+      de = { new = {}, changed = {}, fixed = {
+          "Bei Clients, die nur die neuere Skill-Schnittstelle haben, fand eine frische Installation deinen Schlossknacken-Skill nicht und schätzte ihn aus dem Level. Picky liest die Skill-Liste jetzt auch über C_SkillInfo.",
+          "Der Schlossknacken-Bonus von der Ausrüstung (zum Beispiel Handschuhe mit +4) wird auch über einen versteckten Tooltip gelesen, wenn die normalen Daten leer sind.",
+        } },
+    },
+    { version = "1.0.9",
+      en = { new = {}, changed = {
+          "The slash commands are trimmed to what players need: /lp (window), /lp duty and /lp stats.",
+        }, fixed = {} },
+      de = { new = {}, changed = {
+          "Die Slash-Befehle sind auf das gekürzt, was Spieler brauchen: /lp (Fenster), /lp duty und /lp stats.",
+        }, fixed = {} },
+    },
+    { version = "1.0.8",
+      en = { new = {
+          "Whispers that need a higher skill than yours get an automatic reply (never in public chat, once per request). The text is editable in the settings and can be switched off.",
+          "If someone you invited never joins the group but trades with you anyway, the order counts as accepted.",
+          "The request sound can be chosen in the settings (Whisper, Auction, Auction 2, Raid).",
+        }, changed = {
+          "The sparkle on locked boxes in the bags is gone. The German announcement default now reads \"Hi, biete ...\".",
+        }, fixed = {
+          "The login message shows the real version (it was stuck on 1.0.0).",
+        } },
+      de = { new = {
+          "Geflüsterte Anfragen, die mehr Skill brauchen als du hast, bekommen eine automatische Antwort (nie im öffentlichen Chat, einmal pro Anfrage). Der Text ist in den Einstellungen änderbar und lässt sich ausschalten.",
+          "Wenn jemand, den du eingeladen hast, nie der Gruppe beitritt, aber trotzdem mit dir handelt, gilt der Auftrag als angenommen.",
+          "Der Anfrage-Ton kann in den Einstellungen gewählt werden (Flüstern, Auktion, Auktion 2, Raid).",
+        }, changed = {
+          "Das Funkeln auf verschlossenen Kisten in den Taschen ist weg. Die deutsche Standard-Werbung beginnt jetzt mit \"Hi, biete ...\".",
+        }, fixed = {
+          "Die Login-Meldung zeigt die echte Version (sie hing auf 1.0.0).",
+        } },
+    },
+    { version = "1.0.7",
+      en = { new = {}, changed = {
+          "Announcements are click-only now: Shift-click the minimap button, or use the Announce button or /picky ad. The game blocks addons from posting to a channel on a timer, so the automatic repeat was removed.",
+        }, fixed = {} },
+      de = { new = {}, changed = {
+          "Die Werbung geht nur noch per Klick: Umschalt-Klick auf den Minimap-Knopf, der Werbe-Knopf oder /picky ad. Das Spiel blockiert Beiträge in einen Kanal per Zeitgeber, darum wurde die automatische Wiederholung entfernt.",
+        }, fixed = {} },
+    },
+    { version = "1.0.6",
+      en = { new = {}, changed = {
+          "The \"Announcement due\" popup from 1.0.5 is removed. A blocked announcement now only shows a red chat line.",
+        }, fixed = {} },
+      de = { new = {}, changed = {
+          "Das Fenster \"Werbung fällig\" aus 1.0.5 ist entfernt. Eine blockierte Werbung zeigt nur noch eine rote Chat-Zeile.",
+        }, fixed = {} },
+    },
+    { version = "1.0.5",
+      en = { new = {}, changed = {}, fixed = {
+          "The automatic announcement was blocked by the game and silently never sent while Picky reported it as posted. Picky now detects the block, and a blocked manual announcement shows a red message in chat.",
+        } },
+      de = { new = {}, changed = {}, fixed = {
+          "Die automatische Werbung wurde vom Spiel blockiert und nie gesendet, während Picky sie als gesendet meldete. Picky erkennt die Sperre jetzt, und eine blockierte manuelle Werbung zeigt eine rote Meldung im Chat.",
+        } },
+    },
+    { version = "1.0.4",
+      en = { new = {}, changed = {
+          "No more sound, flash or popup for requests that need a higher skill than yours. They still appear in the list.",
+        }, fixed = {} },
+      de = { new = {}, changed = {
+          "Kein Ton, Blinken oder Fenster mehr für Anfragen, die mehr Skill brauchen als du hast. Sie stehen weiter in der Liste.",
+        }, fixed = {} },
+    },
+    { version = "1.0.3",
+      en = { new = {
+          "A \"Trade complete\" popup after every trade with a customer, with or without a tip: click to thank and leave the group. Picky also leaves the group automatically after every completed trade.",
+          "A \"Box too high\" popup stays while the box is in the trade, a click tells the customer your skill is too low.",
+          "Chat detection reads explicit skill numbers like \"lockpick 175\" or \"skill 225+\".",
+        }, changed = {
+          "Popups are smart now: only one at a time, each stays only while it is still relevant and can always be closed with the X. Test mode is shown in the window title on every tab.",
+        }, fixed = {} },
+      de = { new = {
+          "Ein Fenster \"Handel abgeschlossen\" nach jedem Handel mit einem Kunden, mit oder ohne Trinkgeld: Ein Klick bedankt sich und verlässt die Gruppe. Picky verlässt die Gruppe auch automatisch nach jedem abgeschlossenen Handel.",
+          "Ein Fenster \"Kiste zu schwer\" bleibt, solange die Kiste im Handel liegt, ein Klick sagt dem Kunden, dass dein Skill zu niedrig ist.",
+          "Die Chat-Erkennung liest ausdrückliche Skill-Zahlen wie \"lockpick 175\" oder \"skill 225+\".",
+        }, changed = {
+          "Fenster sind jetzt schlau: immer nur eins, jedes bleibt nur, solange es noch gilt, und lässt sich immer mit dem X schließen. Der Testmodus steht auf jedem Reiter im Fenstertitel.",
+        }, fixed = {} },
+    },
+    { version = "1.0.2",
+      en = { new = {}, changed = {}, fixed = {
+          "Picky is listed for WoW Forever only now, no longer as Classic.",
+        } },
+      de = { new = {}, changed = {}, fixed = {
+          "Picky ist jetzt nur noch für WoW Forever eingetragen, nicht mehr als Classic.",
+        } },
+    },
+    { version = "1.0.1",
+      en = { new = {}, changed = {}, fixed = {
+          "The German leveling guide: Angor Fortress is in Ödland (Badlands).",
+        } },
+      de = { new = {}, changed = {}, fixed = {
+          "Die deutsche Leveling-Anleitung: Die Festung Angor liegt im Ödland.",
+        } },
+    },
+    { version = "1.0.0",
+      en = { new = {
+          "Right-click lockpicking on locked boxes in your bags and in the trade window.",
+          "Duty mode: detects lockpicking requests in chat (English and German), invites automatically, greets, thanks for tips and leaves the group. It also accepts invites from customers.",
+          "Trade-chat announcements with channel selection and placeholders, an order history with boxes, tips and time spent, a warning when a box needs more skill than you have, and a leveling guide in English and German.",
+        }, changed = {}, fixed = {} },
+      de = { new = {
+          "Schloss knacken per Rechtsklick auf verschlossene Kisten in deinen Taschen und im Handelsfenster.",
+          "Dienst-Modus: erkennt Anfragen zum Schlossknacken im Chat (Englisch und Deutsch), lädt automatisch ein, begrüßt, bedankt sich für Trinkgeld und verlässt die Gruppe. Er nimmt auch Einladungen von Kunden an.",
+          "Werbung im Handelschat mit Kanalauswahl und Platzhaltern, eine Auftragsliste mit Kisten, Trinkgeld und Zeitaufwand, eine Warnung, wenn eine Kiste mehr Skill braucht als du hast, und eine Leveling-Anleitung auf Englisch und Deutsch.",
+        }, changed = {}, fixed = {} },
     },
 }
 
@@ -58,6 +566,17 @@ end
 function LP.NewsLines(entry)
     if not entry then return {} end
     return (LP.isGerman and entry.de) or entry.en or {}
+end
+
+-- The entries newer than the version that was seen last (nil = never seen one: all of them), newest first. Whoever skips versions
+-- sees the changes of every version in between.
+function LP.NewsSince(seen)
+    local from = LP.VersionNumber(seen)
+    local list = {}
+    for _, e in ipairs(LP.NEWS) do
+        if not from or LP.VersionNumber(e.version) > from then list[#list + 1] = e end
+    end
+    return list
 end
 
 -- What to show for this version: its entry; in a build that is newer than the last released version (the entry was written before the

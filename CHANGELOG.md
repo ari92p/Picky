@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+- Changed: Picky no longer sleeps while you are stealthed, only in a fight. It does not touch Blizzard's UI any more (`/picky taint` shows nothing), so the reason for the stealth sleep is gone. Chat requests and the box count now work in stealth.
+- Changed: the Changelog window lists every version that is newer than the last one you saw, not only the newest, so nobody misses the changes of a skipped version. The Changelog button in the settings lists all versions back to 1.0.0.
+- Fixed: the box count (and the box button) could stay stale after a fight or a zone change: a recount whose timer got lost blocked all later ones until a reload. A waiting recount now counts for 3 seconds at most.
+- Fixed: the self tests no longer leave lines in the Test tab log.
+- Developer tab: the sound buttons and the test switches no longer overlap.
+
 ## 1.5.0
 - New: **several customers can be in the group at once.** The first one who joins is served first, the others wait in the group. They are greeted, a box and a tip go to the order of the player who trades with you, and when the first customer leaves the next one takes his place.
 - New: everyone who joins the group gets the greeting (duty mode and the greeting must be on), not only the customer of an order. Nobody is greeted twice.

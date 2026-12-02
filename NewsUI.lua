@@ -27,9 +27,9 @@ local CATEGORIES = {
     { key = "changed", label = function() return L["Changed"] end, color = "|cff5cb8ff" },
     { key = "fixed", label = function() return L["Fixed"] end, color = "|cffff9d00" },
 }
-function LP.NewsText()
+function LP.NewsText(seen)   -- seen: the version that was seen last (only newer ones are listed); nil = all
     local parts = {}
-    for _, e in ipairs(LP.NEWS) do
+    for _, e in ipairs(LP.NewsSince(seen)) do
         parts[#parts + 1] = "|cffffffff" .. L["Version"] .. " " .. e.version .. "|r\n"
         local lists = LP.NewsLines(e)
         for _, cat in ipairs(CATEGORIES) do
@@ -105,7 +105,7 @@ local function Build()
     f.never = cb
     f:SetScript("OnShow", function(self)
         self.never:SetChecked(LP.db and LP.db.newsNever and true or false)
-        self.text:SetText(LP.NewsText())
+        self.text:SetText(LP.NewsText(self.since))
         local h = self.text:GetStringHeight()
         self.child:SetHeight((type(h) == "number" and h or 400) + 8)
     end)
@@ -113,9 +113,11 @@ local function Build()
     frame = f
 end
 
-function LP.ShowNews()
+function LP.ShowNews(seen)   -- seen: only the versions newer than this one (nil = the whole list)
     if LP.SleepsNow() then return end
     Build()
+    frame.since = seen
+    if frame:IsShown() then frame:Hide() end   -- (so that OnShow builds the text again)
     frame:Show()
 end
 
@@ -130,9 +132,13 @@ function LP.ShowNewsOnce()
     local db = LP.db
     if not db or LP.selfTesting or db.newsSeen == LP.version then return end
     if LP.SleepsNow(true) then return end
+    local seen = db.newsSeen
     db.newsSeen = LP.version
     if db.newsNever then return end   -- "Never show this again"
-    if LP.NewsEntryToShow(LP.version) then LP.ShowNews() end
+    if not LP.NewsEntryToShow(LP.version) then return end
+    -- everything that is newer than the version seen last; a build that is older than the newest entry shows that one
+    if #LP.NewsSince(seen) == 0 then seen = LP.NEWS[2] and LP.NEWS[2].version end   -- nothing newer (a development build): the newest entry
+    LP.ShowNews(seen)
 end
 
 -- A new installation has nothing "new": the current version counts as seen. Everyone else (data from an older version) sees the news once.

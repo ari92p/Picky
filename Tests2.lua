@@ -3473,6 +3473,42 @@ T("news: version numbers and the lines in the language of the game", function()
     truthy(LP.NewsText():find(e.version, 1, true), "and the version")
     LP.SetLanguage(keep)
 end)
+T("news: the window lists every version that is newer than the last one seen (skipped versions are not lost)", function()
+    local all = LP.NewsSince(nil)
+    eq(#all, #LP.NEWS, "never seen one: every entry")
+    eq(#LP.NewsSince("0.0.1"), #LP.NEWS, "older than every entry: all of them")
+    eq(#LP.NewsSince(LP.NEWS[1].version), 0, "the newest one seen: nothing")
+    local from = LP.NEWS[3].version
+    local some = LP.NewsSince(from)
+    eq(#some, 2, "two newer than the third entry")
+    eq(some[1], LP.NEWS[1], "newest first")
+    eq(some[2], LP.NEWS[2], "and the one in between")
+    local text = LP.NewsText(from)
+    truthy(text:find(LP.NEWS[1].version, 1, true) and text:find(LP.NEWS[2].version, 1, true), "the text has both versions")
+    truthy(text:find("Version " .. from, 1, true) == nil and text:find("Version " .. LP.NEWS[4].version, 1, true) == nil, "but not the older ones")
+    truthy(LP.NewsText(nil):find("Version 1.0.0", 1, true) or LP.NewsText(nil):find(LP.L["Version"] .. " 1.0.0", 1, true), "without a last version the list goes back to the first one")
+    -- a version that is older than 1.0.0 in the list, and a new window text for every opening
+    local keepSeen, keepVersion, keepSelf, keepNever = LP.db.newsSeen, LP.version, LP.selfTesting, LP.db.newsNever
+    local ok, err = pcall(function()
+        LP.selfTesting, LP.db.newsNever = false, false
+        LP.version = LP.NEWS[1].version
+        LP.db.newsSeen = LP.NEWS[3].version
+        LP.ShowNewsOnce()
+        local f = LP.NewsFrame()
+        truthy(f:IsShown(), "shown")
+        eq(f.since, LP.NEWS[3].version, "only what is newer than the version seen last")
+        f:GetScript("OnShow")(f)   -- (the fake frame does not call it itself)
+        local shown = f.text:GetText() or ""
+        truthy(shown:find(LP.NEWS[2].version, 1, true), "the window text has the version in between")
+        truthy(shown:find(LP.L["Version"] .. " " .. LP.NEWS[3].version, 1, true) == nil, "and not the one seen last")
+        LP.HideNews()
+        LP.ShowNews()
+        eq(f.since, nil, "the button of the settings: the whole list")
+        LP.HideNews()
+    end)
+    LP.db.newsSeen, LP.version, LP.selfTesting, LP.db.newsNever = keepSeen, keepVersion, keepSelf, keepNever
+    if not ok then error(err, 0) end
+end)
 T("news: the window opens once after an update, not in a fight, not on a new installation", function()
     local db = LP.db
     local keep = { seen = db.newsSeen, never = db.newsNever, version = LP.version, selfTesting = LP.selfTesting, sleeps = LP.SleepsNow }
@@ -3491,7 +3527,7 @@ T("news: the window opens once after an update, not in a fight, not on a new ins
         falsy(f:IsShown(), "the second time: not shown")
         -- a development build (older than the newest entry) shows the newest entry
         LP.HideNews()
-        LP.version = "1.0.0"
+        LP.version = "1.2.5"   -- (no entry: that version had no change for players)
         db.newsSeen = "0.0.1"
         LP.ShowNewsOnce()
         truthy(f:IsShown(), "a build older than the newest entry: the newest entry is shown")
