@@ -1146,7 +1146,7 @@ local function BuildDebug(p)
     -- Tools: only usable in test mode
     local tools = CreateFrame("Frame", nil, p)
     tools:SetPoint("TOPLEFT", 0, -72)
-    tools:SetPoint("BOTTOMRIGHT", p, "TOPRIGHT", 0, -244)
+    tools:SetPoint("BOTTOMRIGHT", p, "TOPRIGHT", 0, -262)
     p.tools = tools
     p.toolButtons = {}
     local function ToolBtn(label, w, x, y, fn)
@@ -1189,7 +1189,7 @@ local function BuildDebug(p)
 
     -- Log: title, chat switch and "Clear log" in one header row directly above the field
     local lh = FS(p, "GameFontNormalSmall", L["Log"])
-    lh:SetPoint("TOPLEFT", 2, -252)
+    lh:SetPoint("TOPLEFT", 2, -268)
     local cb = CreateFrame("CheckButton", nil, p, "UICheckButtonTemplate")
     cb:SetSize(22, 22)
     cb:SetPoint("LEFT", lh, "RIGHT", 12, 0)
@@ -1199,7 +1199,7 @@ local function BuildDebug(p)
     cl:SetPoint("LEFT", cb, "RIGHT", 2, 0)
 
     local log = CreateFrame("ScrollingMessageFrame", nil, p)
-    log:SetPoint("TOPLEFT", 0, -276)
+    log:SetPoint("TOPLEFT", 0, -292)
     log:SetPoint("BOTTOMRIGHT", 0, 0)
     log:SetFontObject("GameFontHighlightSmall")
     log:SetJustifyH("LEFT")
@@ -1211,11 +1211,11 @@ local function BuildDebug(p)
     bg:SetAllPoints()
     bg:SetColorTexture(0, 0, 0, 0.45)
     p.log = log
-    Btn(p, L["Clear log"], 110, 298, -250, function()
+    Btn(p, L["Clear log"], 110, 298, -266, function()
         wipe(LP.debugLog)
         log:Clear()
     end)
-    Btn(p, L["Copy"], 90, 204, -250, function()
+    Btn(p, L["Copy"], 90, 204, -266, function()
         local lines = {}
         for i, line in ipairs(LP.debugLog) do
             lines[i] = (tostring(line):gsub("|cn[^:|]*:", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
