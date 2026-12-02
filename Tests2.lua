@@ -3205,7 +3205,7 @@ T("thanks: after the trade, whether or not Picky leaves; a new trade starts the 
             LP.requests = { a }
             LP.partner = "Anna"
             LP.HandleTradeComplete("Anna")
-            eq(#timers >= 1 and timers[#timers].d, 5, "a thank-you is planned, though Picky does not leave")
+            eq(#timers >= 1 and timers[#timers].d, 15, "a thank-you is planned, though Picky does not leave")
             Run()
             eq(sent.whispers[1] and sent.whispers[1].text, "TIP", "the thank-you for the tip is sent")
             -- a trade without a tip
@@ -3237,15 +3237,15 @@ T("thanks: after the trade, whether or not Picky leaves; a new trade starts the 
             LP.requests = { z }
             LP.ScheduleThanks("Zed")
             eq(#timers, n, "a customer who is not in the group (any more): nothing planned")
-            -- the wait: at least 5 seconds (the money of the trade must have arrived), longer when the leave delay is longer
+            -- the wait: at least 15 seconds (the money must have arrived, and a second box may follow), longer when the leave delay is longer
             local e = Request("Eli", "grouped", { tipTotal = 300, boxes = 1 })
             LP.requests = { e }
             db.finder.leaveDelay = 2
             LP.ScheduleThanks("Eli")
-            eq(timers[#timers].d, 5, "a short delay is lifted to 5 seconds")
-            db.finder.leaveDelay = 8
+            eq(timers[#timers].d, 15, "a short delay is lifted to 15 seconds")
+            db.finder.leaveDelay = 20
             LP.ScheduleThanks("Eli")
-            eq(timers[#timers].d, 8, "a longer delay is kept")
+            eq(timers[#timers].d, 20, "a longer delay is kept")
         end)
     end)
     LP.After, LP.db.finder.leaveDelay = keepAfter, keepDelay

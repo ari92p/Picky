@@ -898,15 +898,17 @@ end
 -- A trade finished successfully. With the customer in the group: show the "trade complete" toast
 -- (click = thank + leave) and make sure the group is left afterwards, whether or not there was a tip.
 -- The thank-you for a customer comes a few seconds after his trade, whether or not Picky leaves the group: waiting until he leaves
--- could be too late (he may be offline by then). A new trade of his in the meantime starts the wait again. At least 5 seconds,
--- so that the money of the trade has arrived (it is checked up to 4 seconds after the window closes).
+-- could be too late (he may be offline by then). A new trade of his in the meantime starts the wait again. At least 15 seconds: the money of
+-- the trade must have arrived (it is checked up to 4 seconds after the window closes), and a customer with a second box needs time to open the
+-- next trade (a thank-you after the first box sounded like a goodbye).
+local THANKS_WAIT = 15
 local thanksTokens = setmetatable({}, { __mode = "k" })
 function LP.ScheduleThanks(name)
     local r = name and LP.FindRequest(name)
     if not r or r.status ~= "grouped" then return end
     thanksTokens[r] = (thanksTokens[r] or 0) + 1
     local my = thanksTokens[r]
-    LP.After(math.max(LP.db.finder.leaveDelay or 5, 5), function()
+    LP.After(math.max(LP.db.finder.leaveDelay or 5, THANKS_WAIT), function()
         if thanksTokens[r] == my and r.status == "grouped" then LP.SendThanks(r) end
     end)
 end

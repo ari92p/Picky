@@ -509,7 +509,7 @@ M = [
     ("thanks: only for a customer in the group", "Finder.lua", '    if not r or r.status ~= "grouped" then return end\n    thanksTokens[r]', '    if not r then return end\n    thanksTokens[r]'),
     ("thanks: a new trade cancels it", "Finder.lua", "        if thanksTokens[r] == my and r.status == \"grouped\" then LP.SendThanks(r) end", "        if r.status == \"grouped\" then LP.SendThanks(r) end"),
     ("thanks: a customer who left is not thanked by the timer", "Finder.lua", "        if thanksTokens[r] == my and r.status == \"grouped\" then LP.SendThanks(r) end", "        if thanksTokens[r] == my then LP.SendThanks(r) end"),
-    ("thanks: the wait is at least 5 seconds", "Finder.lua", "math.max(LP.db.finder.leaveDelay or 5, 5)", "(LP.db.finder.leaveDelay or 5)"),
+    ("thanks: the wait is at least 15 seconds", "Finder.lua", "math.max(LP.db.finder.leaveDelay or 5, THANKS_WAIT)", "(LP.db.finder.leaveDelay or 5)"),
     ("thanks: the trade window cancels the planned thank-you", "Finder.lua", "    LP.CancelThanks(tradeName)   -- he trades again", "    -- he trades again"),
     ("thanks: cancelling counts up", "Finder.lua", "    if r then thanksTokens[r] = (thanksTokens[r] or 0) + 1 end", "    if r then thanksTokens[r] = thanksTokens[r] or 0 end"),
     ("reset: the statistics reset", "Core.lua", "    LP.db.stats = Copy(LP.defaults.stats)\n", ""),
