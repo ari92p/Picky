@@ -615,10 +615,12 @@ end
 function LP.RecountBoxes()
     if not LP.db or not LP.IsRogue() or LP.Off("count") then LP.boxes, LP.boxesTooHigh = {}, 0 else LP.boxes, LP.boxesTooHigh = LP.BoxList() end
 end
-local boxPending = false
+local boxPending, boxPendingAt = false, 0
+local BOX_PENDING_MAX = 3   -- a recount that never ran (its timer got lost) must not block all later ones
 function LP.RefreshBoxes()
-    if boxPending then return end
-    boxPending = true
+    local now = LP.Game.Time()
+    if boxPending and now - boxPendingAt < BOX_PENDING_MAX then return end
+    boxPending, boxPendingAt = true, now
     LP.After(0.2, function()
         boxPending = false
         LP.RecountBoxes()

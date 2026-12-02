@@ -82,6 +82,8 @@ M = [
     ("sleep: a closed window stays closed", "UI.lua", "    if not hiddenForFight then return end\n    hiddenForFight = false", "    hiddenForFight = false"),
     ("sleep: the chat words window closes for the fight", "UI.lua", "    if LP.HideWords then LP.HideWords() end\n", ""),
     ("sleep: the toast goes for the fight", "UI.lua", "    if LP.Toast and LP.Toast.Dismiss then LP.Toast.Dismiss() end\n", ""),
+    ("boxes: a lost recount timer blocks forever", "Pick.lua", "if boxPending and now - boxPendingAt < BOX_PENDING_MAX then return end", "if boxPending then return end"),
+    ("boxes: a waiting recount is scheduled again", "Pick.lua", "if boxPending and now - boxPendingAt < BOX_PENDING_MAX then return end", "if false then return end"),
     ("guard: pick buttons are guarded", "Pick.lua", "    LP.pickButtons[#LP.pickButtons + 1] = { b = b, target = target }\n    LP.GuardSecure(b)", "    LP.pickButtons[#LP.pickButtons + 1] = { b = b, target = target }"),
     ("guard: not in combat", "Pick.lua", "function LP.GuardSecure(b)\n    if LP.Game.InCombat() then return false end", "function LP.GuardSecure(b)"),
     ("guard: the snippet hides", "Pick.lua", 'if f then f:Hide() hid = hid + 1 end end', 'if f then f:Show() hid = hid + 1 end end'),

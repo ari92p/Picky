@@ -911,6 +911,25 @@ local function WithGame(mocks, fn)   -- replace calls into the game (LP.Game fie
     if not ok then error(err, 0) end
 end
 local function keys(list) local t = {} for _, e in ipairs(list) do t[#t + 1] = e.key end return table.concat(t, ",") end
+T("boxes: a recount whose timer got lost does not block the next ones", function()
+    local keepBoxes, keepHigh = LP.boxes, LP.boxesTooHigh
+    local timers, keepAfter, now = {}, LP.After, 1e9   -- far later than any earlier request, which may still be pending
+    LP.After = function(_, fn) timers[#timers + 1] = fn end
+    local ok, err = pcall(function()
+        WithGame({ Time = function() return now end }, function()
+            LP.RefreshBoxes()
+            LP.RefreshBoxes()
+            assert(#timers == 1, "a second request while one is waiting is not scheduled again (got " .. #timers .. ")")
+            now = now + 10   -- the timer never came due
+            LP.RefreshBoxes()
+            assert(#timers == 2, "a recount that never ran must not block the next one (got " .. #timers .. ")")
+        end)
+    end)
+    LP.After = keepAfter
+    for _, fn in ipairs(timers) do pcall(fn) end   -- let the pending ones run so the state is clean
+    LP.boxes, LP.boxesTooHigh = keepBoxes, keepHigh
+    if not ok then error(err, 0) end
+end)
 T("guide: Map button data goes through LP.Game and never sends anything", function()
     local opened, pinned
     WithGame({ OpenMap = function(id) opened = id return true end,
