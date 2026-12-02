@@ -781,6 +781,33 @@ local function FollowLocale(tbl, key, id)
 end
 LP.FollowLocale = FollowLocale
 
+-- The default greeting was shortened (1.4.2): a saved text that is still exactly the old default becomes the new default.
+-- (A text the player changed stays.)
+local OLD_WELCOME = {
+    "Hello! I'm ready. Please open a trade and put the box in the bottom slot (\"Will not be traded\"). Tips are welcome :)",
+    "Hallo! Ich bin bereit. Bitte öffne den Handel und lege die Kiste in den untersten Slot (\"Wird nicht getauscht\"). Trinkgeld ist willkommen :)",
+}
+function LP.MigrateWelcomeText(db)
+    local f = db and db.finder
+    if type(f) ~= "table" then return end
+    for _, old in ipairs(OLD_WELCOME) do
+        if f.welcomeText == old then f.welcomeText = LP.defaults.finder.welcomeText end
+    end
+end
+
+-- The default text for a trade without a tip changed twice before it was released: whoever saved one of those earlier defaults gets the new one.
+local OLD_NOTIP = {
+    "Thanks for trading! Enjoy the contents :)", "Danke fürs Handeln! Viel Spaß mit dem Inhalt :)",
+    "Anytime! Enjoy the contents :)", "Gerne jederzeit! Viel Spaß mit dem Inhalt :)",
+}
+function LP.MigrateNoTipText(db)
+    local f = db and db.finder
+    if type(f) ~= "table" then return end
+    for _, old in ipairs(OLD_NOTIP) do
+        if f.thanksNoTipText == old then f.thanksNoTipText = LP.defaults.finder.thanksNoTipText end
+    end
+end
+
 -- The placeholder {city} was renamed {area} (1.4.0) and then {zone}. Saved texts with either old name are changed once (db.zoneMigrated).
 function LP.MigrateZoneName(db)
     if db.zoneMigrated then return end
@@ -849,6 +876,8 @@ LP.On("ADDON_LOADED", function(_, name)
     if LP.db.ad.text == "Schurke knackt Schlösser/Kisten (Skill {skill})! Schreib mir die Kiste ins Flüstern - Trinkgeld willkommen :)" then
         LP.db.ad.text = LP.defaults.ad.text
     end
+    LP.MigrateWelcomeText(LP.db)
+    LP.MigrateNoTipText(LP.db)
     FollowLocale(LP.db.finder, "welcomeText", "default.welcome")
     FollowLocale(LP.db.finder, "thanksText", "default.thanks")
     FollowLocale(LP.db.finder, "thanksNoTipText", "default.thanksNoTip")

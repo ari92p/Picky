@@ -3343,6 +3343,42 @@ T("reset: all settings go back to the defaults, the data stays; the statistics r
     db.pick, db.finder, db.ad, db.ui, db.stats = keep.pick, keep.finder, keep.ad, keep.ui, keep.stats
     if not ok then error(err, 0) end
 end)
+T("greeting text: a saved old default becomes the new default, an own text stays", function()
+    local keep = LP.db.finder.welcomeText
+    local ok, err = pcall(function()
+        local db = { finder = { welcomeText = "Hallo! Ich bin bereit. Bitte öffne den Handel und lege die Kiste in den untersten Slot (\"Wird nicht getauscht\"). Trinkgeld ist willkommen :)" } }
+        LP.MigrateWelcomeText(db)
+        eq(db.finder.welcomeText, LP.defaults.finder.welcomeText, "the old German default is replaced")
+        db.finder.welcomeText = "Hello! I'm ready. Please open a trade and put the box in the bottom slot (\"Will not be traded\"). Tips are welcome :)"
+        LP.MigrateWelcomeText(db)
+        eq(db.finder.welcomeText, LP.defaults.finder.welcomeText, "the old English default is replaced")
+        db.finder.welcomeText = "Moin! Kiste rein."
+        LP.MigrateWelcomeText(db)
+        eq(db.finder.welcomeText, "Moin! Kiste rein.", "an own text stays")
+        LP.MigrateWelcomeText({})
+        LP.MigrateWelcomeText({ finder = "damaged" })
+        LP.MigrateWelcomeText(nil)
+        falsy(LP.L["default.welcome"]:find("ready", 1, true) or LP.L["default.welcome"]:find("bereit", 1, true), "the new default has no 'ready'")
+        falsy(LP.L["default.welcome"]:find("Wird nicht getauscht", 1, true) or LP.L["default.welcome"]:find("Will not be traded", 1, true), "and no hint about the slot name")
+    end)
+    LP.db.finder.welcomeText = keep
+    if not ok then error(err, 0) end
+end)
+T("no-tip text: an earlier default becomes the new default, an own text stays", function()
+    local db = { finder = { thanksNoTipText = "Gerne jederzeit! Viel Spaß mit dem Inhalt :)" } }
+    LP.MigrateNoTipText(db)
+    eq(db.finder.thanksNoTipText, LP.defaults.finder.thanksNoTipText, "an earlier German default is replaced")
+    for _, old in ipairs({ "Thanks for trading! Enjoy the contents :)", "Danke fürs Handeln! Viel Spaß mit dem Inhalt :)", "Anytime! Enjoy the contents :)" }) do
+        db.finder.thanksNoTipText = old
+        LP.MigrateNoTipText(db)
+        eq(db.finder.thanksNoTipText, LP.defaults.finder.thanksNoTipText, "replaced: " .. old)
+    end
+    db.finder.thanksNoTipText = "Tschüss!"
+    LP.MigrateNoTipText(db)
+    eq(db.finder.thanksNoTipText, "Tschüss!", "an own text stays")
+    LP.MigrateNoTipText({})
+    LP.MigrateNoTipText(nil)
+end)
 T("whole names: group members come with both parts of their name", function()
     local keepIn = LP.InGroup
     LP.InGroup = function() return true end

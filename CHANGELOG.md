@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Changed: the default greeting is shorter: "Hello! Please open a trade and put the box in the bottom slot. Tips are welcome :)" (German: "Hallo! Bitte öffne den Handel und lege die Kiste in den untersten Slot. Trinkgeld ist willkommen :)"). A saved greeting that is still exactly the old default becomes the new one; a changed text stays.
 - New: two buttons at the end of the settings: "Reset all settings" (every setting back to the default; statistics, orders, your own chat words, the ignore list and the window position stay) and "Reset statistics" (the counters to zero). Each asks first: a second click within 4 seconds does it, and a chat message says it is done.
 - Changed: the default thank-you for a trade without a tip is now "Enjoy the contents! Have a nice day :)" (German: "Viel Spaß mit dem Inhalt! Schönen Tag noch :)").
 - Fixed: the thank-you comes a few seconds after the trade (at least 5), also when Picky does not leave the group. Before, with "Leave the group automatically" off it came only when the customer left, which could be too late. Another trade of the customer starts the wait again.

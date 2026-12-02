@@ -1023,12 +1023,24 @@ local function BuildSettings(p)
     Section(L["Announcement"])
     Edit(L["Text ({skill} = skill, {pick} = spell link, {zone} = current zone; links can be inserted with Shift-click)"], "ad", "text")
 
-    -- Reset: two buttons at the very end; a click asks, a second click within 4 seconds does it
-    y = y - 6
-    local function ResetButton(label, x, w, action)
+    -- Reset: its own section at the very end. A click asks, a second click within 4 seconds does it.
+    -- Each button is as wide as the longer of its two texts (the question is longer than the name in some languages).
+    Section(L["Reset"])
+    local function ResetButton(label, action)
         local b = CreateFrame("Button", nil, child, "UIPanelButtonTemplate")
-        b:SetSize(w, 24)
-        b:SetPoint("TOPLEFT", x, y)
+        b:SetHeight(24)
+        b:SetPoint("TOPLEFT", 4, y)
+        local ask = L["Really? Click again"]
+        local fs = b.GetFontString and b:GetFontString()
+        local w = 160
+        if fs and fs.GetStringWidth then
+            b:SetText(ask)
+            local w1 = fs:GetStringWidth() or 0
+            b:SetText(label)
+            local w2 = fs:GetStringWidth() or 0
+            w = math.max(w, math.ceil(math.max(w1, w2)) + 28)
+        end
+        b:SetWidth(math.min(w, 380))
         b:SetText(label)
         local armed
         b:SetScript("OnClick", function(self)
@@ -1038,15 +1050,15 @@ local function BuildSettings(p)
                 action()
             else
                 armed = GetTime()
-                self:SetText(L["Really? Click again"])
+                self:SetText(ask)
                 LP.After(4, function() if armed and GetTime() - armed >= 4 then armed = nil self:SetText(label) end end)
             end
         end)
+        y = y - 30
         return b
     end
-    ResetButton(L["Reset all settings"], 0, 190, function() LP.ResetSettings() end)
-    ResetButton(L["Reset statistics"], 198, 170, function() LP.ResetStats() end)
-    y = y - 30
+    ResetButton(L["Reset all settings"], function() LP.ResetSettings() end)
+    ResetButton(L["Reset statistics"], function() LP.ResetStats() end)
 
     child:SetHeight(-y + 20)
 end

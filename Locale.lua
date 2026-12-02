@@ -7,7 +7,7 @@ local ADDON, LP = ...
 
 -- English texts for identifier keys (all other keys are already the English text)
 local EN = {
-    ["default.welcome"] = "Hello! I'm ready. Please open a trade and put the box in the bottom slot (\"Will not be traded\"). Tips are welcome :)",
+    ["default.welcome"] = "Hello! Please open a trade and put the box in the bottom slot. Tips are welcome :)",
     ["default.thanks"] = "Thank you so much for the tip! Enjoy the contents :)",
     ["default.thanksNoTip"] = "Enjoy the contents! Have a nice day :)",
     ["default.ad"] = "Hi, offering {pick} {skill}! Whisper me or just invite me! Tips welcome :)",
@@ -26,7 +26,7 @@ local DE = {
     ["Picky window"] = "Picky-Fenster",
     ["Picky sleeps while you fight. Try again after the fight."] = "Picky schläft im Kampf. Versuche es nach dem Kampf noch einmal.",
     ["Announce service in trade chat"] = "Dienst im Handelschat ankündigen",
-    ["default.welcome"] = "Hallo! Ich bin bereit. Bitte öffne den Handel und lege die Kiste in den untersten Slot (\"Wird nicht getauscht\"). Trinkgeld ist willkommen :)",
+    ["default.welcome"] = "Hallo! Bitte öffne den Handel und lege die Kiste in den untersten Slot. Trinkgeld ist willkommen :)",
     ["default.thanks"] = "Vielen Dank für das Trinkgeld! Viel Spaß mit dem Inhalt :)",
     ["default.thanksNoTip"] = "Viel Spaß mit dem Inhalt! Schönen Tag noch :)",
     ["default.ad"] = "Hi, biete {pick} {skill}! Flüstert oder ladet mich einfach ein! Trinkgeld willkommen :)",
