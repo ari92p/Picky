@@ -1,4 +1,4 @@
--- Picky / NewsUI.lua : the window "What's new". It opens once, when the Picky window is opened for the first time after an update
+-- Picky / NewsUI.lua : the Changelog window. It opens once, when the Picky window is opened for the first time after an update
 -- (not at login), and from the button in the settings. News.lua has the texts.
 local ADDON, LP = ...
 local L = LP.L
@@ -21,7 +21,7 @@ local function Solid(f)
 end
 
 -- The text of the window: every version (newest first) with the three lists "New", "Changed", "Fixed" (a list without points is left out).
--- Every point is one line: the title in gold, then the sentence.
+-- Every point is a sentence with a bullet, a blank line between the points.
 local CATEGORIES = {
     { key = "new", label = function() return L["New"] end, color = "|cff4de88a" },
     { key = "changed", label = function() return L["Changed"] end, color = "|cff5cb8ff" },
@@ -37,9 +37,9 @@ function LP.NewsText()
             if list and #list > 0 then
                 parts[#parts + 1] = cat.color .. cat.label() .. "|r"
                 for _, item in ipairs(list) do
-                    parts[#parts + 1] = "|cffffd100" .. item[1] .. "|r  " .. item[2]
+                    parts[#parts + 1] = "|cffffd100-|r " .. item
+                    parts[#parts + 1] = ""
                 end
-                parts[#parts + 1] = ""
             end
         end
     end
@@ -53,7 +53,7 @@ local function Build()
     if templ then
         f.onCloseCallback = function() f:Hide() return false end
         if ButtonFrameTemplate_HidePortrait then pcall(ButtonFrameTemplate_HidePortrait, f) end
-        pcall(f.SetTitle, f, L["Picky: what's new"])
+        pcall(f.SetTitle, f, L["Picky: Changelog"])
         if f.Inset then
             f.Inset:ClearAllPoints()
             f.Inset:SetPoint("TOPLEFT", 4, -24)
@@ -66,7 +66,7 @@ local function Build()
                 tile = true, tileSize = 32, edgeSize = 16, insets = { left = 5, right = 5, top = 5, bottom = 5 } })
         end
         Solid(f)
-        local title = FS(f, "GameFontNormalLarge", L["Picky: what's new"])
+        local title = FS(f, "GameFontNormalLarge", L["Picky: Changelog"])
         title:SetPoint("TOPLEFT", 16, -14)
         local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
         close:SetPoint("TOPRIGHT", -2, -2)
@@ -85,7 +85,7 @@ local function Build()
 
     local sf = CreateFrame("ScrollFrame", "PickyNewsScroll", f, "UIPanelScrollFrameTemplate")
     sf:SetPoint("TOPLEFT", 16, -40)
-    sf:SetPoint("BOTTOMRIGHT", -34, 16)
+    sf:SetPoint("BOTTOMRIGHT", -34, 44)
     local child = CreateFrame("Frame", nil, sf)
     child:SetSize(370, 400)
     sf:SetScrollChild(child)
@@ -95,7 +95,16 @@ local function Build()
     f.text:SetJustifyV("TOP")
     if f.text.SetSpacing then f.text:SetSpacing(3) end
     f.child = child
+    -- "Never show this again": the window then does not open by itself any more (the button in the settings still opens it)
+    local cb = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+    cb:SetSize(24, 24)
+    cb:SetPoint("BOTTOMLEFT", 14, 12)
+    cb:SetScript("OnClick", function(self) LP.db.newsNever = self:GetChecked() and true or false end)
+    local cbText = FS(f, "GameFontHighlight", L["Never show this again"])
+    cbText:SetPoint("LEFT", cb, "RIGHT", 4, 0)
+    f.never = cb
     f:SetScript("OnShow", function(self)
+        self.never:SetChecked(LP.db and LP.db.newsNever and true or false)
         self.text:SetText(LP.NewsText())
         local h = self.text:GetStringHeight()
         self.child:SetHeight((type(h) == "number" and h or 400) + 8)
@@ -122,6 +131,7 @@ function LP.ShowNewsOnce()
     if not db or LP.selfTesting or db.newsSeen == LP.version then return end
     if LP.SleepsNow(true) then return end
     db.newsSeen = LP.version
+    if db.newsNever then return end   -- "Never show this again"
     if LP.NewsEntryToShow(LP.version) then LP.ShowNews() end
 end
 

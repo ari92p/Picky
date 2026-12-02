@@ -41,7 +41,11 @@ local function NewFrame(name)
     setmetatable(f, { __index = function(t, k)
         if type(k) ~= "string" or not k:find("^%u") then return nil end   -- methods are CamelCase; a lowercase name is a plain field (nil when unset, as in the game)
         if NUMERIC[k] then return function() return NUMERIC[k] end end
-        if FALSY[k] then return function(self) if k == "IsShown" or k == "IsVisible" then return self.__shown end return false end end
+        if FALSY[k] then return function(self)
+            if k == "IsShown" or k == "IsVisible" then return self.__shown end
+            if k == "GetChecked" then return rawget(self, "__checked") or false end   -- a check box keeps what was set
+            return false
+        end end
         return function(self, ...)
             if k == "SetScript" then self.__scripts[(...)] = select(2, ...) return end
             if k == "HookScript" then
@@ -56,6 +60,7 @@ local function NewFrame(name)
             if k == "Show" then self.__shown = true return end
             if k == "Hide" then self.__shown = false return end
             if k == "SetShown" then self.__shown = (...) and true or false return end
+            if k == "SetChecked" then rawset(self, "__checked", (...) and true or false) return end
             if k == "SetText" then self.__text = tostring((...)) return end
             if k == "GetText" then return self.__text end
             if k == "GetName" then return self.__name end

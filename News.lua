@@ -1,46 +1,41 @@
--- Picky / News.lua : what is new, for the players (the window "What's new" shows it once after an update, and from the settings).
+-- Picky / News.lua : what is new, for the players (the Changelog window shows it once after an update, and from the settings).
 -- Newest version first. Short and written for players; the long list for developers is CHANGELOG.md.
 -- When a version is released: add its entry here (a test fails when the version of Picky.toc is newer than the newest entry).
 local ADDON, LP = ...
 
--- Per version, per language: three lists, "new", "changed", "fixed"; every point is { short title, ONE short sentence }.
--- Few points, so that it is read.
+-- Per version, per language: three lists, "new", "changed", "fixed"; every point is one sentence for the player.
 LP.NEWS = {
     { version = "1.5.0",
       en = {
         new = {
-          { "Several customers", "They can be in the group at once, the first one is served first." },
-          { "Greeting for everyone", "Everyone who joins the group gets it." },
-          { "Thank-you without tip", "Its own text, sent right after the trade." },
-          { "Yell", "A new place to advertise." },
-          { "Reset", "Buttons for the settings and the statistics." },
+          "Several customers can be in the group at once. The first one is served first, the others wait in the group.",
+          "Everyone who joins the group gets the greeting, not only the players Picky invited.",
+          "New text for a trade without a tip (Settings > Messages). The thank-you comes a few seconds after the trade.",
+          "New: yell as a place to advertise. New: buttons to reset the settings and the statistics (Settings, at the end).",
         },
         changed = {
-          { "Box button", "It only picks. Opening is a setting." },
-          { "Leaving the group", "Only if you switch it on and nobody else is in it." },
+          "The box button in the window only picks the boxes in your bags now. A new setting lets it open them too.",
+          "Picky leaves the group by itself only when you switch it on, and only when nobody else is in the group. The trade pop-up never takes you out of a group with others.",
         },
         fixed = {
-          { "Whole names", "Invites and whispers work without \"player not online\"." },
-          { "Off duty", "Gold from a trade is no tip any more." },
-          { "Trade pop-up", "It no longer takes you out of a group with others." },
+          "Invites and whispers use the whole name of a player. Before, the short name could fail (\"player not online\").",
+          "Off duty, gold from a trade is no tip any more: no pop-up, no thank-you, not counted.",
         },
       },
       de = {
         new = {
-          { "Mehrere Kunden", "Sie können gleichzeitig in der Gruppe sein, der erste wird zuerst bedient." },
-          { "Begrüßung für alle", "Jeder, der der Gruppe beitritt, bekommt sie." },
-          { "Danke ohne Trinkgeld", "Eigener Text, gleich nach dem Handel gesendet." },
-          { "Schreien", "Ein neuer Ort für die Werbung." },
-          { "Zurücksetzen", "Knöpfe für die Einstellungen und die Statistik." },
+          "Mehrere Kunden können gleichzeitig in der Gruppe sein. Der erste wird zuerst bedient, die anderen warten in der Gruppe.",
+          "Jeder, der der Gruppe beitritt, bekommt die Begrüßung, nicht nur die Spieler, die Picky eingeladen hat.",
+          "Neuer Text für einen Handel ohne Trinkgeld (Einstellungen > Nachrichten). Das Danke kommt ein paar Sekunden nach dem Handel.",
+          "Neu: Schreien als Ort für die Werbung. Neu: Knöpfe zum Zurücksetzen der Einstellungen und der Statistik (Einstellungen, ganz unten).",
         },
         changed = {
-          { "Kisten-Knopf", "Er knackt nur noch. Öffnen ist eine Einstellung." },
-          { "Gruppe verlassen", "Nur wenn du es einschaltest und sonst niemand drin ist." },
+          "Der Kisten-Knopf im Fenster knackt jetzt nur noch die Kisten in deinen Taschen. Eine neue Einstellung lässt ihn sie auch öffnen.",
+          "Picky verlässt die Gruppe nur noch von selbst, wenn du es einschaltest, und nur wenn sonst niemand in der Gruppe ist. Das Pop-up nach dem Handel nimmt dich nie aus einer Gruppe mit anderen.",
         },
         fixed = {
-          { "Ganze Namen", "Einladen und Flüstern ohne \"Spieler nicht online\"." },
-          { "Außer Dienst", "Gold aus einem Handel ist kein Trinkgeld mehr." },
-          { "Handel-Pop-up", "Es nimmt dich nicht mehr aus einer Gruppe mit anderen." },
+          "Einladungen und Flüstern nutzen den ganzen Namen eines Spielers. Vorher konnte der kurze Name scheitern (\"Spieler nicht online\").",
+          "Außer Dienst ist Gold aus einem Handel kein Trinkgeld mehr: kein Pop-up, kein Danke, keine Zählung.",
         },
       },
     },

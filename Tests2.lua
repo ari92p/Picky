@@ -3426,14 +3426,11 @@ T("news: the texts are complete and the newest entry is not older than the versi
             eq(#de, #en, e.version .. ": " .. cat .. ": as many German points as English ones")
             total = total + #en
             for i, item in ipairs(en) do
-                truthy(type(item[1]) == "string" and #item[1] > 2 and #item[1] <= 30, e.version .. ": " .. cat .. " English title " .. i)
-                truthy(type(item[2]) == "string" and #item[2] > 10 and #item[2] <= 90, e.version .. ": " .. cat .. " English sentence " .. i .. " (short)")
-                local d = de[i]
-                truthy(d and type(d[1]) == "string" and #d[1] > 2 and #d[1] <= 30, e.version .. ": " .. cat .. " German title " .. i)
-                truthy(d and type(d[2]) == "string" and #d[2] > 10 and #d[2] <= 90, e.version .. ": " .. cat .. " German sentence " .. i .. " (short)")
+                truthy(type(item) == "string" and #item > 10 and #item <= 240, e.version .. ": " .. cat .. " English point " .. i)
+                truthy(type(de[i]) == "string" and #de[i] > 10 and #de[i] <= 260, e.version .. ": " .. cat .. " German point " .. i)
             end
         end
-        truthy(total >= 1 and total <= 14, e.version .. ": few points in all (it should be read), not " .. total)
+        truthy(total >= 1 and total <= 14, e.version .. ": not too many points in all (it should be read), not " .. total)
         if last then truthy(LP.VersionNumber(e.version) < last, "newest first: " .. e.version) end
         last = LP.VersionNumber(e.version)
     end
@@ -3458,16 +3455,15 @@ T("news: version numbers and the lines in the language of the game", function()
     local keep = LP.db.lang
     LP.SetLanguage("de")
     eq(LP.NewsLines(e), e.de, "German")
-    truthy(LP.NewsText():find(e.de.fixed[1][1], 1, true), "the window text has the German title")
-    truthy(LP.NewsText():find(e.de.fixed[1][2], 1, true), "and the German sentence")
+    truthy(LP.NewsText():find(e.de.fixed[1], 1, true), "the window text has the German point")
     truthy(LP.NewsText():find(LP.L["Fixed"], 1, true), "and the heading of the list")
     LP.SetLanguage("en")
     eq(LP.NewsLines(e), e.en, "English")
-    truthy(LP.NewsText():find(e.en.fixed[1][1], 1, true), "the window text has the English title")
-    truthy(LP.NewsText():find(e.en.fixed[1][2], 1, true), "and the English sentence")
+    truthy(LP.NewsText():find(e.en.fixed[1], 1, true), "the window text has the English point")
+    truthy(LP.NewsText():find(e.en.fixed[1] .. "\n\n", 1, true), "with a blank line after it")
     local text = LP.NewsText()
     truthy(text:find("Neu", 1, true) == nil, "English: no German heading")
-    local noFixed = { version = "9.0.0", en = { new = { { "Title", "A sentence that is long enough." } }, changed = {}, fixed = {} }, de = {} }
+    local noFixed = { version = "9.0.0", en = { new = { "A sentence that is long enough." }, changed = {}, fixed = {} }, de = {} }
     table.insert(LP.NEWS, 1, noFixed)
     local text2 = LP.NewsText()
     table.remove(LP.NEWS, 1)
@@ -3478,7 +3474,7 @@ T("news: version numbers and the lines in the language of the game", function()
 end)
 T("news: the window opens once after an update, not in a fight, not on a new installation", function()
     local db = LP.db
-    local keep = { seen = db.newsSeen, version = LP.version, selfTesting = LP.selfTesting, sleeps = LP.SleepsNow }
+    local keep = { seen = db.newsSeen, never = db.newsNever, version = LP.version, selfTesting = LP.selfTesting, sleeps = LP.SleepsNow }
     local ok, err = pcall(function()
         LP.version = LP.NEWS[1].version   -- a version that has an entry
         LP.selfTesting = false
@@ -3534,8 +3530,30 @@ T("news: the window opens once after an update, not in a fight, not on a new ins
         truthy(f:IsShown(), "shown by the button")
         LP.HideNews()
         falsy(f:IsShown(), "closed for a fight")
+        -- "Never show this again"
+        LP.version = LP.NEWS[1].version
+        db.newsNever = false
+        LP.ShowNews()
+        falsy(f.never:GetChecked(), "the box is not ticked")
+        f.never:SetChecked(true)
+        f.never:GetScript("OnClick")(f.never)
+        eq(db.newsNever, true, "ticked: remembered")
+        LP.HideNews()
+        db.newsSeen = "0.0.1"
+        LP.ShowNewsOnce()
+        falsy(f:IsShown(), "never again: it does not open by itself")
+        eq(db.newsSeen, LP.version, "but this version counts as seen")
+        f.never:SetChecked(false)
+        LP.ShowNews()
+        f:GetScript("OnShow")(f)   -- (the game calls it when the window is shown; the stand-in frames do not)
+        truthy(f:IsShown(), "the button of the settings still opens it")
+        truthy(f.never:GetChecked(), "and the box shows that it is ticked")
+        f.never:SetChecked(false)
+        f.never:GetScript("OnClick")(f.never)
+        eq(db.newsNever, false, "unticked: remembered")
+        LP.HideNews()
     end)
-    db.newsSeen, LP.version, LP.selfTesting, LP.SleepsNow = keep.seen, keep.version, keep.selfTesting, keep.sleeps
+    db.newsSeen, db.newsNever, LP.version, LP.selfTesting, LP.SleepsNow = keep.seen, keep.never, keep.version, keep.selfTesting, keep.sleeps
     if LP.NewsFrame() then LP.HideNews() end
     if not ok then error(err, 0) end
 end)
