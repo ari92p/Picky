@@ -55,7 +55,7 @@ local DE = {
     ["No answer"] = "Keine Antwort",
     ["Please wait (at least 60 seconds between announcements)."] = "Bitte kurz warten (mind. 60 Sek. zwischen Ankündigungen).",
     ["Announced in %d channel(s)."] = "Angekündigt in %d Kanal/Kanälen.",
-    ["No matching channel found (trade only works in cities). Pick channels with the Channels button."] = "Kein passender Kanal gefunden (Handel nur in Städten). Kanäle über den Knopf Kanäle wählen.",
+    ["No matching channel found (trade only works in cities). Pick channels with the Channels button."] = "Kein passender Kanal gefunden (Handel nur in Städten). Kanäle über den Button Kanäle wählen.",
 
     -- Data
     ["Bronze box"] = "Bronze-Kiste",
@@ -134,7 +134,7 @@ local DE = {
     ["nonrogue.5"] = "Verstohlenheit, Dolche und ein Dietrich:\ndas Schurken-Starterpaket. Du hast nichts davon.",
     ["nonrogue.6"] = "Dieses Fenster ist nur für Schurken.\nDer Rest darf die Beute aus der Ferne bewundern.",
     ["Channels"] = "Kanäle",
-    ["Listen in: Picky only reacts to the ticked chats (whispers are always read). Advertise in: the Announce button posts only into the ticked channels."] = "Lesen in: Picky reagiert nur auf die angehakten Chats (Flüstern wird immer gelesen). Werben in: Der Knopf Ankündigen schickt nur in die angehakten Kanäle.",
+    ["Listen in: Picky only reacts to the ticked chats (whispers are always read). Advertise in: the Announce button posts only into the ticked channels."] = "Lesen in: Picky reagiert nur auf die angehakten Chats (Flüstern wird immer gelesen). Werben in: Der Button Ankündigen schickt nur in die angehakten Kanäle.",
     ["Listen in (%d/%d)"] = "Lesen in (%d/%d)",
     ["Advertise in (%d/%d)"] = "Werben in (%d/%d)",
     ["Say"] = "Sagen",
@@ -286,7 +286,7 @@ local DE = {
     ["Auction"] = "Auktion",
     ["Auction 2"] = "Auktion 2",
     ["Raid"] = "Raid",
-    ["Box button also opens picked boxes"] = "Geknackte Kisten mit dem Kisten-Knopf öffnen",
+    ["Box button also opens picked boxes"] = "Geknackte Kisten mit dem Kisten-Button öffnen",
     ["%d to pick"] = "%d zu knacken",
     ["Tooltip hint on locks"] = "Hinweis im Tooltip bei Schlössern",
     ["Minimap button"] = "Minimap-Button",

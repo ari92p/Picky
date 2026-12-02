@@ -18,7 +18,7 @@ LP.NEWS = {
       },
       de = {
         new = {
-          "Der Kisten-Knopf knackt jetzt zuerst die Kiste im Handelsfenster (Slot \"Wird nicht getauscht\"), danach die Kisten in deinen Taschen.",
+          "Der Kisten-Button knackt jetzt zuerst die Kiste im Handelsfenster (Slot \"Wird nicht getauscht\"), danach die Kisten in deinen Taschen.",
         },
         changed = {},
         fixed = {
@@ -92,10 +92,10 @@ LP.NEWS = {
           "Mehrere Kunden können gleichzeitig in der Gruppe sein. Der erste wird zuerst bedient, die anderen warten in der Gruppe.",
           "Jeder, der der Gruppe beitritt, bekommt die Begrüßung, nicht nur die Spieler, die Picky eingeladen hat.",
           "Neuer Text für einen Handel ohne Trinkgeld (Einstellungen > Nachrichten). Das Danke kommt ein paar Sekunden nach dem Handel.",
-          "Neu: Schreien als Ort für die Werbung. Neu: Knöpfe zum Zurücksetzen der Einstellungen und der Statistik (Einstellungen, ganz unten).",
+          "Neu: Schreien als Ort für die Werbung. Neu: Buttons zum Zurücksetzen der Einstellungen und der Statistik (Einstellungen, ganz unten).",
         },
         changed = {
-          "Der Kisten-Knopf im Fenster knackt jetzt nur noch die Kisten in deinen Taschen. Eine neue Einstellung lässt ihn sie auch öffnen.",
+          "Der Kisten-Button im Fenster knackt jetzt nur noch die Kisten in deinen Taschen. Eine neue Einstellung lässt ihn sie auch öffnen.",
           "Der Platzhalter in der Werbung heißt jetzt {zone} (vorher {city}, später {area}). Gespeicherte Texte werden einmal umgestellt, die alten Namen funktionieren weiter.",
           "Picky verlässt die Gruppe nur noch von selbst, wenn du es einschaltest, und nur wenn sonst niemand in der Gruppe ist. Das Pop-up nach dem Handel nimmt dich nie aus einer Gruppe mit anderen.",
         },
@@ -179,7 +179,7 @@ LP.NEWS = {
       },
       de = {
         new = {
-          "Picky schläft, solange du kämpfst: Seine Ereignisse sind aus, seine Zeitgeber warten, und Fenster, Hinweis, Klickfläche und Kisten-Knopf sind weg. Nach dem Kampf wacht es auf und liest Ausrüstung, Skill, Gruppe und Taschen einmal neu.",
+          "Picky schläft, solange du kämpfst: Seine Ereignisse sind aus, seine Zeitgeber warten, und Fenster, Hinweis, Klickfläche und Kisten-Button sind weg. Nach dem Kampf wacht es auf und liest Ausrüstung, Skill, Gruppe und Taschen einmal neu.",
         },
         changed = {
           "Werbung anderer Schurken (\"services are now available ... tips accepted\", \"can open all lockboxes\") gilt nicht mehr als Anfrage.",
@@ -206,7 +206,7 @@ LP.NEWS = {
           "Which box is being picked is noticed when the cast starts. The guard against clicking twice while a pick runs is removed for now, so a second quick click can cancel the pick.",
         } },
       de = { new = {}, changed = {
-          "Sicherer im Kampf: Die Knöpfe, die Schlösser knacken (Rechtsklick-Fläche, Kisten-Knopf), führen in ihrem Klick keinen Picky-Code mehr aus. Das war die Ursache für blockierte Aktionsleisten im Kampf.",
+          "Sicherer im Kampf: Die Buttons, die Schlösser knacken (Rechtsklick-Fläche, Kisten-Button), führen in ihrem Klick keinen Picky-Code mehr aus. Das war die Ursache für blockierte Aktionsleisten im Kampf.",
         }, fixed = {
           "Welche Kiste gerade geknackt wird, merkt Picky beim Start des Zaubers. Der Schutz gegen doppeltes Klicken während des Knackens ist vorerst entfernt, ein zweiter schneller Klick kann das Knacken abbrechen.",
         } },
@@ -226,14 +226,14 @@ LP.NEWS = {
       },
       de = {
         new = {
-          "Der Kisten-Knopf ist zurück im Picky-Fenster: Ein Klick knackt oder öffnet die nächste Kiste, mit Abklingzeit, Tooltip und Kistenzahl.",
+          "Der Kisten-Button ist zurück im Picky-Fenster: Ein Klick knackt oder öffnet die nächste Kiste, mit Abklingzeit, Tooltip und Kistenzahl.",
         },
         changed = {
           "Im Kampf macht Picky mit der Maus nichts mehr, was Blizzards Oberfläche stören könnte.",
         },
         fixed = {
-          "Wildes Klicken auf den Knack-Knopf bricht das laufende Schloss knacken nicht mehr kurz vor dem Ende ab.",
-          "Der Kisten-Knopf verursacht keine Lua-Fehler mehr durch \"geheime\" Zauberzeiten im Kampf.",
+          "Wildes Klicken auf den Knack-Button bricht das laufende Schloss knacken nicht mehr kurz vor dem Ende ab.",
+          "Der Kisten-Button verursacht keine Lua-Fehler mehr durch \"geheime\" Zauberzeiten im Kampf.",
         },
       },
     },
@@ -259,8 +259,8 @@ LP.NEWS = {
           "The box button in the window header was removed.",
         }, fixed = {} },
       de = { new = {}, changed = {
-          "Picky legt keinen Knopf mehr über oder neben deine Taschen, weil das Blizzards Aktionsleisten im Kampf blockiert hat. Die Kistenzahl am Minimap-Knopf bleibt.",
-          "Der Kisten-Knopf in der Kopfzeile des Fensters wurde entfernt.",
+          "Picky legt keinen Button mehr über oder neben deine Taschen, weil das Blizzards Aktionsleisten im Kampf blockiert hat. Die Kistenzahl am Minimap-Button bleibt.",
+          "Der Kisten-Button in der Kopfzeile des Fensters wurde entfernt.",
         }, fixed = {} },
     },
     { version = "1.2.6",
@@ -278,7 +278,7 @@ LP.NEWS = {
         } },
       de = { new = {}, changed = {}, fixed = {
           "Die Knack-Klickfläche kam immer wieder über bereits geknackte Kisten zurück, ein Rechtsklick tat nichts (\"Ungültiges Ziel\") und der Tooltip flackerte. Sie verschwindet jetzt, wenn ihre Kiste nicht mehr verschlossen ist.",
-          "Der Kisten-Knopf erscheint nicht mehr über einem geschlossenen Fenster.",
+          "Der Kisten-Button erscheint nicht mehr über einem geschlossenen Fenster.",
         } },
     },
     { version = "1.2.3",
@@ -304,7 +304,7 @@ LP.NEWS = {
           "Blocked action reports in combat (PickyFrame:Hide, SetPassThroughButtons): the buttons that cast Pick Lock no longer sit inside the Picky window or on the bag buttons.",
         } },
       de = { new = {}, changed = {}, fixed = {
-          "Meldungen über blockierte Aktionen im Kampf (PickyFrame:Hide, SetPassThroughButtons): Die Knöpfe, die Schlösser knacken, sitzen nicht mehr im Picky-Fenster oder auf den Taschenknöpfen.",
+          "Meldungen über blockierte Aktionen im Kampf (PickyFrame:Hide, SetPassThroughButtons): Die Buttons, die Schlösser knacken, sitzen nicht mehr im Picky-Fenster oder auf den Taschen-Buttons.",
         } },
     },
     { version = "1.2.1",
@@ -316,7 +316,7 @@ LP.NEWS = {
       de = { new = {}, changed = {
           "Eine Zahl direkt vor \"lockbox\" oder \"junkbox\" zählt als nötiger Skill, so wird \"Suche Schurke für 175 Lockbox\" als Skill 175 erkannt.",
         }, fixed = {
-          "Der Kisten-Knopf verursacht keinen Lua-Fehler (IsEquippableItem) mehr, wenn er eine Kiste öffnet.",
+          "Der Kisten-Button verursacht keinen Lua-Fehler (IsEquippableItem) mehr, wenn er eine Kiste öffnet.",
         } },
     },
     { version = "1.2.0",
@@ -328,8 +328,8 @@ LP.NEWS = {
           "Less work in the background: Picky only listens to your own spell events, and the chat word lists are matched with patterns built once.",
         }, fixed = {} },
       de = { new = {
-          "Ein Kisten-Knopf in der Kopfzeile des Fensters: Ein Klick macht den nächsten Schritt an der nächsten Kiste in deinen Taschen. Er zeigt die Abklingzeit, einen Tooltip und wie viele Kisten du dabeihast.",
-          "Der Minimap-Knopf zeigt die Zahl der Kisten in deinen Taschen.",
+          "Ein Kisten-Button in der Kopfzeile des Fensters: Ein Klick macht den nächsten Schritt an der nächsten Kiste in deinen Taschen. Er zeigt die Abklingzeit, einen Tooltip und wie viele Kisten du dabeihast.",
+          "Der Minimap-Button zeigt die Zahl der Kisten in deinen Taschen.",
         }, changed = {
           "Die Skill-Leiste in der Kopfzeile ist weg, die Statistikzeile ist an ihre Stelle gerückt.",
           "Weniger Arbeit im Hintergrund: Picky hört nur noch auf deine eigenen Zauber-Ereignisse, und die Chat-Wortlisten werden mit einmal gebauten Mustern geprüft.",
@@ -340,7 +340,7 @@ LP.NEWS = {
           "The click area on a box now hides itself when combat starts. Before, it stayed on the bag button and Blizzard's bag code was blocked.",
         } },
       de = { new = {}, changed = {}, fixed = {
-          "Die Klickfläche auf einer Kiste versteckt sich jetzt, wenn ein Kampf beginnt. Vorher blieb sie auf dem Taschenknopf und Blizzards Taschen-Code wurde blockiert.",
+          "Die Klickfläche auf einer Kiste versteckt sich jetzt, wenn ein Kampf beginnt. Vorher blieb sie auf dem Taschen-Button und Blizzards Taschen-Code wurde blockiert.",
         } },
     },
     { version = "1.1.2",
@@ -360,7 +360,7 @@ LP.NEWS = {
       de = { new = {
           "Anleitung: Auch Lost Rigger Cove (Tanaris) und Tyr's Hand (Östliche Pestländer) setzen eine Kartenmarkierung.",
         }, changed = {}, fixed = {
-          "Knöpfe im Test- und Entwickler-Tab passen sich dem Text an, auch bei den längeren deutschen Beschriftungen.",
+          "Buttons im Test- und Entwickler-Tab passen sich dem Text an, auch bei den längeren deutschen Beschriftungen.",
         } },
     },
     { version = "1.1.0",
@@ -372,8 +372,8 @@ LP.NEWS = {
           "The skill bar in the window header shows what you can reach right now, the lower of your rank limit and your level limit.",
         }, fixed = {} },
       de = { new = {
-          "Die Anleitung ist neu gebaut: Jede Skill-Stufe listet mehrere Orte mit Zone, Koordinaten und einem \"Karte\"-Knopf, der die Weltkarte öffnet und eine Markierung setzt. Horde und Allianz haben eigene Orte.",
-          "Die Stufen-Knöpfe zeigen deinen Fortschritt in der Stufe. Ein neuer Reiter \"Alle Kisten\" listet jede Kiste nach nötigem Skill, Kisten über deinem Skill sind ausgegraut.",
+          "Die Anleitung ist neu gebaut: Jede Skill-Stufe listet mehrere Orte mit Zone, Koordinaten und einem \"Karte\"-Button, der die Weltkarte öffnet und eine Markierung setzt. Horde und Allianz haben eigene Orte.",
+          "Die Stufen-Buttons zeigen deinen Fortschritt in der Stufe. Ein neuer Reiter \"Alle Kisten\" listet jede Kiste nach nötigem Skill, Kisten über deinem Skill sind ausgegraut.",
           "Tipps stehen in einem Bronze-Rahmen mit einem Zeichen für die Art: Warnung, Tipp oder Hinweis. Ein Hinweis sagt dir, wenn dein Level deinen Skill bremst.",
         }, changed = {
           "Die Skill-Leiste in der Kopfzeile zeigt, was du jetzt erreichen kannst, den niedrigeren Wert aus Rang-Grenze und Level-Grenze.",
@@ -416,7 +416,7 @@ LP.NEWS = {
         }, fixed = {} },
       de = { new = {
           "Der Gildenchat kann gelesen werden: \"Gilde\" steht im Menü \"Mithören in\" (standardmäßig an).",
-          "\"Werben in\" kann die Gilde enthalten: Der Werbe-Knopf schreibt dann auch in den Gildenchat. Sie gehört nie zum Standard.",
+          "\"Werben in\" kann die Gilde enthalten: Der Werbe-Button schreibt dann auch in den Gildenchat. Sie gehört nie zum Standard.",
         }, changed = {
           "Die beiden Menüs listen nur, was dein Charakter wirklich hat: die Kanäle, in denen er ist, und die Gilde nur, wenn er in einer ist.",
         }, fixed = {} },
@@ -446,7 +446,7 @@ LP.NEWS = {
           "Advertisements of other rogues (\"Rogue 300 lockpicking, PM me\", \"free lockbox opening\") are no longer taken as requests, so Picky does not invite other rogues.",
         } },
       de = { new = {
-          "Ein Abschnitt \"Kanäle\" in den Einstellungen: \"Mithören in\" legt fest, welche Chats Picky nach Anfragen liest (Flüstern wird immer gelesen), \"Werben in\" legt fest, wohin der Werbe-Knopf schreibt.",
+          "Ein Abschnitt \"Kanäle\" in den Einstellungen: \"Mithören in\" legt fest, welche Chats Picky nach Anfragen liest (Flüstern wird immer gelesen), \"Werben in\" legt fest, wohin der Werbe-Button schreibt.",
         }, changed = {
           "Standardmäßig wirbt Picky im normalen Handelskanal, nicht im lokalen. Neue Installationen starten mit ausgeschaltetem automatischem Einladen.",
         }, fixed = {
@@ -540,7 +540,7 @@ LP.NEWS = {
           "Announcements are click-only now: Shift-click the minimap button, or use the Announce button or /picky ad. The game blocks addons from posting to a channel on a timer, so the automatic repeat was removed.",
         }, fixed = {} },
       de = { new = {}, changed = {
-          "Die Werbung geht nur noch per Klick: Umschalt-Klick auf den Minimap-Knopf, der Werbe-Knopf oder /picky ad. Das Spiel blockiert Beiträge in einen Kanal per Zeitgeber, darum wurde die automatische Wiederholung entfernt.",
+          "Die Werbung geht nur noch per Klick: Umschalt-Klick auf den Minimap-Button, der Werbe-Button oder /picky ad. Das Spiel blockiert Beiträge in einen Kanal per Zeitgeber, darum wurde die automatische Wiederholung entfernt.",
         }, fixed = {} },
     },
     { version = "1.0.6",
