@@ -5,6 +5,30 @@ local ADDON, LP = ...
 
 -- Per version, per language: three lists, "new", "changed", "fixed"; every point is one sentence for the player.
 LP.NEWS = {
+    { version = "1.5.1",
+      en = {
+        new = {
+          "The Changelog window shows every version that is newer than the last one you saw, with a big heading and its own colour per version. What came with the last update is marked \"New\".",
+        },
+        changed = {
+          "Picky no longer sleeps while you are stealthed, only in a fight. Chat requests and the box count work in stealth now.",
+        },
+        fixed = {
+          "The box count could stay stale after a fight or a zone change until a reload. It counts again after the next change in your bags.",
+        },
+      },
+      de = {
+        new = {
+          "Das Changelog-Fenster zeigt jede Version, die neuer ist als die zuletzt gesehene, mit großer Überschrift und eigener Farbe je Version. Was mit dem letzten Update kam, ist mit \"Neu\" markiert.",
+        },
+        changed = {
+          "Picky schläft nicht mehr im Schleichen, nur noch im Kampf. Chat-Anfragen und die Kistenzahl funktionieren jetzt auch im Schleichen.",
+        },
+        fixed = {
+          "Die Kistenzahl konnte nach einem Kampf oder Zonenwechsel bis zum Reload veraltet bleiben. Sie zählt jetzt nach der nächsten Änderung in deinen Taschen wieder.",
+        },
+      },
+    },
     { version = "1.5.0",
       en = {
         new = {

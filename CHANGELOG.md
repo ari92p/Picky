@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.1
 - Changed: Picky no longer sleeps while you are stealthed, only in a fight. It does not touch Blizzard's UI any more (`/picky taint` shows nothing), so the reason for the stealth sleep is gone. Chat requests and the box count now work in stealth.
 - Changed: the Changelog window lists every version that is newer than the last one you saw, not only the newest, so nobody misses the changes of a skipped version. The Changelog button in the settings lists all versions back to 1.0.0.
 - Fixed: the box count (and the box button) could stay stale after a fight or a zone change: a recount whose timer got lost blocked all later ones until a reload. A waiting recount now counts for 3 seconds at most.
