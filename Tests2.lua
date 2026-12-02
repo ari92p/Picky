@@ -3006,6 +3006,27 @@ T("greeting: everyone who joins is greeted once", function()
     end)
     LP.InGroup, LP.greeted = keepIn, keepGreeted
 end)
+T("greeting: after a reload the members of the group count as greeted, also the customer of an order", function()
+    local keepIn, keepGreeted, keepPartner = LP.InGroup, LP.greeted, LP.partner
+    Sandbox(nil, function(db)
+        Real(function(sent)
+            db.finder.enabled, db.finder.welcome = true, true
+            LP.partner, LP.pending = nil, nil
+            LP.greeted = {}
+            LP.InGroup = function() return true end
+            WithGame({ UnitName = function(u) if u == "party1" then return "Anna" end end }, function()
+                LP.MarkGroupGreeted()
+                LP.GreetNewMembers()
+                eq(#sent.whispers, 0, "Anna was greeted before the reload")
+                local r = { name = "Anna", sender = "Anna", msg = "x", time = GetTime(), stamp = time(), status = "new" }
+                LP.HandleJoin(r)
+                eq(#sent.whispers, 0, "and her order is not greeted again")
+            end)
+            LP.partner = nil
+        end)
+    end)
+    LP.InGroup, LP.greeted, LP.partner = keepIn, keepGreeted, keepPartner
+end)
 T("greeting: needs duty mode and the greeting, skips the customer of an order", function()
     local keepIn, keepGreeted = LP.InGroup, LP.greeted
     Sandbox(nil, function(db)

@@ -551,7 +551,7 @@ function LP.HandleJoin(p)
     LP.Debug("group", "%s joined the group%s (greeting whisper: %s)", p.name, additional and (" as a further customer, " .. LP.partner .. " is served first") or "", f.welcome and "on" or "off")
     LP.Feed("join", L["%s joined the group"]:format(p.name))
     -- greeting first, then the notification: an error in the display must never prevent the whisper
-    if f.welcome then
+    if f.welcome and not LP.greeted[LP.Short(p.name):lower()] then   -- (after a /reload everyone who is already in the group counts as greeted)
         LP.Whisper(p.sender or p.name, f.welcomeText)
         LP.greeted[LP.Short(p.name):lower()] = true   -- the greeting for everyone else must not come a second time
     end
@@ -727,6 +727,10 @@ function LP.GreetBlocker()
     if not f then return "no settings" end
     if not f.enabled then return "duty mode is off" end
     if not f.welcome then return "the greeting is off" end
+end
+-- After a /reload or login in a group: those members were greeted before, the greeting must not come again
+function LP.MarkGroupGreeted()
+    for _, full in ipairs(LP.GroupMembers()) do LP.greeted[LP.Short(full):lower()] = true end
 end
 -- Greet these players once each (not the customer of an order: he is greeted by the order)
 function LP.GreetMembers(members)
@@ -1398,6 +1402,8 @@ local restored = false
 LP.On("PLAYER_ENTERING_WORLD", function()
     if restored then return end
     restored = true
+    LP.MarkGroupGreeted()
+    LP.After(1, LP.MarkGroupGreeted)   -- names can arrive a moment late
     C_Timer.NewTicker(60, function() if not LP.Game.InCombat() then LP.ExpireOpen() end end)
     LP.After(3, function()
         for _, r in ipairs(LP.requests) do
