@@ -183,7 +183,7 @@ local function Analyze(msg, isWhisper)
     else
         -- public chat is stricter: box/lock (or open/unlock + rogue) AND a request (with "rogue", or a request plus an open/pick word), no sale/group search
         -- without "rogue" a request alone is not enough: it must also say to open/pick something
-        ok = (lock or (verb and rogue)) and (rogue or (seek and act)) and not excl and not isAd
+        ok = (lock or (verb and rogue)) and ((rogue and (seek or verb or asked)) or (seek and act)) and not excl and not isAd
     end
     return ok, req, label, { lock = lock, verb = verb, act = act, rogue = rogue, seek = seek, excl = excl, ad = isAd }
 end

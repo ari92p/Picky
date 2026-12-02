@@ -278,7 +278,7 @@ if inspect then   -- print what the addon made of the loaded data (used by tools
     table.sort(ch)
     P("ad_channels", table.concat(ch, ","))
     P("welcomeText", db.finder and db.finder.welcomeText ~= nil and db.finder.welcomeText ~= "")
-    local okR = LP.Analyze("Ищу ВЗЛОМЩИКА сундук", false)
+    local okR = LP.Analyze("Ищу ВЗЛОМЩИКА сундук?", false)
     local okRog = LP.Analyze("rog kiste", false)
     local _, zinn = LP.Analyze("suche schurke zinnkiste", false)
     P("ad_text", db.ad and db.ad.text)

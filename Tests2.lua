@@ -249,18 +249,21 @@ local CHAT2 = {
     { "LF rogue in ironforge", false, false },
     -- advertisements of other rogues
     { "Rogue 225 lockpicking, tips appreciated", false, false },
-    { "Rogue offering lockpicking", false, false },
+    { "Rogue offering to open lockpicking", false, false },
     { "Rogue lockpicking free", false, false },
     { "Schurke bietet Schlossknacken an", false, false },
     { "Schurke 300 Schlossknacken, Trinkgeld erwuenscht", false, false },
-    { "Rogue here for lockboxes", false, false },
+    { "Rogue here to open lockboxes", false, false },
     { "Rogue in Orgrimmar opening boxes", false, false },
     { "Rogue available, lockboxes, /w me", false, false },
+    { "Rogue dispo pour vos chests mp", false, false },                 -- a foreign-language ad (a real hit): "rogue" + a box word and nothing that asks
+    { "rogue chests", false, false },
+    { "rogue chests?", false, true },
     { "rogue lockpicking 300 whisper for chests", false, false },
     -- "LFW" = looking for work: a rogue offering himself (reported on CurseForge: "Rogue LFW Locking!" got invited)
-    { "Rogue LFW Locking!", false, false },
-    { "Rogue LFW lockpicking", false, false },
-    { "LFW rogue lockpicking 300", false, false },
+    { "Rogue LFW open Locking!", false, false },
+    { "Rogue LFW open lockpicking", false, false },
+    { "LFW rogue open lockpicking 300", false, false },
     { "rogue looking for work, lockboxes", false, false },
     { "Rogue for hire: lockpicking", false, false },
     { "Rogue LFW lockboxes, whisper me", true, false },   -- whispered: offers are no requests either
@@ -274,7 +277,7 @@ local CHAT2 = {
     -- each of these has exactly ONE signal, so every word and rule has to carry its own test
     { "Schurke Schlossknacken umsonst", false, false },       -- only "umsonst"
     { "Rogue lockboxes tips welcome", false, false },         -- only "tips welcome"
-    { "Rogue lockboxes pm me", false, false },                -- only "pm me"
+    { "Rogue open lockboxes pm me", false, false },                -- only "pm me"
     { "WTS rogue lockbox", false, false },                    -- only the sale word
     { "where is a rogue for my chest", false, false },        -- only "where"
     -- customers who use an offer word: the word only marks an ad when nobody is being asked
@@ -338,6 +341,7 @@ local CHAT2 = {
     { "need rogue for lockbox, now available?", false, true },
     { "Got lockboxes? Rogue here, whisper me", false, false },                  -- a question mark does not turn an advertisement into a request
     { "Rogue 300 lockpicking, pm me for lockboxes?", false, false },
+    { "Rogue open lockboxes, lockpicking 300", false, false },   -- a rogue naming his own skill
     { "Rogue in Ironforge open lockboxes, free?", false, false },
     { "Kisten? Schurke in Og, einfach anschreiben", false, false },
     -- whispers (a box or an open request is enough)
@@ -404,7 +408,7 @@ T("chat detection: a link to something that is not a box is no request", functio
     falsy(ok, "linen cloth")
 end)
 T("chat detection: a Pick Lock spell link marks an advertisement even without other words", function()
-    local ok = LP.Analyze("Rogue |cff71d5ff|Hspell:1804|h[Pick Lock]|h|r lockboxes", false)
+    local ok = LP.Analyze("Rogue |cff71d5ff|Hspell:1804|h[Pick Lock]|h|r open lockboxes", false)
     falsy(ok, "spell link in public chat")
 end)
 
@@ -2838,7 +2842,8 @@ local function WithWords(fn)   -- own words and switched-off words for one test;
     LP.RebuildWords()
     if not ok then error(err, 0) end
 end
-local function Req(msg, whisper) return (LP.Analyze(msg, whisper or false)) and true or false end
+-- a customer in public chat asks (here: a question mark): "rogue + box" alone says nothing about wanting something, see Analyze
+local function Req(msg, whisper) return (LP.Analyze(whisper and msg or (msg .. "?"), whisper or false)) and true or false end
 
 T("words: damaged saved words do not break anything", function()
     WithWords(function()
@@ -4314,9 +4319,9 @@ end)
 
 T("words: a request word is also a word that says somebody is ASKING (so an offer phrase is no ad)", function()
     WithWords(function()
-        falsy(Req("plorp schurke kiste tip whatever"), "offer phrase and nobody asks: an ad")
+        falsy((LP.Analyze("plorp schurke kiste tip whatever", false)), "offer phrase and nobody asks: an ad")
         truthy(LP.AddWord("seek", "plorp"))
-        truthy(Req("plorp schurke kiste tip whatever"), "somebody asks: a request")
+        truthy((LP.Analyze("plorp schurke kiste tip whatever", false)), "somebody asks: a request")
     end)
 end)
 
