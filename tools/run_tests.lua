@@ -153,6 +153,7 @@ function GetContainerNumSlots() return 0 end
 function GetContainerItemID() return nil end
 function GetContainerItemLink() return nil end
 function GetTradeTargetItemLink() return nil end
+function UnitIsGroupLeader() return false end   -- like the game for a guest: tests that need a leader say so (IsLeader)
 function GetMoney() return 0 end
 function PlaySound() end
 function PlaySoundFile() end

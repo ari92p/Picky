@@ -2977,7 +2977,7 @@ end)
 T("greeting: group members are listed by name", function()
     local keepIn = LP.InGroup
     LP.InGroup = function() return true end
-    WithGame({ UnitName = function(u) if u == "party1" then return "Anna" elseif u == "party2" then return "Bob" end end }, function()
+    WithGame({ UnitName = function(u) if u == "party1" then return "Anna" elseif u == "party2" then return "Bob" end end, IsLeader = function() return true end }, function()
         local m = LP.GroupMembers()
         eq(#m, 2, "two members")
         eq(m[1], "Anna", "first")
@@ -2995,7 +2995,7 @@ T("greeting: everyone who joins is greeted once", function()
             LP.partner, LP.pending = nil, nil
             LP.greeted = {}
             LP.InGroup = function() return true end
-            WithGame({ UnitName = function(u) if u == "party1" then return "Anna" elseif u == "party2" then return "Bob" end end }, function()
+            WithGame({ UnitName = function(u) if u == "party1" then return "Anna" elseif u == "party2" then return "Bob" end end, IsLeader = function() return true end }, function()
                 LP.GreetNewMembers()
                 eq(#sent.whispers, 2, "both at once")
                 eq(sent.whispers[1].name, "Anna", "by name")
@@ -3042,7 +3042,7 @@ T("greeting: after a reload the members of the group count as greeted, also the 
             LP.partner, LP.pending = nil, nil
             LP.greeted = {}
             LP.InGroup = function() return true end
-            WithGame({ UnitName = function(u) if u == "party1" then return "Anna" end end }, function()
+            WithGame({ UnitName = function(u) if u == "party1" then return "Anna" end end, IsLeader = function() return true end }, function()
                 LP.MarkGroupGreeted()
                 LP.GreetNewMembers()
                 eq(#sent.whispers, 0, "Anna was greeted before the reload")
@@ -3060,7 +3060,7 @@ T("greeting: needs duty mode and the greeting, skips the customer of an order", 
     Sandbox(nil, function(db)
         Real(function(sent)
             LP.InGroup = function() return true end
-            WithGame({ UnitName = function(u) if u == "party1" then return "Anna" end end }, function()
+            WithGame({ UnitName = function(u) if u == "party1" then return "Anna" end end, IsLeader = function() return true end }, function()
                 local function Count(enabled, welcome)
                     db.finder.enabled, db.finder.welcome = enabled, welcome
                     LP.greeted, LP.partner, LP.pending = {}, nil, nil
@@ -3776,7 +3776,7 @@ T("whole names: the whole name is found for a short one", function()
         WithGame({ UnitName = function(u) if u == "party1" then return "Eve", "Other" end end }, function()
             eq(LP.FullName("Eve"), "Eve-Stone", "the order comes before the group")
         end)
-        WithGame({ UnitName = function(u) if u == "party1" then return "Anna", "Silver" end end }, function()
+        WithGame({ UnitName = function(u) if u == "party1" then return "Anna", "Silver" end end, IsLeader = function() return true end }, function()
             eq(LP.FullName("Anna"), "Anna-Silver", "from the group")
             eq(LP.FullName("Fay"), "Fay", "an order without a second part: as it is")
         end)
@@ -3840,7 +3840,7 @@ T("whole names: the greeting goes to the whole name", function()
             LP.partner, LP.pending = nil, nil
             LP.greeted = {}
             LP.InGroup = function() return true end
-            WithGame({ UnitName = function(u) if u == "party1" then return "Anna", "Silver" end end }, function()
+            WithGame({ UnitName = function(u) if u == "party1" then return "Anna", "Silver" end end, IsLeader = function() return true end }, function()
                 LP.GreetNewMembers()
                 eq(sent.whispers[1].name, "Anna-Silver", "the whole name")
             end)
