@@ -7,7 +7,6 @@ local ADDON, LP = ...
 
 -- English texts for identifier keys (all other keys are already the English text)
 local EN = {
-    ["testhelp"] = "Type a request, click \"As chat\", then \"Customer joins\" (again for more customers). \"Target\" is who the buttons below act on.",
     ["default.welcome"] = "Hello! I'm ready. Please open a trade and put the box in the bottom slot (\"Will not be traded\"). Tips are welcome :)",
     ["default.thanks"] = "Thank you so much for the tip! Enjoy the contents :)",
     ["default.ad"] = "Hi, offering {pick} {skill}! Whisper me or just invite me! Tips welcome :)",
@@ -301,12 +300,13 @@ local DE = {
     ["Clear log"] = "Protokoll leeren",
     ["Copy"] = "Kopieren",
     ["Press Ctrl+C to copy, then Esc"] = "Strg+C zum Kopieren, danach Esc",
-    ["Simulate a request"] = "Anfrage simulieren",
+    ["1. Simulate a request"] = "1. Anfrage simulieren",
     ["As chat"] = "Als Chat",
     ["As whisper"] = "Als Flüstern",
     ["No tip"] = "Kein Trinkgeld",
     ["Target: %s"] = "Ziel: %s",
-    ["testhelp"] = "Anfrage eintippen, \"Als Chat\", dann \"Kunde tritt bei\" (nochmal für weitere Kunden). \"Ziel\" ist, auf wen die Knöpfe darunter wirken.",
+    ["2. Invite a customer (several possible), target = active one"] = "2. Kunde einladen (mehrere möglich), Ziel = aktiver Kunde",
+    ["3. Lockpicking: trade with and without a tip"] = "3. Lockpicking: Handel mit und ohne Trinkgeld",
     ["Customer joins"] = "Kunde tritt bei",
     ["Customer leaves"] = "Kunde geht",
     ["Log"] = "Protokoll",

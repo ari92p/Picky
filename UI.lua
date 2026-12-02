@@ -1146,7 +1146,7 @@ local function BuildDebug(p)
     -- Tools: only usable in test mode
     local tools = CreateFrame("Frame", nil, p)
     tools:SetPoint("TOPLEFT", 0, -72)
-    tools:SetPoint("BOTTOMRIGHT", p, "TOPRIGHT", 0, -262)
+    tools:SetPoint("BOTTOMRIGHT", p, "TOPRIGHT", 0, -244)
     p.tools = tools
     p.toolButtons = {}
     local function ToolBtn(label, w, x, y, fn)
@@ -1156,7 +1156,7 @@ local function BuildDebug(p)
     end
 
     -- Simulate request (goes through the real detection, always as dry run)
-    local h = FS(tools, "GameFontNormalSmall", L["Simulate a request"])
+    local h = FS(tools, "GameFontNormalSmall", L["1. Simulate a request"])
     h:SetPoint("TOPLEFT", 2, 0)
     local e = CreateFrame("EditBox", nil, tools, "InputBoxTemplate")
     e:SetSize(228, 22)
@@ -1171,25 +1171,22 @@ local function BuildDebug(p)
     ToolBtn(L["As chat"], 66, 242, -15, function() LP.SimulateChat(e:GetText(), false) end)
     ToolBtn(L["As whisper"], 86, 312, -15, function() LP.SimulateChat(e:GetText(), true) end)
 
-    -- Row 1: who joins, who the buttons act on, who leaves. Row 2: a trade with a picked box (with or without a tip). Row 3 (right): start again.
-    ToolBtn(L["Customer joins"], 130, 0, -44, function() LP.SimulateJoin() end)
-    p.targetBtn = ToolBtn(LP.SimTargetText(), 130, 138, -44, function() LP.SimTargetCycle() end)
+    -- Each group of buttons has a short title: who is in the group (join, target, leave), then the trade
+    local h2 = FS(tools, "GameFontNormalSmall", L["2. Invite a customer (several possible), target = active one"])
+    h2:SetPoint("TOPLEFT", 2, -46)
+    ToolBtn(L["Customer joins"], 130, 0, -62, function() LP.SimulateJoin() end)
+    p.targetBtn = ToolBtn(LP.SimTargetText(), 130, 138, -62, function() LP.SimTargetCycle() end)
     LP.OnSimChange = function() if p.targetBtn then p.targetBtn:SetText(LP.SimTargetText()) end end
-    ToolBtn(L["Customer leaves"], 130, 276, -44, function() LP.SimulateLeave() end)
-    ToolBtn(L["Tip"], 130, 0, -76, function() LP.SimulateTip(12500) end)
-    ToolBtn(L["No tip"], 130, 138, -76, function() LP.SimulateNoTip() end)
+    ToolBtn(L["Customer leaves"], 130, 276, -62, function() LP.SimulateLeave() end)
+    local h3 = FS(tools, "GameFontNormalSmall", L["3. Lockpicking: trade with and without a tip"])
+    h3:SetPoint("TOPLEFT", 2, -92)
+    ToolBtn(L["Tip"], 130, 0, -108, function() LP.SimulateTip(12500) end)
+    ToolBtn(L["No tip"], 130, 138, -108, function() LP.SimulateNoTip() end)
     ToolBtn(L["Reset"], 130, 276, -108, function() LP.SimulateReset() end)
-
-    -- A short explanation of the buttons
-    p.testHelp = FS(p, "GameFontHighlightSmall", L["testhelp"])
-    p.testHelp:SetPoint("TOPLEFT", 2, -206)
-    p.testHelp:SetWidth(404)
-    p.testHelp:SetJustifyH("LEFT")
-    p.testHelp:SetJustifyV("TOP")
 
     -- Log: title, chat switch and "Clear log" in one header row directly above the field
     local lh = FS(p, "GameFontNormalSmall", L["Log"])
-    lh:SetPoint("TOPLEFT", 2, -268)
+    lh:SetPoint("TOPLEFT", 2, -252)
     local cb = CreateFrame("CheckButton", nil, p, "UICheckButtonTemplate")
     cb:SetSize(22, 22)
     cb:SetPoint("LEFT", lh, "RIGHT", 12, 0)
@@ -1199,7 +1196,7 @@ local function BuildDebug(p)
     cl:SetPoint("LEFT", cb, "RIGHT", 2, 0)
 
     local log = CreateFrame("ScrollingMessageFrame", nil, p)
-    log:SetPoint("TOPLEFT", 0, -292)
+    log:SetPoint("TOPLEFT", 0, -276)
     log:SetPoint("BOTTOMRIGHT", 0, 0)
     log:SetFontObject("GameFontHighlightSmall")
     log:SetJustifyH("LEFT")
@@ -1211,11 +1208,11 @@ local function BuildDebug(p)
     bg:SetAllPoints()
     bg:SetColorTexture(0, 0, 0, 0.45)
     p.log = log
-    Btn(p, L["Clear log"], 110, 298, -266, function()
+    Btn(p, L["Clear log"], 110, 298, -250, function()
         wipe(LP.debugLog)
         log:Clear()
     end)
-    Btn(p, L["Copy"], 90, 204, -266, function()
+    Btn(p, L["Copy"], 90, 204, -250, function()
         local lines = {}
         for i, line in ipairs(LP.debugLog) do
             lines[i] = (tostring(line):gsub("|cn[^:|]*:", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
