@@ -1422,13 +1422,13 @@ local function BuildDev(p)
     Btn("Announce from timer (3 s)", 160, 134, -128, function() Capture(function() LP.AdTest() end) end)
 
     -- Sound for a new request: click = play, Shift-click = use it (marked with *)
-    local sh = FS(p, "GameFontHighlightSmall", "Request sound: click = play, Shift-click = use (* = in use)")
-    sh:SetPoint("TOPLEFT", 2, -158)
+    local sh = FS(p, "GameFontNormalSmall", "Request sound: click = play, Shift-click = use (* = in use)")
+    sh:SetPoint("TOPLEFT", 2, -160)
     p.soundBtns = {}
     for i, snd in ipairs(LP.ALERT_SOUNDS) do
         local b = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
-        b:SetSize(49, 22)
-        b:SetPoint("TOPLEFT", (i - 1) * 51, -178)
+        b:SetSize(100, 22)
+        b:SetPoint("TOPLEFT", (i - 1) * 104, -178)
         b:SetText(snd[2])
         b:SetScript("OnClick", function()
             if IsShiftKeyDown() then
@@ -1443,15 +1443,15 @@ local function BuildDev(p)
 
     -- Language: switch between automatic (client language), English and German. The window texts are built once,
     -- so the UI is reloaded (/reload) to apply it; the choice is saved.
-    local lg = FS(p, "GameFontHighlightSmall", "Language (reloads the UI):")
-    lg:SetPoint("TOPLEFT", 2, -212)
+    local lg = FS(p, "GameFontNormalSmall", "Language (reloads the UI):")
+    lg:SetPoint("TOPLEFT", 2, -218)
     p.langBtns = {}
     local LANGS = { { nil, "Auto" }, { "en", "English" }, { "de", "Deutsch" } }
     p.langDefs = LANGS
     for i, lang in ipairs(LANGS) do
         local b = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
         b:SetSize(80, 22)
-        b:SetPoint("TOPLEFT", 140 + (i - 1) * 84, -208)
+        b:SetPoint("TOPLEFT", 150 + (i - 1) * 84, -214)
         b:SetText(lang[2])
         b:SetScript("OnClick", function()
             LP.db.lang = lang[1]
@@ -1460,12 +1460,12 @@ local function BuildDev(p)
         p.langBtns[i] = b
     end
     -- Test switches: switch parts of Picky off to find out which one causes blocked actions. Saved; the tooltip one needs /reload.
-    local sw = FS(p, "GameFontHighlightSmall", "Switch off for testing (saved; a chat warning shows at login):")
-    sw:SetPoint("TOPLEFT", 2, -240)
+    local sw = FS(p, "GameFontNormalSmall", "Switch off for testing (saved; a chat warning shows at login):")
+    sw:SetPoint("TOPLEFT", 2, -250)
     p.offCbs = {}
     local OFFS = {
-        { "tooltip", "Mouse watch for the click area (needs /reload)", 0, -258 }, { "area", "Click area on bag items", 214, -258 },
-        { "count", "Box counting", 0, -282 }, { "box", "Box button", 214, -282 },
+        { "tooltip", "Mouse watch (needs /reload)", 0, -258 }, { "area", "Click area on bag items", 220, -258 },
+        { "count", "Box counting", 0, -284 }, { "box", "Box button", 220, -284 },
     }
     for _, d in ipairs(OFFS) do
         local cb = CreateFrame("CheckButton", nil, p, "UICheckButtonTemplate")
