@@ -2,7 +2,7 @@
 
 ## Unreleased
 - New: two buttons at the end of the settings: "Reset all settings" (every setting back to the default; statistics, orders, your own chat words, the ignore list and the window position stay) and "Reset statistics" (the counters to zero). Each asks first: a second click within 4 seconds does it, and a chat message says it is done.
-- Changed: the default thank-you for a trade without a tip is now "Anytime! Enjoy the contents :)" (German: "Gerne jederzeit! ...").
+- Changed: the default thank-you for a trade without a tip is now "Enjoy the contents! Have a nice day :)" (German: "Viel Spaß mit dem Inhalt! Schönen Tag noch :)").
 - Fixed: the thank-you comes a few seconds after the trade (at least 5), also when Picky does not leave the group. Before, with "Leave the group automatically" off it came only when the customer left, which could be too late. Another trade of the customer starts the wait again.
 - New: a thank-you text for a trade WITHOUT a tip (Settings > Messages, "Thanks (no tip)"). A customer for whom a box was picked and who gave no tip gets it, once, when his trade is over or he leaves. An empty text sends nothing. "Thank-you message for tips" is now called "Thank-you message after a trade" and switches both texts on and off.
 - Fixed: with several customers in the group the thank-you now goes to every customer who tipped when his trade is over, not only to the first one and not only when he leaves (he may be offline by then).
