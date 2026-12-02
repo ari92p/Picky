@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Changed: the Test tab no longer has the "right-click test area" (the practice box and the slots with your locked boxes). It had no real use; the log is bigger now.
 - New: "Yell" in the "Advertise in" menu. The announcement is then also yelled (to everyone nearby). Off by default; you tick it yourself.
 - Changed: the settings for leaving the group are one block now: "Leave the group automatically" with the two waiting times indented below it ("Wait after the last trade: N seconds", "When the customer does nothing: N seconds (0 = never)"), greyed out while the option is off.
 - Fixed: with "Also print to chat" on in the Test tab, the self tests no longer write their hundreds of log lines into the chat.

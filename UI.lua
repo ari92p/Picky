@@ -1032,18 +1032,6 @@ local function RefreshSettings()
 end
 
 -- Page 4: Debug (only visible in debug mode) -------------------------------------------------------------------------
-local MAX_REAL = 6
-local testSlots = {}
-local simLocked = true
-
-local function SlotHint(tt, req)
-    if req and not LP.skillEstimated and LP.Skill() < req then
-        tt:AddLine("|cff00ccffPicky|r  |cffff5959" .. L["Your skill is not enough (needs %s)"]:format(tostring(req)) .. "|r")
-    else
-        tt:AddLine("|cff00ccffPicky|r  |cff4de88a" .. L["Right-click to pick"] .. "|r")
-    end
-end
-
 -- Secure buttons must NOT be descendants of (or anchored to) the window: a protected child makes the whole window protected, and in
 -- combat Blizzard's own code (Esc, window management) is then blocked ("PickyFrame:Hide()", "SetPassThroughButtons"). So a secure button
 -- lives on UIParent and floats over an invisible placeholder frame inside the window; it is placed by screen position and scale.
@@ -1093,87 +1081,6 @@ end
 LP.On("PLAYER_REGEN_ENABLED", SyncFloaters)
 
 LP.Float = Float   -- seam for the self tests
-
-local function GetRealSlot(p, i)
-    local b = testSlots[i]
-    if b then return b end
-    local holder = CreateFrame("Frame", nil, p)
-    holder:SetSize(36, 36)
-    holder:SetPoint("TOPLEFT", 44 * i, -190)
-    b = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")   -- same mechanism as the click area in the inventory
-    b:SetSize(36, 36)
-    b:RegisterForClicks("RightButtonUp", "RightButtonDown")
-    b:SetAttribute("type", "spell")
-    LP.RegisterPickButton(b, function(self) return self.bag, self.slot end)   -- the target is noticed when the cast starts (see Pick.lua)
-    b.icon = b:CreateTexture(nil, "ARTWORK")
-    b.icon:SetAllPoints()
-    b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
-    b:SetScript("OnEnter", function(self)
-        if LP.Game.InCombat() or not self.bag then return end
-        LP.Tip():SetOwner(self, "ANCHOR_RIGHT")
-        LP.Tip():SetBagItem(self.bag, self.slot)
-        LP.Tip():AddLine(" ")
-        SlotHint(LP.Tip(), self.req)
-        LP.Tip():Show()
-    end)
-    b:SetScript("OnLeave", HideTip)
-    Float(b, holder)
-    b.wanted = false
-    b:Hide()
-    testSlots[i] = b
-    return b
-end
-
-local function RefreshTestSlots()
-    local p = pages[4]
-    if not p or not p.testHint or LP.Game.InCombat() then return end   -- only change secure buttons outside combat
-    if not LP.db.debug then   -- test area only in test mode
-        for i = 1, MAX_REAL do local b = testSlots[i] if b then b.wanted = false SyncFloater(b) end end
-        p.testHint:SetText(L["Turn on the test mode to use the test area."])
-        return
-    end
-    local list = {}
-    for bag = 0, 4 do
-        local n = (C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerNumSlots(bag)) or (GetContainerNumSlots and GetContainerNumSlots(bag)) or 0
-        for slot = 1, n do
-            if #list < MAX_REAL then
-                local locked, req = LP.IsLockedItem(bag, slot)
-                if locked then list[#list + 1] = { bag = bag, slot = slot, req = req } end
-            end
-        end
-    end
-    for i = 1, MAX_REAL do
-        local b, d = GetRealSlot(p, i), list[i]
-        if d then
-            b.bag, b.slot, b.req = d.bag, d.slot, d.req
-            b:SetAttribute("spell", LP.PickName())
-            b:SetAttribute("target-bag", d.bag)
-            b:SetAttribute("target-slot", d.slot)
-            local icon
-            if C_Container and C_Container.GetContainerItemInfo then
-                local info = C_Container.GetContainerItemInfo(d.bag, d.slot)
-                icon = info and info.iconFileID
-            end
-            b.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-            b.wanted = true
-            SyncFloater(b)
-        else
-            b.bag, b.slot, b.req = nil, nil, nil
-            b:SetAttribute("target-bag", nil)
-            b:SetAttribute("target-slot", nil)
-            b.wanted = false
-            SyncFloater(b)
-        end
-    end
-    p.testHint:SetText(#list == 0 and L["No locked boxes in your bags - only the simulated box is available."]
-        or L["The first slot is a simulated box. The other slots are your real locked boxes: right-click picks them with the same mechanism as in your bags."])
-    -- if the mouse is still on a slot, update the tooltip immediately
-    for i = 1, MAX_REAL do
-        local b = testSlots[i]
-        if b and b:IsShown() and b:IsMouseOver() then b:GetScript("OnEnter")(b) end
-    end
-end
 
 -- Buttons that fit their text: a row of buttons (same y) is laid out again from its first button, each one as wide as its text needs
 -- (at least the width given, unless the row would stick out), the next one 4 pixels behind it. German texts are longer than the English ones.
@@ -1239,7 +1146,7 @@ local function BuildDebug(p)
     -- Tools: only usable in test mode
     local tools = CreateFrame("Frame", nil, p)
     tools:SetPoint("TOPLEFT", 0, -72)
-    tools:SetPoint("BOTTOMRIGHT", p, "TOPRIGHT", 0, -270)
+    tools:SetPoint("BOTTOMRIGHT", p, "TOPRIGHT", 0, -164)
     p.tools = tools
     p.toolButtons = {}
     local function ToolBtn(label, w, x, y, fn)
@@ -1271,52 +1178,9 @@ local function BuildDebug(p)
     ToolBtn(L["No tip"], 130, 138, -70, function() LP.SimulateNoTip() end)
     ToolBtn(L["Customer leaves"], 130, 276, -44, function() LP.SimulateLeave() end)
 
-    -- Test area for the right-click (simulated box; the real boxes appear as slots next to it)
-    local t = FS(tools, "GameFontNormalSmall", L["Right-click test area"])
-    t:SetPoint("TOPLEFT", 2, -100)
-    local sim = CreateFrame("Button", nil, tools)
-    sim:SetSize(36, 36)
-    sim:SetPoint("TOPLEFT", 0, -118)
-    sim:RegisterForClicks("RightButtonUp")
-    sim.icon = sim:CreateTexture(nil, "ARTWORK")
-    sim.icon:SetAllPoints()
-    sim.icon:SetTexture("Interface\\Icons\\INV_Box_01")
-    sim.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    sim.tag = FS(sim, "GameFontNormalSmall", "sim")
-    sim.tag:SetPoint("BOTTOMRIGHT", -2, 2)
-    sim:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
-    local function SimTooltip(self)
-        LP.Tip():SetOwner(self, "ANCHOR_RIGHT")
-        LP.Tip():SetText(L["Practice box (simulated)"])
-        LP.Tip():AddLine(simLocked and L["Locked"] or L["Unlocked"], 1, simLocked and 0.2 or 1, 0.2)
-        LP.Tip():AddLine(" ")
-        LP.Tip():AddLine("|cff00ccffPicky|r  |cff4de88a" .. (simLocked and L["Right-click to pick (simulated)"] or L["Right-click to open (simulated)"]) .. "|r")
-        LP.Tip():Show()
-    end
-    sim:SetScript("OnEnter", NoCombat(SimTooltip))
-    sim:SetScript("OnLeave", HideTip)
-    sim:SetScript("OnClick", function(self)
-        if simLocked then
-            LP.Debug("pick", "simulated right-click: pick on the practice box")
-            LP.SimulatePick()
-            simLocked = false
-        else
-            LP.Debug("pick", "simulated right-click: practice box opened, it is locked again now")
-            simLocked = true
-        end
-        self.icon:SetDesaturated(not simLocked)
-        SimTooltip(self)   -- update the tooltip immediately without moving the mouse
-    end)
-    p.simSlot = sim
-
-    p.testHint = FS(p, "GameFontHighlightSmall")
-    p.testHint:SetPoint("TOPLEFT", 2, -232)
-    p.testHint:SetWidth(404)
-    p.testHint:SetJustifyV("TOP")
-
     -- Log: title, chat switch and "Clear log" in one header row directly above the field
     local lh = FS(p, "GameFontNormalSmall", L["Log"])
-    lh:SetPoint("TOPLEFT", 2, -278)
+    lh:SetPoint("TOPLEFT", 2, -172)
     local cb = CreateFrame("CheckButton", nil, p, "UICheckButtonTemplate")
     cb:SetSize(22, 22)
     cb:SetPoint("LEFT", lh, "RIGHT", 12, 0)
@@ -1326,7 +1190,7 @@ local function BuildDebug(p)
     cl:SetPoint("LEFT", cb, "RIGHT", 2, 0)
 
     local log = CreateFrame("ScrollingMessageFrame", nil, p)
-    log:SetPoint("TOPLEFT", 0, -302)
+    log:SetPoint("TOPLEFT", 0, -196)
     log:SetPoint("BOTTOMRIGHT", 0, 0)
     log:SetFontObject("GameFontHighlightSmall")
     log:SetJustifyH("LEFT")
@@ -1352,11 +1216,6 @@ local function BuildDebug(p)
     for _, line in ipairs(LP.debugLog) do log:AddMessage(line) end
     LP.OnDebugLine = function(line) log:AddMessage(line) end
 
-    -- after picking / on changes in the bags rebuild the real slots
-    LP.On("BAG_UPDATE_DELAYED", function() if pages[4] and pages[4]:IsShown() then RefreshTestSlots() end end)
-    LP.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit)
-        if unit == "player" and pages[4] and pages[4]:IsShown() then LP.After(0.3, RefreshTestSlots) end
-    end)
     for _, list in pairs(fitList) do FitButtonRows(list, 404) end
 end
 
@@ -1377,8 +1236,6 @@ local function RefreshDebug()
     end
     if p.simEdit.SetEnabled then pcall(p.simEdit.SetEnabled, p.simEdit, on) end
     if not on then p.simEdit:ClearFocus() end
-    p.simSlot:EnableMouse(on)
-    RefreshTestSlots()
 end
 
 -- Page 5: Developer (hidden, only via /picky dev) -------------------------------------------------------------------
