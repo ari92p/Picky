@@ -1171,13 +1171,13 @@ local function BuildDebug(p)
     ToolBtn(L["As chat"], 66, 242, -15, function() LP.SimulateChat(e:GetText(), false) end)
     ToolBtn(L["As whisper"], 86, 312, -15, function() LP.SimulateChat(e:GetText(), true) end)
 
-    -- Row 1: who joins and who the buttons below act on. Row 2: a trade with a picked box (with or without a tip), who leaves. Row 3 (right): start again.
+    -- Row 1: who joins, who the buttons act on, who leaves. Row 2: a trade with a picked box (with or without a tip). Row 3 (right): start again.
     ToolBtn(L["Customer joins"], 130, 0, -44, function() LP.SimulateJoin() end)
     p.targetBtn = ToolBtn(LP.SimTargetText(), 130, 138, -44, function() LP.SimTargetCycle() end)
     LP.OnSimChange = function() if p.targetBtn then p.targetBtn:SetText(LP.SimTargetText()) end end
+    ToolBtn(L["Customer leaves"], 130, 276, -44, function() LP.SimulateLeave() end)
     ToolBtn(L["Tip"], 130, 0, -76, function() LP.SimulateTip(12500) end)
     ToolBtn(L["No tip"], 130, 138, -76, function() LP.SimulateNoTip() end)
-    ToolBtn(L["Customer leaves"], 130, 276, -76, function() LP.SimulateLeave() end)
     ToolBtn(L["Reset"], 130, 276, -108, function() LP.SimulateReset() end)
 
     -- A short explanation of the buttons
