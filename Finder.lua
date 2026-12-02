@@ -212,7 +212,7 @@ function LP.TryInvite(req)
         return
     end
     LP.Debug("invite", "inviting %s", req.name)
-    LP.Invite(req.name)
+    LP.Invite(LP.FullName(req.name))   -- the whole name: with the short one the game does not find the player
     LP.Feed("invite", L["%s invited"]:format(req.name))
     req.status = "invited"
     local myInvite = GetTime()
@@ -798,7 +798,9 @@ local tradeName, tradeTip, tradeStartMoney, tipHandled = nil, 0, 0, false
 local closedName, closedAt   -- partner of the trade that just closed (the completion message can arrive after the window closed)
 local lastTrade   -- last closed trade with a tip: waits for the money to arrive / the completion message
 LP.On("TRADE_SHOW", function()
-    tradeName = (LP.Game.UnitName("NPC")) or (TradeFrameRecipientNameText and TradeFrameRecipientNameText:GetText())
+    local npc, second = LP.Game.UnitName("NPC")
+    tradeName = npc or (TradeFrameRecipientNameText and TradeFrameRecipientNameText:GetText())
+    LP.tradeFull = (npc and second and second ~= "") and (npc .. "-" .. second) or nil   -- the whole name of the trade partner
     tradeTip, tipHandled = 0, false
     tradeStartMoney = LP.Game.GetMoney()
     LP.DevDebug("trade", "trade window opened with %s", tradeName)
@@ -901,7 +903,7 @@ function LP.HandleTip(name, tip, simulated)
             how = "later"
             LP.Debug("trade", "thank-you for %s deferred until the group ends (total tip %s)", name, LP.Money(req.tipTotal))
         else
-            LP.Whisper((req and req.sender) or name, f.thanksText)   -- full name (realm), if known
+            LP.Whisper(LP.FullName(name), f.thanksText)   -- the whole name, also when there is no order (a trade partner)
             if not LP.IsDry() then LP.db.stats.thanked = LP.db.stats.thanked + 1 end
             if req then req.tipTotal = (req.tipTotal or 0) + tip req.thanked = true end   -- also count it on the order here
             how = "sent"

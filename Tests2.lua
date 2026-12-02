@@ -3161,6 +3161,101 @@ T("tips: the pop-up for gold comes only on duty (real events)", function()
         end)
     end)
 end)
+T("whole names: group members come with both parts of their name", function()
+    local keepIn = LP.InGroup
+    LP.InGroup = function() return true end
+    WithGame({ UnitName = function(u) if u == "party1" then return "Anna", "Silver" elseif u == "party2" then return "Bob", "" elseif u == "party3" then return "Cy" end end }, function()
+        local m = LP.GroupMembers()
+        eq(#m, 3, "three members")
+        eq(m[1], "Anna-Silver", "both parts")
+        eq(m[2], "Bob", "an empty second part: the plain name")
+        eq(m[3], "Cy", "no second part: the plain name")
+    end)
+    LP.InGroup = function() return false end
+    eq(#LP.GroupMembers(), 0, "not in a group: nobody")
+    LP.InGroup = keepIn
+end)
+T("whole names: the whole name is found for a short one", function()
+    local keepTrade = LP.tradeFull
+    Sandbox(nil, function()
+        LP.requests = { { name = "Eve", sender = "Eve-Stone", status = "done", time = 0 }, { name = "Fay", sender = "Fay", status = "done", time = 0 } }
+        eq(LP.FullName("Eve"), "Eve-Stone", "from the order")
+        LP.InGroup = function() return true end
+        WithGame({ UnitName = function(u) if u == "party1" then return "Eve", "Other" end end }, function()
+            eq(LP.FullName("Eve"), "Eve-Stone", "the order comes before the group")
+        end)
+        WithGame({ UnitName = function(u) if u == "party1" then return "Anna", "Silver" end end }, function()
+            eq(LP.FullName("Anna"), "Anna-Silver", "from the group")
+            eq(LP.FullName("Fay"), "Fay", "an order without a second part: as it is")
+        end)
+        LP.InGroup = function() return false end
+        LP.tradeFull = "Cora-Moon"
+        eq(LP.FullName("Cora"), "Cora-Moon", "from the trade window")
+        eq(LP.FullName("Dan"), "Dan", "another player does not get her second part")
+        eq(LP.FullName(nil), nil, "nobody")
+    end)
+    LP.tradeFull = keepTrade
+end)
+T("whole names: inviting uses the whole name", function()
+    Sandbox(nil, function(db)
+        Real(function(sent)
+            local r = Request("Anna", "new", { sender = "Anna-Silver" })
+            LP.requests = { r }
+            LP.pending = nil
+            LP.TryInvite(r)
+            eq(sent.invites[1], "Anna-Silver", "the whole name is invited, not the short one")
+            LP.pending = nil
+        end)
+    end)
+end)
+T("whole names: the thank-you for a trade partner without an order goes to the whole name", function()
+    local keepTrade = LP.tradeFull
+    Sandbox(nil, function(db)
+        Real(function(sent)
+            db.finder.thanks, db.finder.enabled = true, true
+            LP.requests = {}
+            LP.partner = nil
+            LP.tradeFull = "Cora-Moon"
+            LP.HandleTip("Cora", 5000)
+            eq(sent.whispers[1].name, "Cora-Moon", "the whole name")
+        end)
+    end)
+    LP.tradeFull = keepTrade
+end)
+T("whole names: the trade window gives the whole name of the partner", function()
+    local keepTrade = LP.tradeFull
+    Sandbox(nil, function()
+        WithGame({ UnitName = function(u) if u == "NPC" then return "Cora", "Moon" end end,
+                   GetMoney = function() return 1000 end, GetTargetTradeMoney = function() return 0 end }, function()
+            LP.Dispatch("TRADE_SHOW")
+            eq(LP.tradeFull, "Cora-Moon", "both parts")
+            LP.Dispatch("TRADE_CLOSED")
+        end)
+        WithGame({ UnitName = function(u) if u == "NPC" then return "Dan" end end,
+                   GetMoney = function() return 1000 end, GetTargetTradeMoney = function() return 0 end }, function()
+            LP.Dispatch("TRADE_SHOW")
+            eq(LP.tradeFull, nil, "a partner without a second part: nothing to remember")
+            LP.Dispatch("TRADE_CLOSED")
+        end)
+    end)
+    LP.tradeFull = keepTrade
+end)
+T("whole names: the greeting goes to the whole name", function()
+    local keepIn, keepGreeted = LP.InGroup, LP.greeted
+    Sandbox(nil, function(db)
+        Real(function(sent)
+            db.finder.enabled, db.finder.welcome = true, true
+            LP.partner, LP.pending = nil, nil
+            LP.greeted = {}
+            LP.InGroup = function() return true end
+            WithGame({ UnitName = function(u) if u == "party1" then return "Anna", "Silver" end end }, function()
+                LP.GreetNewMembers()
+                eq(sent.whispers[1].name, "Anna-Silver", "the whole name")
+            end)
+        end)
+    end)
+    LP.InGroup, LP.greeted = keepIn, keepGreeted
+end)
 T("invite: a player who does not join in time is given up, the next request is invited", function()
     Sandbox(nil, function(db)
         Real(function(sent)

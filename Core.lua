@@ -40,7 +40,7 @@ LP.Game = {
     IsInGuild = function() return IsInGuild and IsInGuild() end,
     GetChannelList = function() if GetChannelList then return GetChannelList() end end,
     UnitLevel = function() return (UnitLevel and UnitLevel("player")) or 1 end,
-    UnitName = function(unit) return UnitName and UnitName(unit) end,
+    UnitName = function(unit) if UnitName then return UnitName(unit) end end,   -- name AND the second part of the full name
     AddChatLine = function(text) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(text) end end,
     GetMoney = function() return (GetMoney and GetMoney()) or 0 end,
     GetTargetTradeMoney = function() return GetTargetTradeMoney and GetTargetTradeMoney() or nil end,
@@ -482,22 +482,42 @@ function LP.InGroupWith(name)
     end
     return false
 end
--- The names of everyone in the group except you (WoW Forever has no realms: the plain name is the whole name).
+-- Players on WoW Forever have a full name in two parts ("Name-Second"): the game answers UnitName with the first part and the second part
+-- separately. Inviting and whispering need the WHOLE name, with the short form the game says the player is not online.
+local function FullOf(unit)
+    local n, second = LP.Game.UnitName(unit)
+    if not n then return nil end
+    if second and second ~= "" then return n .. "-" .. second end
+    return n
+end
+-- The full names of everyone in the group except you
 function LP.GroupMembers()
     local list = {}
     if not LP.InGroup() then return list end
     if IsInRaid and IsInRaid() then
         for i = 1, (GetNumGroupMembers and GetNumGroupMembers() or 0) do
-            local n = LP.Game.UnitName("raid" .. i)
+            local n = FullOf("raid" .. i)
             if n and not (UnitIsUnit and UnitIsUnit("raid" .. i, "player")) then list[#list + 1] = n end
         end
     else
         for i = 1, 4 do
-            local n = LP.Game.UnitName("party" .. i)
+            local n = FullOf("party" .. i)
             if n then list[#list + 1] = n end
         end
     end
     return list
+end
+-- The whole name of a player known by his short name: the sender of his order, a member of the group, the partner of the last trade
+-- (the trade window gives the second part too). Without any of them the name as it is.
+function LP.FullName(name)
+    if not name then return name end
+    local req = LP.FindRequest and LP.FindRequest(name)
+    if req and req.sender and req.sender:find("-", 1, true) then return req.sender end
+    for _, n in ipairs(LP.GroupMembers()) do
+        if LP.SameName(n, name) then return n end
+    end
+    if LP.tradeFull and LP.SameName(LP.tradeFull, name) then return LP.tradeFull end
+    return (req and req.sender) or name
 end
 function LP.Whisper(name, text)
     if LP.IsDry() then LP.Debug("invite", "[dry run] would whisper %s: %s", name, text) return end
