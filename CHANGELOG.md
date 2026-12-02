@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.4
+- Changed: the box button picks the box in the trade window (slot "Will not be traded") before the boxes in the bags, and goes back to the bags when the trade ends. The setting "Box button also opens picked boxes" has a clearer German text.
+- Fixed: a customer who is in the group made a second order when he wrote more than 3 minutes after the first one; a customer in the group is never a new order now.
+- Fixed: after a /reload the greeting whisper was sent again to everyone in the group (they count as greeted now).
+
 ## 1.5.3
 - Fixed: a question like "rogue in <city> who can open my box [Strong Iron Lockbox]?" was taken for an advertisement because of the place phrase ("schurke in " in German chat, "rogue in " in English). A question mark after that phrase now says somebody asks; a question mark before it (an ad that ends with a question) is still an ad.
 - Changed: the thank-you after a trade can be set: "Thank-you after N seconds" under "Thank-you message after a trade" (5 by default, at least 5). A hint above it says that leaving the group or a click on the pop-up thanks right away. Raise it for customers with a second box: a thank-you right after the first box sounded like a goodbye. A new trade of his still starts the wait again.

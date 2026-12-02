@@ -5,6 +5,28 @@ local ADDON, LP = ...
 
 -- Per version, per language: three lists, "new", "changed", "fixed"; every point is one sentence for the player.
 LP.NEWS = {
+    { version = "1.5.4",
+      en = {
+        new = {
+          "The box button now picks the box in the trade window (the \"Will not be traded\" slot) first, then the boxes in your bags.",
+        },
+        changed = {},
+        fixed = {
+          "A customer who is already in your group no longer shows up as a second request when he writes again later.",
+          "After a /reload the greeting is not sent a second time to people who are already in your group.",
+        },
+      },
+      de = {
+        new = {
+          "Der Kisten-Knopf knackt jetzt zuerst die Kiste im Handelsfenster (Slot \"Wird nicht getauscht\"), danach die Kisten in deinen Taschen.",
+        },
+        changed = {},
+        fixed = {
+          "Ein Kunde, der schon in deiner Gruppe ist, erscheint nicht mehr als zweite Anfrage, wenn er später wieder schreibt.",
+          "Nach einem /reload wird die Begrüßung nicht noch einmal an Leute geschickt, die schon in deiner Gruppe sind.",
+        },
+      },
+    },
     { version = "1.5.3",
       en = {
         new = {
