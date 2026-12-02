@@ -193,8 +193,8 @@ function T.Trade(name, copper)
             or (thankPending and L["Click: thank & leave group"] or L["Click: leave group"]),
         icon = tip and "Interface\\Icons\\INV_Misc_Coin_01" or nil,
         -- relevant while this customer is still in the group
-        valid = function() return LP.partner ~= nil and LP.SameName(name, LP.partner) end,
-        onClick = function() LP.PopupClick() end })
+        valid = function() return LP.IsGroupedCustomer(name) end,
+        onClick = function() LP.PopupClick(name) end })
 end
 
 -- Customer put a box in the trade that needs more skill than you have. Click = tell the customer.

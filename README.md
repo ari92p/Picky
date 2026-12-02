@@ -23,7 +23,7 @@ Lockpicking for other players, made easier. Right-click a box, let Duty mode fin
 `/picky` opens the window, `/picky duty` turns duty on or off, `/picky stats` prints your totals.
 
 ## Test mode
-- The **Test** tab has one big switch. On: everything is only simulated (no real invites, whispers or announcements), a log is kept, and the tools below the switch work: simulate requests (chat / whisper), play the whole visit with several players in the group (the next customer joins, a guest without a request joins, a trade with a tip or without one (a box is picked in both), the target button picks who the buttons act on, the customer leaves, reset). Off: Picky works normally.
+- The **Test** tab has one big switch. On: everything is only simulated (no real invites, whispers or announcements), a log is kept, and the tools below the switch work: simulate requests (chat / whisper), play a whole visit with several customers in the group (customers join one after the other, the target button picks who the buttons act on, a trade with a tip or without one, a customer leaves, reset). Off: Picky works normally.
 
 ## For developers
 - A hidden **Developer** tab (switched on with a hidden command) has the self tests (chat detection, skill/gear parsing, decisions, translations, full simulated flow; they restore your state afterwards), a hover inspector, skill diagnostics, state dump, client info, an announcement test, sound buttons and a language switch.

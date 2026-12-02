@@ -7,6 +7,7 @@ local ADDON, LP = ...
 
 -- English texts for identifier keys (all other keys are already the English text)
 local EN = {
+    ["testhelp"] = "Play a visit: type a request and click \"As chat\". \"Customer joins\" lets the next request join the group (click it again for more customers). \"Target\" is who the buttons below act on. \"Tip\" and \"No tip\" are a trade with a picked box. \"Reset\" starts again.",
     ["default.welcome"] = "Hello! I'm ready. Please open a trade and put the box in the bottom slot (\"Will not be traded\"). Tips are welcome :)",
     ["default.thanks"] = "Thank you so much for the tip! Enjoy the contents :)",
     ["default.ad"] = "Hi, offering {pick} {skill}! Whisper me or just invite me! Tips welcome :)",
@@ -303,9 +304,9 @@ local DE = {
     ["Simulate a request"] = "Anfrage simulieren",
     ["As chat"] = "Als Chat",
     ["As whisper"] = "Als Flüstern",
-    ["Guest joins"] = "Gast tritt bei",
     ["No tip"] = "Kein Trinkgeld",
     ["Target: %s"] = "Ziel: %s",
+    ["testhelp"] = "Besuch durchspielen: Anfrage eintippen und \"Als Chat\" klicken. \"Kunde tritt bei\" lässt die nächste Anfrage in die Gruppe (nochmal klicken für weitere Kunden). \"Ziel\" ist der Spieler, auf den die Knöpfe darunter wirken. \"Trinkgeld\" und \"Kein Trinkgeld\" sind ein Handel mit geknackter Kiste. \"Zurücksetzen\" beginnt von vorn.",
     ["Customer joins"] = "Kunde tritt bei",
     ["Customer leaves"] = "Kunde geht",
     ["Log"] = "Protokoll",

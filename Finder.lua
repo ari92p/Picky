@@ -509,16 +509,24 @@ for _, ev in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
 end
 
 -- Group joined / left ------------------------------------------------------------------
+-- Several customers can be in the group at once. LP.partner is the one served first (the oldest); the others are "grouped" orders
+-- too and wait: they are greeted, their boxes and tips go to their own order (the one of the trade partner), and when the
+-- partner leaves, the next one takes his place.
+function LP.IsGroupedCustomer(name)
+    local r = name and LP.FindRequest(name)
+    return (r and r.status == "grouped") or (LP.partner ~= nil and name ~= nil and LP.SameName(name, LP.partner)) or false
+end
 -- Customer joined the group (real event or simulation)
 function LP.HandleJoin(p)
     local f = LP.db.finder
+    local additional = LP.partner ~= nil and not LP.SameName(LP.partner, p.name)   -- a customer is already there: this one waits
     p.status = "grouped"
     p.joinedAt = GetTime()
     p.joinStamp = time()
     p.boxes, p.tipTotal = p.boxes or 0, p.tipTotal or 0
-    LP.partner, LP.pickedForPartner = p.name, false
+    if not additional then LP.partner, LP.pickedForPartner = p.name, false end
     if LP.pending == p then LP.pending = nil end
-    LP.Debug("group", "%s joined the group (greeting whisper: %s)", p.name, f.welcome and "on" or "off")
+    LP.Debug("group", "%s joined the group%s (greeting whisper: %s)", p.name, additional and (" as a further customer, " .. LP.partner .. " is served first") or "", f.welcome and "on" or "off")
     LP.Feed("join", L["%s joined the group"]:format(p.name))
     -- greeting first, then the notification: an error in the display must never prevent the whisper
     if f.welcome then
@@ -527,7 +535,7 @@ function LP.HandleJoin(p)
     end
     if LP.Toast then LP.Toast.DismissRequest(p.name) end   -- the customer is in the group: the request toast is obsolete
     LP.Notice("joined", p)
-    if f.autoLeave and f.idleLeave and f.idleLeave > 0 then
+    if f.autoLeave and f.idleLeave and f.idleLeave > 0 and not additional then
         local who = p.name
         LP.After(f.idleLeave, function()
             if LP.partner == who and not LP.pickedForPartner and (LP.IsDry() or LP.InGroup()) then
@@ -544,17 +552,47 @@ function LP.HandleJoin(p)
     Touch()
 end
 
--- Customer is gone / the group is disbanded
+-- A customer who is not the first one is gone: thank him, his order is done
+function LP.HandleCoLeave(r)
+    if not r then return end
+    LP.SendThanks(r)
+    if r.status == "grouped" then r.status = "done" r.endStamp = time() end
+    if LP.Toast then LP.Toast.DismissKey("trade:" .. tostring(r.name)) end
+    LP.Feed("leave", L["Group with %s ended"]:format(r.name))
+    LP.Debug("group", "customer %s is gone", r.name)
+    Touch()
+end
+-- The group is gone: every customer is done (the first one is ended by HandleLeave)
+function LP.EndAllCustomers()
+    for i = #LP.requests, 1, -1 do
+        local r = LP.requests[i]
+        if r and r.status == "grouped" and not (LP.partner and LP.SameName(r.name, LP.partner)) then LP.HandleCoLeave(r) end
+    end
+end
+-- The first customer is gone / the group is disbanded. If another customer is still in the group, he is served next.
 function LP.HandleLeave()
-    local r = LP.partner and LP.FindRequest(LP.partner)
+    local old = LP.partner
+    local r = old and LP.FindRequest(old)
     LP.SendThanks(r)   -- the customer left on their own: send the collected thanks now (if not already done)
     LP.leaveToken = (LP.leaveToken or 0) + 1   -- planned leave is done
     if r and r.status == "grouped" then r.status = "done" r.endStamp = time() end
     LP.leaveAt = nil
     if LP.Toast then LP.Toast.DismissKey("trade:") end   -- group ended (we left, they left, or we were removed)
-    if LP.partner then LP.Feed("leave", L["Group with %s ended"]:format(LP.partner)) end
-    LP.Debug("group", "group with %s ended", LP.partner)
+    if old then LP.Feed("leave", L["Group with %s ended"]:format(old)) end
+    LP.Debug("group", "group with %s ended", old)
+    local wasSim = LP.partnerSim
     LP.partner, LP.pickedForPartner, LP.waitTradeClose, LP.partnerSim = nil, false, false, nil
+    for i = #LP.requests, 1, -1 do   -- oldest first
+        local c = LP.requests[i]
+        if c and c.status == "grouped" and (not old or not LP.SameName(c.name, old)) then
+            LP.partner, LP.pickedForPartner, LP.partnerSim = c.name, (c.boxes or 0) > 0, wasSim
+            LP.Debug("group", "next customer in the group: %s", c.name)
+            LP.Feed("join", L["%s joined the group"]:format(c.name))
+            local f = LP.db.finder
+            if f.autoLeave and (c.boxes or 0) > 0 then LP.ScheduleLeave(f.leaveDelay or 5) end   -- he was served already
+            break
+        end
+    end
     Touch()
     LP.After(1, LP.TryNext)
 end
@@ -607,6 +645,7 @@ function LP.DoLeave()
     LP.SendThanks(LP.partner and LP.FindRequest(LP.partner))   -- thank first, then leave
     LP.Leave()
     if LP.IsDry() then
+        LP.EndAllCustomers()
         LP.HandleLeave()
         LP.simGroup, LP.simTarget, LP.greeted = {}, nil, {}   -- you left: the whole simulated group is gone (the customer leaving alone only removes him)
         if LP.OnSimChange then LP.OnSimChange() end
@@ -620,22 +659,25 @@ end
 function LP.CheckRoster()
     local f = LP.db and LP.db.finder
     LP.DevDebug("group", "roster check: in group %s, customer %s, finder %s, pending %s", tostring(LP.InGroup()), tostring(LP.partner), tostring(f and f.enabled), tostring(LP.pending and LP.pending.name))
-    if not f or LP.partner or not LP.InGroup() then return false end
+    if not f or not LP.InGroup() then return false end
+    local joined = false
     local p = LP.pending
     if p and p.status == "invited" and LP.InGroupWith(p.name) then
         LP.HandleJoin(p)
-        return true
+        joined = true
     end
     if f.enabled then
-        for _, r in ipairs(LP.requests) do   -- newest first
-            if r.status ~= "grouped" and r.status ~= "done" and r.status ~= "toohigh"
+        for i = #LP.requests, 1, -1 do   -- oldest first: the first one that joins is served first
+            local r = LP.requests[i]
+            if r and r.status ~= "grouped" and r.status ~= "done" and r.status ~= "toohigh"
                 and GetTime() - r.time < 900 and LP.InGroupWith(r.name) then
                 LP.Debug("group", "%s is in your group (they invited you or joined on their own)", r.name)
                 LP.HandleJoin(r)
-                return true
+                joined = true
             end
         end
     end
+    if joined or LP.partner then return joined end
     -- Nobody from the request list: if a stranger invited me and I joined, they are my customer
     -- (they wrote nothing recognizable or invited right away). A request is created for that.
     local inv = LP.lastInviter
@@ -655,10 +697,10 @@ end
 -- by HandleJoin (and marked), so he is skipped here; the list is emptied when the group is gone, so a later return is greeted again.
 LP.greeted = {}
 -- Why the greeting for everyone would not be sent right now (nil = it would): shown by the simulation
-function LP.GreetBlocker(simulated)
+function LP.GreetBlocker()
     local f = LP.db and LP.db.finder
     if not f then return "no settings" end
-    if not f.enabled and not simulated then return "duty mode is off" end   -- a simulation always acts as if duty were on
+    if not f.enabled then return "duty mode is off" end
     if not f.welcome then return "the greeting is off" end
     if not f.welcomeAll then return "'also greet everyone else who joins' is off" end
 end
@@ -667,7 +709,7 @@ function LP.GreetMembers(members)
     local f = LP.db.finder
     for _, full in ipairs(members) do
         local key = LP.Short(full):lower()
-        local isCustomer = (LP.partner and LP.SameName(full, LP.partner)) or (LP.pending and LP.pending.status == "invited" and LP.SameName(full, LP.pending.name))
+        local isCustomer = LP.IsGroupedCustomer(full) or (LP.pending and LP.pending.status == "invited" and LP.SameName(full, LP.pending.name))
         if not LP.greeted[key] and not isCustomer then
             LP.greeted[key] = true
             LP.Debug("group", "greeting %s (joined the group)", full)
@@ -687,24 +729,31 @@ LP.On("GROUP_ROSTER_UPDATE", function()
     LP.After(2, LP.GreetNewMembers)   -- after the customer of an order was recognized (names arrive late)
     if LP.partner and not LP.InGroup() then
         if LP.partnerSim then return end   -- the simulation controls its own state
+        LP.EndAllCustomers()
         LP.HandleLeave()
-    elseif LP.partner then
-        -- Customer gone, but I am still in a group (more than 2 members)? Check after a short pause: names arrive delayed
-        if not LP.partnerSim then
-            LP.After(2, function()
-                if LP.partner and not LP.partnerSim and LP.InGroup() and not LP.InGroupWith(LP.partner) then
-                    LP.Debug("group", "%s is no longer in the group", LP.partner)
-                    LP.HandleLeave()
-                end
-            end)
-        end
-    elseif LP.InGroup() then
-        -- group member names are sometimes not there yet on the first event: check again later
+        return
+    end
+    if LP.partner and not LP.partnerSim then
+        -- Customers gone, but I am still in a group? Check after a short pause: names arrive delayed
+        LP.After(2, function()
+            if not (LP.partner and not LP.partnerSim and LP.InGroup()) then return end
+            local gone = {}
+            for _, r in ipairs(LP.requests) do
+                if r.status == "grouped" and not LP.InGroupWith(r.name) then gone[#gone + 1] = r end
+            end
+            for _, r in ipairs(gone) do
+                LP.Debug("group", "%s is no longer in the group", r.name)
+                if LP.partner and LP.SameName(r.name, LP.partner) then LP.HandleLeave() else LP.HandleCoLeave(r) end
+            end
+        end)
+    end
+    if LP.InGroup() and not LP.partnerSim then
+        -- group member names are sometimes not there yet on the first event: check again later (a further customer may have joined)
         if not LP.CheckRoster() then
             LP.After(1, LP.CheckRoster)
             LP.After(3, LP.CheckRoster)
         end
-    else
+    elseif not LP.partner then
         LP.After(1, LP.TryNext)
     end
 end)
@@ -721,8 +770,11 @@ function LP.OnPickSuccess(simulated)
         if order and order.tradedWithoutGroup then order.boxes = (order.boxes or 0) + 1 end
     end
     if LP.partner then
-        LP.pickedForPartner = true
-        local order = LP.FindRequest(LP.partner)
+        -- the box is for the player who trades with you, if he is a customer in the group; otherwise for the first customer
+        local trader = LP.tradePartner and LP.FindRequest(LP.tradePartner)
+        if trader and trader.status ~= "grouped" then trader = nil end
+        local order = trader or LP.FindRequest(LP.partner)
+        if not trader or LP.SameName(trader.name, LP.partner) then LP.pickedForPartner = true end
         if order then order.boxes = (order.boxes or 0) + 1 end   -- boxes per order
         if f.autoLeave then
             if TradeFrame and TradeFrame:IsShown() and not simulated then
@@ -809,7 +861,7 @@ end
 -- A trade finished successfully. With the customer in the group: show the "trade complete" toast
 -- (click = thank + leave) and make sure the group is left afterwards, whether or not there was a tip.
 function LP.HandleTradeComplete(name)
-    if not name or not LP.partner or not LP.SameName(name, LP.partner) then return end
+    if not name or not LP.partner or not LP.IsGroupedCustomer(name) then return end
     local f = LP.db.finder
     LP.Notice("trade", LP.Short(name), 0)
     if f.autoLeave and not (LP.leaveAt and LP.leaveAt > GetTime()) then   -- no live countdown yet
@@ -827,7 +879,7 @@ function LP.HandleTip(name, tip, simulated)
     local req = LP.FindRequest(name)
     local how   -- for the hint in the toast: "later" = thanks follows on leaving, "sent" = sent immediately
     if f.thanks then
-        if req and LP.partner and LP.SameName(req.name, LP.partner) then
+        if req and LP.IsGroupedCustomer(req.name) then
             -- customer is still in the group (maybe another box is coming): collect tips, ONE thank-you on leaving
             req.tipTotal = (req.tipTotal or 0) + tip
             req.thanked = false
@@ -1053,12 +1105,9 @@ function LP.SimulateChat(msg, whisper)
 end
 
 -- The invited (or next waiting) player joins the group
+-- (several customers can join one after the other: the first one is served first, the others wait in the group)
 function LP.SimulateJoin()
     Dry(function()
-        if LP.partner then
-            LP.Debug("sim", "%s is the customer in the group: the next one joins after he left (the queue)", LP.partner)
-            return
-        end
         local p = LP.pending
         if not (p and p.status == "invited") then
             p = LP.NextInvitable()
@@ -1114,17 +1163,25 @@ local function SimTarget()   -- the player the buttons act on; the customer of a
     return LP.simTarget or LP.partner
 end
 
--- The trade with the target ends without a tip (the other way next to SimulateTip). With the customer: a box is picked, trade complete, the leave is planned
+-- A trade with the target: a box is picked for him and the trade ends (and the leave is planned), as in the game: "trade complete", then the money
+local function SimTrade(who)
+    local r = LP.FindRequest(who)
+    if not (r and r.status == "grouped") then return false end
+    local keep = LP.tradePartner
+    LP.tradePartner = who   -- the box and the tip belong to the order of the player who trades with you
+    LP.OnPickSuccess(true)
+    LP.tradePartner = keep
+    LP.HandleTradeComplete(who)
+    return true
+end
+
+-- The trade with the target ends without a tip (the other way next to SimulateTip)
 function LP.SimulateNoTip()
     Dry(function()
         local who = SimTarget()
         if not who then LP.Debug("sim", "nobody in the group: simulate 'customer joins' first") return end
-        if LP.partner and LP.SameName(who, LP.partner) then
-            LP.OnPickSuccess(true)   -- a trade with the customer is a trade with a picked box
-            LP.HandleTradeComplete(LP.partner)
-        else
-            LP.Debug("sim", "trade with %s ends without a tip: %s is not the customer of an order, nothing is planned", who, who)
-        end
+        SimTrade(who)
+        LP.SimStatus()
     end)
 end
 
@@ -1132,35 +1189,17 @@ function LP.SimulateTip(copper)
     Dry(function()
         local who = SimTarget()
         if not who then LP.Debug("sim", "nobody in the group: simulate 'customer joins' first") return end
-        if LP.partner and LP.SameName(who, LP.partner) then
-            LP.OnPickSuccess(true)   -- a trade with the customer is a trade with a picked box
-            LP.HandleTradeComplete(LP.partner)   -- as in the game: "trade complete", then the money
-        end
+        SimTrade(who)
         LP.HandleTip(who, copper or 12500, true)
         LP.SimStatus()
     end)
 end
 
--- A guest joins the group without any request (not a customer of an order): goes through the same greeting as a real one.
--- The guests are called Guest1, Guest2 ... (the customers of simulated chat messages are called Testplayer1, 2 ...).
-local simJoins = 0
-function LP.SimulateOtherJoin()
-    Dry(function()
-        simJoins = simJoins + 1
-        local name = "Guest" .. simJoins
-        LP.SimAdd(name)
-        local why = LP.GreetBlocker(true)
-        if why then LP.Debug("sim", "%s joins: no greeting, %s", name, why) return end
-        LP.GreetMembers({ name })
-        LP.SimStatus()
-    end)
-end
-
--- One log line that says who is in the simulated group (the customer is marked) and who the buttons act on
+-- One log line that says who is in the simulated group (the customer who is served first is marked) and who the buttons act on
 function LP.SimStatus()
     local parts = {}
     for _, n in ipairs(LP.simGroup) do
-        parts[#parts + 1] = n .. ((LP.partner and LP.SameName(n, LP.partner)) and " (customer)" or "")
+        parts[#parts + 1] = n .. ((LP.partner and LP.SameName(n, LP.partner)) and " (served first)" or "")
     end
     LP.Debug("sim", "group: %s | target: %s", #parts > 0 and table.concat(parts, ", ") or "nobody", LP.simTarget or "-")
 end
@@ -1176,7 +1215,10 @@ end
 -- Start again: nobody in the group, the simulated requests are gone
 function LP.SimulateReset()
     Dry(function()
-        if LP.partner and LP.partnerSim then LP.HandleLeave() end
+        if LP.partner and LP.partnerSim then
+            LP.EndAllCustomers()
+            LP.HandleLeave()
+        end
         LP.leaveToken = (LP.leaveToken or 0) + 1
         LP.leaveAt = nil
         LP.simGroup, LP.simTarget, LP.greeted = {}, nil, {}
@@ -1184,7 +1226,7 @@ function LP.SimulateReset()
             if LP.requests[i].sim then table.remove(LP.requests, i) end
         end
         if LP.pending and LP.pending.sim then LP.pending = nil end
-        simCount, simJoins = 0, 0   -- the numbering starts again: Testplayer1, Guest1
+        simCount = 0   -- the numbering starts again: Testplayer1
         for key in pairs(LP.recentMsgs) do   -- message fragments of the simulated players
             if tostring(key):lower():find("^testplayer") then LP.recentMsgs[key] = nil end
         end
@@ -1198,7 +1240,11 @@ function LP.SimulateLeave()
     Dry(function()
         local who = SimTarget()
         if not who then LP.Debug("sim", "nobody in the group") return end
-        if LP.partner and LP.SameName(who, LP.partner) then LP.HandleLeave() end
+        if LP.partner and LP.SameName(who, LP.partner) then
+            LP.HandleLeave()   -- the next customer in the group is served now
+        else
+            LP.HandleCoLeave(LP.FindRequest(who))
+        end
         LP.SimRemove(who)
         LP.Debug("sim", "%s left the group", who)
         LP.SimStatus()
@@ -1266,11 +1312,12 @@ end
 
 -- A click on the "Trade complete" pop-up: thank the customer and leave the group. With others in the group only the thank-you:
 -- leaving would take the others out of the group too.
-function LP.PopupClick()
-    if not LP.partner then return end
+function LP.PopupClick(name)
+    local r = (name and LP.FindRequest(name)) or (LP.partner and LP.FindRequest(LP.partner))
+    if not (LP.partner or r) then return end
     if LP.OthersInGroup() then
         LP.Debug("group", "pop-up clicked, but others are in the group: only thanking, not leaving")
-        LP.SendThanks(LP.FindRequest(LP.partner))
+        LP.SendThanks(r)
         Touch()
         return
     end

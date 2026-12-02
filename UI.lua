@@ -1163,7 +1163,7 @@ local function BuildDebug(p)
     e:SetPoint("TOPLEFT", 10, -16)
     e:SetAutoFocus(false)
     e:SetMaxLetters(200)
-    e:SetText("hi can u open some low level chersts for me?")
+    e:SetText("hi can u open some low level chests for me?")
     e:SetCursorPosition(0)
     e:SetScript("OnEnterPressed", function(s) LP.SimulateChat(s:GetText(), false) s:ClearFocus() end)
     e:SetScript("OnEscapePressed", function(s) s:ClearFocus() end)
@@ -1171,15 +1171,21 @@ local function BuildDebug(p)
     ToolBtn(L["As chat"], 66, 242, -15, function() LP.SimulateChat(e:GetText(), false) end)
     ToolBtn(L["As whisper"], 86, 312, -15, function() LP.SimulateChat(e:GetText(), true) end)
 
-    -- Row 1: who is in the group and who the buttons below act on. Row 2: a trade with a picked box (with or without a tip), who leaves. Row 3 (right): start again.
+    -- Row 1: who joins and who the buttons below act on. Row 2: a trade with a picked box (with or without a tip), who leaves. Row 3 (right): start again.
     ToolBtn(L["Customer joins"], 130, 0, -44, function() LP.SimulateJoin() end)
-    ToolBtn(L["Guest joins"], 130, 138, -44, function() LP.SimulateOtherJoin() end)
-    p.targetBtn = ToolBtn(LP.SimTargetText(), 130, 276, -44, function() LP.SimTargetCycle() end)
+    p.targetBtn = ToolBtn(LP.SimTargetText(), 130, 138, -44, function() LP.SimTargetCycle() end)
     LP.OnSimChange = function() if p.targetBtn then p.targetBtn:SetText(LP.SimTargetText()) end end
     ToolBtn(L["Tip"], 130, 0, -76, function() LP.SimulateTip(12500) end)
     ToolBtn(L["No tip"], 130, 138, -76, function() LP.SimulateNoTip() end)
     ToolBtn(L["Customer leaves"], 130, 276, -76, function() LP.SimulateLeave() end)
     ToolBtn(L["Reset"], 130, 276, -108, function() LP.SimulateReset() end)
+
+    -- A short explanation of the buttons
+    p.testHelp = FS(p, "GameFontHighlightSmall", L["testhelp"])
+    p.testHelp:SetPoint("TOPLEFT", 2, -206)
+    p.testHelp:SetWidth(404)
+    p.testHelp:SetJustifyH("LEFT")
+    p.testHelp:SetJustifyV("TOP")
 
     -- Log: title, chat switch and "Clear log" in one header row directly above the field
     local lh = FS(p, "GameFontNormalSmall", L["Log"])
