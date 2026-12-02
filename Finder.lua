@@ -733,6 +733,7 @@ LP.On("GROUP_ROSTER_UPDATE", function()
     local f = LP.db and LP.db.finder
     if not f then return end
     LP.After(2, LP.GreetNewMembers)   -- after the customer of an order was recognized (names arrive late)
+    LP.After(5, LP.GreetNewMembers)   -- and once more: a name that was still missing is greeted now (nobody is greeted twice)
     if LP.partner and not LP.InGroup() then
         if LP.partnerSim then return end   -- the simulation controls its own state
         LP.EndAllCustomers()

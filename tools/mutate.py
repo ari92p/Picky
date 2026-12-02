@@ -479,6 +479,7 @@ M = [
     ("off duty: the tip is counted on duty", "Finder.lua", "    LP.HandleTip(name, tip)\nend\n\nlocal function ResolveTip", "end\n\nlocal function ResolveTip"),
     ("off duty: the money check uses the duty check", "Finder.lua", "        LP.HandleTradeGold(LP.Short(lt.name), lt.tip)", "        LP.HandleTip(LP.Short(lt.name), lt.tip)"),
     ("off duty: the trade message uses the duty check", "Finder.lua", "            LP.HandleTradeGold(LP.Short(tradeName), tradeTip)", "            LP.HandleTip(LP.Short(tradeName), tradeTip)"),
+    ("greeting: a second look for names that came late", "Finder.lua", "    LP.After(5, LP.GreetNewMembers)", ""),
     ("live checks: the result is handed back", "Tests.lua", "        if done then done(bad) end\n    end)\n    return true", "    end)\n    return true"),
     ("live checks: a missing click area is reported at once", "Tests.lua", "if not overlay then if done then done(nil) end return false end", "if not overlay then return false end"),
     ("live checks: a click area that came back is a problem", "Tests.lua", 'if overlay:IsShown() then bad[#bad + 1] = "the click area came back', 'if false then bad[#bad + 1] = "the click area came back'),
