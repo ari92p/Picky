@@ -826,6 +826,7 @@ LP.On("TRADE_SHOW", function()
     local npc, second = LP.Game.UnitName("NPC")
     tradeName = npc or (TradeFrameRecipientNameText and TradeFrameRecipientNameText:GetText())
     LP.tradeFull = (npc and second and second ~= "") and (npc .. "-" .. second) or nil   -- the whole name of the trade partner
+    if LP.Toast then LP.Toast.DismissKey("trade:") end   -- the "trade complete" pop-up of the last box is obsolete once a new trade opens
     LP.CancelThanks(tradeName)   -- he trades again: the wait for his thank-you starts again after this trade
     tradeTip, tipHandled = 0, false
     tradeStartMoney = LP.Game.GetMoney()

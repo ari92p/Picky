@@ -3331,6 +3331,24 @@ T("thanks: a new trade window of the customer starts the wait again (real events
         end)
     end)
 end)
+T("trade: the 'trade complete' pop-up closes when the customer opens the next trade", function()
+    Sandbox(nil, function(db)
+        Real(function(sent)
+            local a = Request("Anna", "grouped", { tipTotal = 0, boxes = 1 })
+            LP.requests = { a }
+            LP.partner = "Anna"
+            TOAST.Push({ key = "trade:Anna", title = "Trade complete" })
+            truthy(ToastFrame():IsShown(), "the pop-up is up")
+            WithGame({ UnitName = function(u) if u == "NPC" then return "Anna" end end,
+                       GetMoney = function() return 1000 end, GetTargetTradeMoney = function() return 0 end }, function()
+                LP.Dispatch("TRADE_SHOW")
+                falsy(ToastFrame():IsShown(), "a new trade opens: the pop-up of the last one is gone")
+                LP.Dispatch("TRADE_CLOSED")
+            end)
+            TOAST.Dismiss()
+        end)
+    end)
+end)
 T("thanks without a tip: the text, who gets it, when", function()
     eq(LP.defaults.finder.thanksNoTipText, LP.L["default.thanksNoTip"], "the default text of the language")
     local keepTip, keepNoTip = LP.db.finder.thanksText, LP.db.finder.thanksNoTipText
