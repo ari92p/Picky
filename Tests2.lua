@@ -3193,7 +3193,7 @@ T("tips: the pop-up for gold comes only on duty (real events)", function()
     end)
 end)
 T("thanks: after the trade, whether or not Picky leaves; a new trade starts the wait again", function()
-    local keepAfter, keepDelay = LP.After, LP.db.finder.leaveDelay
+    local keepAfter, keepDelay, keepThanksDelay = LP.After, LP.db.finder.leaveDelay, LP.db.finder.thanksDelay
     local ok, err = pcall(Sandbox, nil, function(db)
         Real(function(sent)
             db.finder.thanks, db.finder.autoLeave, db.finder.leaveDelay = true, false, 5
@@ -3237,18 +3237,23 @@ T("thanks: after the trade, whether or not Picky leaves; a new trade starts the 
             LP.requests = { z }
             LP.ScheduleThanks("Zed")
             eq(#timers, n, "a customer who is not in the group (any more): nothing planned")
-            -- the wait: at least 15 seconds (the money must have arrived, and a second box may follow), longer when the leave delay is longer
+            -- the wait is the setting "thanksDelay" (15 by default), at least 5 seconds (the money of the trade must have arrived); the leave delay does not matter
             local e = Request("Eli", "grouped", { tipTotal = 300, boxes = 1 })
             LP.requests = { e }
-            db.finder.leaveDelay = 2
+            db.finder.thanksDelay = 2
             LP.ScheduleThanks("Eli")
-            eq(timers[#timers].d, 15, "a short delay is lifted to 15 seconds")
-            db.finder.leaveDelay = 20
+            eq(timers[#timers].d, 5, "a short delay is lifted to 5 seconds")
+            db.finder.thanksDelay = 40
             LP.ScheduleThanks("Eli")
-            eq(timers[#timers].d, 20, "a longer delay is kept")
+            eq(timers[#timers].d, 40, "the setting is used")
+            db.finder.thanksDelay, db.finder.leaveDelay = nil, 99
+            LP.ScheduleThanks("Eli")
+            eq(timers[#timers].d, 15, "no setting: 15 seconds, the leave delay does not count")
+            eq(LP.defaults.finder.thanksDelay, 15, "the default is 15")
         end)
     end)
     LP.After, LP.db.finder.leaveDelay = keepAfter, keepDelay
+    LP.db.finder.thanksDelay = keepThanksDelay
     LP.db.finder.thanksText = LP.defaults.finder.thanksText
     LP.db.finder.thanksNoTipText = LP.defaults.finder.thanksNoTipText
     if not ok then error(err, 0) end

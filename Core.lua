@@ -125,6 +125,7 @@ LP.defaults = {
         thanks = true,
         autoLeave = false,   -- off: Picky does not leave by itself (with it on, only when nobody but the customer is in the group)
         leaveDelay = 5,        -- seconds to wait after the last trade, then Picky leaves the group
+        thanksDelay = 15,      -- seconds after a trade until the thank-you is sent (at least 5; a new trade of the customer starts the wait again)
         sound = true,
         cooldown = 180,
         maxAge = 120,
@@ -172,7 +173,7 @@ end
 -- and of the minimap button, and the values that no window shows.
 local RESET_KEYS = {
     pick = { "hint", "openBoxes" },
-    finder = { "autoInvite", "onlyWhenFree", "inviteUnknown", "autoAccept", "tooHighReply", "welcome", "thanks", "autoLeave", "leaveDelay",
+    finder = { "autoInvite", "onlyWhenFree", "inviteUnknown", "autoAccept", "tooHighReply", "welcome", "thanks", "thanksDelay", "autoLeave", "leaveDelay",
         "sound", "readOff", "welcomeText", "thanksText", "thanksNoTipText", "tooHighText" },
     ad = { "text", "channels", "channelMatch", "channelsSeeded" },
     ui = { "toast", "chatLine", "flash", "minimap", "scale", "alertSound" },

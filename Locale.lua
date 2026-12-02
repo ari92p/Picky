@@ -273,6 +273,7 @@ local DE = {
     ["Leave the group automatically"] = "Gruppe automatisch verlassen",
     ["Only when nobody else is in the group."] = "Nur wenn niemand sonst in der Gruppe ist.",
     ["Wait after the last trade:"] = "Nach dem Handel warten:",
+    ["Thank-you after:"] = "Danke nach:",
     ["seconds"] = "Sekunden",
     ["Thank-you message after a trade"] = "Danke-Nachricht nach dem Handel",
     ["Pop-up (toast) for requests and tips"] = "Meldung (Toast) bei Anfragen und Trinkgeld",
