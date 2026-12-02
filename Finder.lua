@@ -408,7 +408,9 @@ function LP.OnChat(event, msg, sender, sim, chanString, baseName)
 
     local now = GetTime()
     local existing = LP.FindRequest(name)
-    if existing and existing.status ~= "done" and now - existing.time < db.finder.cooldown then   -- a finished order does not count: whoever writes again after the end has a new one
+    -- a finished order does not count: whoever writes again after the end has a new one.
+    -- Someone who is in my group is being served: whatever they write later (a chat remark) is no new order, however long ago the first one was.
+    if existing and existing.status ~= "done" and (existing.status == "grouped" or now - existing.time < db.finder.cooldown) then
         existing.time, existing.msg = now, msg
         if req then existing.req, existing.label = req, label end
         LP.Debug("chat", "%s asked again within the cooldown, updated the existing request", name)

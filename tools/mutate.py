@@ -343,6 +343,7 @@ M = [
     ("pick start: remembered in combat", "Pick.lua", 'if unit ~= "player" or LP.Game.InCombat() or LP.Game.IsSecret(spellId)', 'if unit ~= "player" or LP.Game.IsSecret(spellId)'),
     ("pick start: secret spell id is compared", "Pick.lua", 'or LP.Game.IsSecret(spellId) or spellId ~= LP.PICK_SPELL_ID', 'or spellId ~= LP.PICK_SPELL_ID'),
     ("box button: the trade slot box is not preferred", "UI.lua", 'local trade = b.wanted and LP.TradeBoxLocked and LP.TradeBoxLocked()', 'local trade = false'),
+    ("chat: a grouped customer writing late makes a second order", "Finder.lua", '(existing.status == "grouped" or now - existing.time < db.finder.cooldown)', '(now - existing.time < db.finder.cooldown)'),
     ("pick start: an open box is remembered as picked", "UI.lua", 'if e and e.action == "pick" then return e.bag, e.slot, e.trade end end)', 'if e then return e.bag, e.slot, e.trade end end)'),
     ("click hooks: a hook on the box button click", "UI.lua", '    b:RegisterForClicks("AnyUp", "AnyDown")', '    b:HookScript("PreClick", function() end)\n    b:RegisterForClicks("AnyUp", "AnyDown")'),
     ("click hooks: a hook on the click area", "Pick.lua", 'overlay:EnableMouse(true)\n', 'overlay:EnableMouse(true)\noverlay:HookScript("PostClick", function() end)\n'),

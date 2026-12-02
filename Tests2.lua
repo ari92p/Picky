@@ -715,6 +715,20 @@ T("chat detection: 'LF rogue for' + the box link a few seconds later becomes one
     end)
     LP.recentMsgs = was
 end)
+T("chat detection: a customer who is already in the group makes no second order, however late he writes", function()
+    local was = LP.recentMsgs
+    LP.recentMsgs = {}
+    Sandbox(nil, function()
+        local r0 = { name = "Grouped", sender = "Grouped", msg = "first", time = GetTime() - 5000, stamp = time() - 5000, status = "grouped" }
+        table.insert(LP.requests, 1, r0)
+        LP.OnChat("CHAT_MSG_WHISPER", "ich suche einen Schurken, der meine Kiste öffnen kann", "Grouped", true)
+        local n = 0
+        for _, r in ipairs(LP.requests) do if r.name == "Grouped" then n = n + 1 end end
+        eq(n, 1, "still one order for him")
+        eq(r0.status, "grouped", "and he stays grouped")
+    end)
+    LP.recentMsgs = was
+end)
 T("chat detection: a box link from someone who did not ask for a rogue is no request", function()
     local was = LP.recentMsgs
     LP.recentMsgs = {}
