@@ -167,6 +167,29 @@ local function Merge(dst, src)
     end
 end
 
+-- Reset (Settings page): all settings back to the defaults, or the statistics to zero. The statistics, the orders, the own chat words,
+-- the ignore list, the saved skill and the position of the window are not touched by the first one.
+local function Copy(v)
+    if type(v) ~= "table" then return v end
+    local t = {}
+    for k, x in pairs(v) do t[k] = Copy(x) end
+    return t
+end
+function LP.ResetSettings()
+    local pos = LP.db.ui and LP.db.ui.winPos
+    for _, k in ipairs({ "pick", "finder", "ad", "ui" }) do LP.db[k] = Copy(LP.defaults[k]) end
+    LP.db.ui.winPos = pos
+    if LP.OnSettingsReset then LP.OnSettingsReset() end
+    if LP.UpdateMinimap then LP.UpdateMinimap() end
+    if LP.RefreshAll then LP.RefreshAll() end
+    LP.Print(L["All settings are back to the defaults (statistics, orders and your own chat words stay)."])
+end
+function LP.ResetStats()
+    LP.db.stats = Copy(LP.defaults.stats)
+    if LP.RefreshAll then LP.RefreshAll() end
+    LP.Print(L["The statistics are back to zero."])
+end
+
 -- Picky's OWN tooltip. Everything Picky shows in a tooltip goes through it, never through the game's GameTooltip: a tooltip creates its text lines
 -- (GameTooltipTextLeft3 ...) the first time it needs that many, and a line that Picky's code created belongs to Picky ("tainted"). The game reads
 -- those lines for EVERY tooltip, so its code was then running as tainted code (/picky taint listed 14 of them: lines 3-9).

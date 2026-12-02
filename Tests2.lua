@@ -3304,6 +3304,45 @@ T("thanks without a tip: the text, who gets it, when", function()
     LP.db.finder.thanksText, LP.db.finder.thanksNoTipText = keepTip, keepNoTip
     if not ok then error(err, 0) end
 end)
+local function CopyTable(v)
+    if type(v) ~= "table" then return v end
+    local c = {}
+    for k, x in pairs(v) do c[k] = CopyTable(x) end
+    return c
+end
+T("reset: all settings go back to the defaults, the data stays; the statistics reset on their own", function()
+    local db = LP.db
+    local keep = { pick = CopyTable(db.pick), finder = CopyTable(db.finder), ad = CopyTable(db.ad), ui = CopyTable(db.ui),
+        stats = CopyTable(db.stats), orders = db.orders, words = db.words, ignore = db.ignore }
+    local ok, err = pcall(function()
+        db.finder.thanksText, db.finder.cooldown, db.finder.enabled = "X", 5, true
+        db.ad.text, db.pick.hint, db.ui.scale = "Y", false, 80
+        db.ui.winPos = { point = "CENTER", x = 1, y = 2 }
+        db.stats.picked, db.stats.tips = 7, 9
+        local before = { stats = db.stats, orders = db.orders, words = db.words, ignore = db.ignore }
+        LP.ResetSettings()
+        eq(db.finder.thanksText, LP.defaults.finder.thanksText, "a text is back")
+        eq(db.finder.cooldown, LP.defaults.finder.cooldown, "a number is back")
+        eq(db.finder.enabled, false, "duty is off again")
+        eq(db.ad.text, LP.defaults.ad.text, "the announcement text is back")
+        eq(db.pick.hint, true, "the tooltip hint is back")
+        eq(db.ui.scale, 100, "the window size is back")
+        eq(db.ui.winPos and db.ui.winPos.x, 1, "the position of the window stays")
+        eq(db.stats.picked, 7, "the statistics stay")
+        truthy(db.orders == before.orders and db.words == before.words and db.ignore == before.ignore, "orders, own words and the ignore list stay")
+        truthy(db.finder ~= LP.defaults.finder, "the settings are a copy, not the table of the defaults")
+        db.finder.cooldown = 99
+        eq(LP.defaults.finder.cooldown, 180, "changing a setting later does not change the defaults")
+        -- statistics
+        db.ad.text = "Z"
+        LP.ResetStats()
+        eq(db.stats.picked, 0, "the statistics are zero")
+        eq(db.stats.tips, 0, "tips too")
+        eq(db.ad.text, "Z", "the settings stay")
+    end)
+    db.pick, db.finder, db.ad, db.ui, db.stats = keep.pick, keep.finder, keep.ad, keep.ui, keep.stats
+    if not ok then error(err, 0) end
+end)
 T("whole names: group members come with both parts of their name", function()
     local keepIn = LP.InGroup
     LP.InGroup = function() return true end

@@ -1023,11 +1023,41 @@ local function BuildSettings(p)
     Section(L["Announcement"])
     Edit(L["Text ({skill} = skill, {pick} = spell link, {zone} = current zone; links can be inserted with Shift-click)"], "ad", "text")
 
+    -- Reset: two buttons at the very end; a click asks, a second click within 4 seconds does it
+    y = y - 6
+    local function ResetButton(label, x, w, action)
+        local b = CreateFrame("Button", nil, child, "UIPanelButtonTemplate")
+        b:SetSize(w, 24)
+        b:SetPoint("TOPLEFT", x, y)
+        b:SetText(label)
+        local armed
+        b:SetScript("OnClick", function(self)
+            if armed and GetTime() - armed < 4 then
+                armed = nil
+                self:SetText(label)
+                action()
+            else
+                armed = GetTime()
+                self:SetText(L["Really? Click again"])
+                LP.After(4, function() if armed and GetTime() - armed >= 4 then armed = nil self:SetText(label) end end)
+            end
+        end)
+        return b
+    end
+    ResetButton(L["Reset all settings"], 0, 190, function() LP.ResetSettings() end)
+    ResetButton(L["Reset statistics"], 198, 170, function() LP.ResetStats() end)
+    y = y - 30
+
     child:SetHeight(-y + 20)
 end
 
 local function RefreshSettings()
     for _, f in ipairs(refreshers) do f() end
+end
+-- after "Reset all settings": the window gets its size back and every field shows the new value
+LP.OnSettingsReset = function()
+    if win then win:SetScale((LP.db.ui.scale or 100) / 100) end
+    RefreshSettings()
 end
 
 -- Page 4: Debug (only visible in debug mode) -------------------------------------------------------------------------
