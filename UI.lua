@@ -950,13 +950,13 @@ local function BuildSettings(p)
     Section(L["Group"])
     Check(L["Whisper a greeting after joining"], "finder", "welcome")
     Check(L["Thank-you message after a trade"], "finder", "thanks")
-    Seconds(L["Thank-you after:"], "thanksDelay", L["seconds"], "thanks")
-    do   -- what sends it earlier
-        local h = FS(child, "GameFontHighlightSmall", L["Leaving the group or a click on the pop-up thanks right away."])
-        h:SetPoint("TOPLEFT", 28, y + 8)
+    do   -- what sends it earlier (under the checkbox, above the seconds, like the hint of "Leave the group automatically")
+        local h = FS(child, "GameFontHighlightSmall", L["Sent right away when leaving the group or clicking the pop-up."])
+        h:SetPoint("TOPLEFT", 28, y + 4)
         h:SetTextColor(0.65, 0.65, 0.65)
-        y = y - 14
+        y = y - 18
     end
+    Seconds(L["Thank-you after:"], "thanksDelay", L["seconds"], "thanks")
     Check(L["Leave the group automatically"], "finder", "autoLeave")
     local hint = FS(child, "GameFontHighlightSmall", L["Only when nobody else is in the group."])
     hint:SetPoint("TOPLEFT", 28, y + 4)

@@ -2,7 +2,7 @@
 
 ## Unreleased
 - Fixed: "schurke in sw der mit 2x [Starke Eisenschließkassette] öffnen kann?" was taken for an advertisement because of the place phrase "schurke in ". A question mark after that phrase now says somebody asks (a question mark before it, as in "Kisten? Schurke in Og, einfach anschreiben", is still an ad).
-- Changed: the thank-you after a trade can be set: "Thank-you after N seconds" under "Thank-you message after a trade" (5 by default, at least 5). A hint under it says that leaving the group or a click on the pop-up thanks right away. Raise it for customers with a second box: a thank-you right after the first box sounded like a goodbye. A new trade of his still starts the wait again.
+- Changed: the thank-you after a trade can be set: "Thank-you after N seconds" under "Thank-you message after a trade" (5 by default, at least 5). A hint above it says that leaving the group or a click on the pop-up thanks right away. Raise it for customers with a second box: a thank-you right after the first box sounded like a goodbye. A new trade of his still starts the wait again.
 - Changed: the default text for a trade without a tip no longer says "Have a nice day" / "Schönen Tag noch" (it sounded like a goodbye): "Enjoy the contents! :)" / "Viel Spaß mit dem Inhalt! :)". A saved text that is still exactly the old default becomes the new one.
 - Tools: the taint check also forbids listening to the events at which the game rebuilds its action bars (stealth, forms, bar pages), new hooks, and calls on Blizzard's frames; the rules test themselves.
 
