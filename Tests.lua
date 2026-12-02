@@ -1226,6 +1226,8 @@ function LP.RunTests(opts)
     local globalsBefore = GlobalSnapshot()
     local windowWas, tabWas = LP.WindowIsShown(), LP.UITab()   -- the tests open, close and switch the window: it is put back as it was
     LP.selfTesting = true    -- LP.Print is silent until the result is printed
+    local logBefore = {}   -- the Test tab log (what Picky did in real use) is put back after the run: test lines do not belong in it
+    for i, line in ipairs(LP.debugLog) do logBefore[i] = line end
     local keepOff = LP.db.off   -- the test switches (Developer tab) are all off while the tests run: the tests expect the normal behaviour
     LP.db.off = {}
     for _, idx in ipairs(order) do
@@ -1248,6 +1250,8 @@ function LP.RunTests(opts)
     end
     LP.db.off = keepOff
     LP.selfTesting = false
+    for i = #LP.debugLog, 1, -1 do LP.debugLog[i] = nil end
+    for i, line in ipairs(logBefore) do LP.debugLog[i] = line end
     if LP.RestoreWindow then LP.RestoreWindow(windowWas) end
     if windowWas and tabWas and LP.UITab then LP.UITab(tabWas) end
     local gc = GlobalChanges(globalsBefore)

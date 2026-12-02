@@ -370,7 +370,7 @@ local function Log(dev, cat, fmt, ...)
         if LP.OnDevLine then LP.OnDevLine(line) end
     else
         if LP.db.debugChat and not LP.selfTesting then LP.Game.AddChatLine("|cff00ccffPicky|r " .. line) end   -- not during the self tests: hundreds of lines
-        if LP.OnDebugLine then LP.OnDebugLine(line) end
+        if LP.OnDebugLine and not LP.selfTesting then LP.OnDebugLine(line) end   -- the self tests do not write into the Test tab log window
     end
 end
 function LP.DevDebug(cat, fmt, ...) Log(true, cat, fmt, ...) end

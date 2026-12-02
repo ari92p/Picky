@@ -343,7 +343,13 @@ for run = 1, repeats do
     -- In the game the tests are started from the open window (Developer tab) and it must still be open afterwards: open it here too.
     LP.ShowUI()
     local windowBefore = LP.WindowIsShown()
+    LP.debugLog[#LP.debugLog + 1] = "real use line"   -- stands for what Picky logged in real use
+    local logCount, logLast = #LP.debugLog, LP.debugLog[#LP.debugLog]
     local res = LP.RunTests({ seed = seed and (seed + run - 1) or nil })
+    if #LP.debugLog ~= logCount or LP.debugLog[#LP.debugLog] ~= logLast then
+        print("THE SELF TESTS CHANGED THE TEST TAB LOG (run " .. run .. "): their lines must not stay in it")
+        os.exit(1)
+    end
     if windowBefore and not LP.WindowIsShown() then
         print("THE WINDOW WAS CLOSED BY THE SELF TESTS (run " .. run .. "): it must be open again afterwards")
         os.exit(1)
