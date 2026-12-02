@@ -606,7 +606,12 @@ function LP.DoLeave()
     LP.leaveAt = nil
     LP.SendThanks(LP.partner and LP.FindRequest(LP.partner))   -- thank first, then leave
     LP.Leave()
-    if LP.IsDry() then LP.HandleLeave() end
+    if LP.IsDry() then
+        LP.HandleLeave()
+        LP.simGroup, LP.simTarget, LP.greeted = {}, nil, {}   -- you left: the whole simulated group is gone (the customer leaving alone only removes him)
+        if LP.OnSimChange then LP.OnSimChange() end
+        LP.Debug("sim", "you left the group: nobody is in the simulated group any more")
+    end
 end
 
 -- Is anyone from the request list in my group? Two ways:
@@ -1050,6 +1055,10 @@ end
 -- The invited (or next waiting) player joins the group
 function LP.SimulateJoin()
     Dry(function()
+        if LP.partner then
+            LP.Debug("sim", "%s is the customer in the group: the next one joins after he left (the queue)", LP.partner)
+            return
+        end
         local p = LP.pending
         if not (p and p.status == "invited") then
             p = LP.NextInvitable()
@@ -1059,6 +1068,7 @@ function LP.SimulateJoin()
             LP.partnerSim = true
             LP.HandleJoin(p)
             LP.SimAdd(p.name)
+            LP.SimStatus()
         else
             LP.Debug("sim", "nobody to join: simulate a request first")
         end
@@ -1121,25 +1131,59 @@ function LP.SimulateTip(copper)
     Dry(function()
         local who = SimTarget()
         if not who then LP.Debug("sim", "nobody in the group: simulate 'customer joins' first") return end
+        if LP.partner and LP.SameName(who, LP.partner) then LP.HandleTradeComplete(LP.partner) end   -- as in the game: "trade complete", then the money
         LP.HandleTip(who, copper or 12500, true)
+        LP.SimStatus()
     end)
 end
 
--- Another player joins the group (not a customer of an order): goes through the same greeting as a real one
+-- A guest joins the group without any request (not a customer of an order): goes through the same greeting as a real one.
+-- The guests are called Guest1, Guest2 ... (the customers of simulated chat messages are called Testplayer1, 2 ...).
 local simJoins = 0
 function LP.SimulateOtherJoin()
     Dry(function()
         simJoins = simJoins + 1
-        local name = "Guest" .. simJoins   -- (the customers of simulated chat messages are called Testplayer1, 2 ...)
+        local name = "Guest" .. simJoins
         LP.SimAdd(name)
         local why = LP.GreetBlocker(true)
         if why then LP.Debug("sim", "%s joins: no greeting, %s", name, why) return end
         LP.GreetMembers({ name })
+        LP.SimStatus()
     end)
 end
 
+-- One log line that says who is in the simulated group (the customer is marked) and who the buttons act on
+function LP.SimStatus()
+    local parts = {}
+    for _, n in ipairs(LP.simGroup) do
+        parts[#parts + 1] = n .. ((LP.partner and LP.SameName(n, LP.partner)) and " (customer)" or "")
+    end
+    LP.Debug("sim", "group: %s | target: %s", #parts > 0 and table.concat(parts, ", ") or "nobody", LP.simTarget or "-")
+end
+
+-- A box was picked: counted on the order of the customer in the group
 function LP.SimulatePick()
-    Dry(function() LP.OnPickSuccess(true) end)
+    Dry(function()
+        LP.OnPickSuccess(true)
+        LP.Debug("sim", "box picked%s", LP.partner and (" for " .. LP.partner) or " (nobody in the group: nothing counted)")
+    end)
+end
+
+-- Start again: nobody in the group, the simulated requests are gone
+function LP.SimulateReset()
+    Dry(function()
+        if LP.partner and LP.partnerSim then LP.HandleLeave() end
+        LP.leaveToken = (LP.leaveToken or 0) + 1
+        LP.leaveAt = nil
+        LP.simGroup, LP.simTarget, LP.greeted = {}, nil, {}
+        for i = #LP.requests, 1, -1 do
+            if LP.requests[i].sim then table.remove(LP.requests, i) end
+        end
+        if LP.pending and LP.pending.sim then LP.pending = nil end
+        if LP.OnSimChange then LP.OnSimChange() end
+        LP.Debug("sim", "simulation reset: nobody in the group, simulated requests removed")
+        Touch()
+    end)
 end
 
 function LP.SimulateLeave()
@@ -1148,7 +1192,8 @@ function LP.SimulateLeave()
         if not who then LP.Debug("sim", "nobody in the group") return end
         if LP.partner and LP.SameName(who, LP.partner) then LP.HandleLeave() end
         LP.SimRemove(who)
-        LP.Debug("sim", "%s left the group; still in it: %s", who, #LP.simGroup > 0 and table.concat(LP.simGroup, ", ") or "nobody")
+        LP.Debug("sim", "%s left the group", who)
+        LP.SimStatus()
     end)
 end
 

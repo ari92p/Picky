@@ -3093,6 +3093,91 @@ T("log: 'also print to chat' prints nothing while the self tests run", function(
     db.debugChat, db.debug, LP.selfTesting, LP.lastDebugKey = keepChat, keepDebug, keepSelf, keepKey
     if not ok then error(err, 0) end
 end)
+T("test mode end to end: two requests, two players in the group, pick, tip, thanks, leave, reset", function()
+    local keepWhisper, keepAfter = LP.Whisper, LP.After
+    local ok, err = pcall(Sandbox, nil, function(db)
+        local whispers, timers = {}, {}
+        LP.Whisper = function(n) whispers[#whispers + 1] = n end
+        LP.After = function(d, fn) timers[#timers + 1] = { d = d, fn = fn } end
+        local function Run(delay)   -- run the timers planned with this delay (the leave after a trade)
+            for _, t in ipairs(timers) do if t.d == delay then t.fn() end end
+        end
+        db.finder.autoLeave, db.finder.thanks, db.finder.welcome, db.finder.welcomeAll, db.finder.leaveDelay = true, true, true, true, 5
+        -- two requests, remembered one after the other
+        local r1 = LP.SimulateChat("LF rogue to open a bronze lockbox pls", false)
+        local r2 = LP.SimulateChat("LF rogue to open an iron lockbox pls", false)
+        truthy(r1 and r2 and r1.name ~= r2.name, "two requests")
+        -- the first joins: greeted, he is the customer and the target
+        LP.SimulateJoin()
+        eq(LP.partner, r1.name, "the oldest request joins first")
+        eq(LP.simTarget, r1.name, "and is the target")
+        eq(whispers[#whispers], r1.name, "he is greeted")
+        -- a second "join" while he is there does not replace him
+        LP.SimulateJoin()
+        eq(LP.partner, r1.name, "still the first one")
+        eq(#LP.simGroup, 1, "nobody was added")
+        -- a guest without a request joins: greeted by name, others are in the group now
+        LP.SimulateOtherJoin()
+        local guest = LP.simGroup[2]
+        truthy(guest and guest:find("^Guest%d+$"), "a guest with a numbered name")
+        eq(whispers[#whispers], guest, "the guest is greeted")
+        truthy(LP.OthersInGroup(), "there are others in the group")
+        -- a box is picked for the customer, the trade ends with a tip
+        LP.SimulatePick()
+        eq(r1.boxes, 1, "counted on his order")
+        LP.CancelLeave()
+        LP.SimulateTip(12500)
+        eq(r1.tipTotal, 12500, "tip on his order")
+        eq(r1.thanked, false, "the thank-you waits while he is in the group")
+        truthy(LP.leaveAt, "the leave is planned after the trade")
+        -- the leave timer runs: others are in the group, so Picky stays and only thanks
+        Run(5)
+        eq(LP.partner, r1.name, "Picky did not leave")
+        eq(#LP.simGroup, 2, "the group is untouched")
+        truthy(r1.thanked, "but the customer was thanked")
+        eq(whispers[#whispers], r1.name, "by whisper")
+        -- the guest gives a tip: thanked at once, the customer stays the customer
+        LP.SimTargetCycle()
+        eq(LP.simTarget, guest, "the target moved to the guest")
+        LP.SimulateTip(500)
+        eq(whispers[#whispers], guest, "the guest is thanked at once")
+        eq(LP.partner, r1.name, "the customer did not change")
+        -- the customer leaves, the guest stays
+        LP.SimTargetCycle()
+        eq(LP.simTarget, r1.name, "the target is the customer again")
+        LP.SimulateLeave()
+        eq(LP.partner, nil, "the customer is gone")
+        eq(r1.status, "done", "his order is done")
+        eq(#LP.simGroup, 1, "the guest is still there")
+        eq(LP.simGroup[1], guest, "the guest")
+        -- the next request joins
+        LP.SimulateJoin()
+        eq(LP.partner, r2.name, "the second request is the next customer")
+        eq(#LP.simGroup, 2, "two in the group again")
+        -- reset: everything simulated is gone
+        LP.SimulateReset()
+        eq(LP.partner, nil, "reset: no customer")
+        eq(#LP.simGroup, 0, "reset: nobody in the group")
+        eq(next(LP.greeted), nil, "reset: nobody counts as greeted")
+        for _, r in ipairs(LP.requests) do falsy(r.sim, "reset: no simulated request is left") end
+        -- alone with a customer: Picky leaves, and with it the whole simulated group
+        local r3 = LP.SimulateChat("LF rogue to open a bronze lockbox pls", false)
+        LP.SimulateJoin()
+        eq(LP.partner, r3.name, "a new customer")
+        LP.SimulatePick()
+        LP.SimulateNoTip()
+        timers = {}
+        LP.ScheduleLeave(5)
+        Run(5)
+        eq(LP.partner, nil, "alone: Picky left")
+        eq(#LP.simGroup, 0, "and nobody is in the simulated group")
+        -- a pick with nobody in the group counts nothing
+        LP.SimulatePick()
+        LP.SimulateReset()
+    end)
+    LP.Whisper, LP.After = keepWhisper, keepAfter
+    if not ok then error(err, 0) end
+end)
 T("simulation: two customers in the group, the buttons act on the target", function()
     local keepWhisper = LP.Whisper
     local ok, err = pcall(Sandbox, nil, function(db)
