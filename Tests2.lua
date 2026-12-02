@@ -3322,8 +3322,8 @@ T("test mode end to end: two customers, pick, tip, thanks, one leaves, the other
         eq(#LP.simGroup, 2, "two simulated players")
         eq(LP.simTarget, r1.name, "the first one is the target")
         truthy(LP.OthersInGroup(), "there are others in the group")
-        eq(whispers[#whispers - 1], r1.name, "the first one was greeted")
-        eq(whispers[#whispers], r2.name, "and the second one too")
+        eq(whispers[#whispers - 1], r1.sender, "the first one was greeted, by his whole name")
+        eq(whispers[#whispers], r2.sender, "and the second one too")
         -- a trade with the first one: box, tip
         eq(r1.boxes, 0, "no box yet")
         LP.SimulateTip(12500)
@@ -3523,6 +3523,27 @@ T("customers: the pop-up of a waiting customer is valid while he is in the group
             TOAST.Dismiss()
         end)
     end)
+end)
+T("simulation: the simulated players have a whole name, inviting and the log use it", function()
+    local keepInvite, keepDebug = LP.Invite, LP.Debug
+    local ok, err = pcall(Sandbox, nil, function(db)
+        local invited, status = {}, nil
+        LP.Invite = function(n) invited[#invited + 1] = n end
+        LP.Debug = function(cat, fmt, ...) if cat == "sim" and fmt:find("^group:") then status = fmt:format(...) end end
+        db.finder.autoInvite, db.finder.inviteUnknown, db.finder.onlyWhenFree = true, true, false
+        LP.SimulateReset()
+        local r = LP.SimulateChat("LF rogue to open a bronze lockbox pls", false)
+        eq(r.sender, "Testplayer1-Moon", "the sender has both parts")
+        eq(r.name, "Testplayer1", "the short name stays for the lists")
+        eq(invited[1], "Testplayer1-Moon", "the invite uses the whole name")
+        LP.SimulateJoin()
+        truthy(status and status:find("Testplayer1-Moon", 1, true), "the group line names the whole name")
+        local r2 = LP.SimulateChat("LF rogue to open a bronze lockbox pls", false)
+        eq(r2.sender, "Testplayer2-Stone", "the next one has another second part")
+        LP.SimulateReset()
+    end)
+    LP.Invite, LP.Debug = keepInvite, keepDebug
+    if not ok then error(err, 0) end
 end)
 T("simulation: a waiting customer leaves, the first one stays; a trade shows the pop-up", function()
     local keepAfter = LP.After

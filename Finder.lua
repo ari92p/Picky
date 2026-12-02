@@ -1112,9 +1112,11 @@ local function Dry(fn)
 end
 
 -- Send a chat message of an invented player through the real detection
+-- The simulated players have a whole name in two parts, like the players on WoW Forever: "Testplayer1-Moon"
+local SIM_SECOND = { "Moon", "Stone", "Fire", "Wind", "Frost" }
 function LP.SimulateChat(msg, whisper)
     simCount = simCount + 1
-    local name = "Testplayer" .. simCount
+    local name = "Testplayer" .. simCount .. "-" .. SIM_SECOND[(simCount - 1) % #SIM_SECOND + 1]
     LP.Debug("sim", "simulating %s from %s: %s", whisper and "a whisper" or "public chat", name, msg)
     return Dry(function()
         return LP.OnChat(whisper and "CHAT_MSG_WHISPER" or "CHAT_MSG_CHANNEL", msg, name, true)
@@ -1216,7 +1218,7 @@ end
 function LP.SimStatus()
     local parts = {}
     for _, n in ipairs(LP.simGroup) do
-        parts[#parts + 1] = n .. ((LP.partner and LP.SameName(n, LP.partner)) and " (served first)" or "")
+        parts[#parts + 1] = LP.FullName(n) .. ((LP.partner and LP.SameName(n, LP.partner)) and " (served first)" or "")
     end
     LP.Debug("sim", "group: %s | target: %s", #parts > 0 and table.concat(parts, ", ") or "nobody", LP.simTarget or "-")
 end
