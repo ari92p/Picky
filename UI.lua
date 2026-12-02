@@ -1583,13 +1583,13 @@ local function MakeBoxButton(parent)
     b.cd = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
     b.cd:SetAllPoints()
     b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
-    LP.RegisterPickButton(b, function(self) local e = self.entry if e and e.action == "pick" then return e.bag, e.slot end end)
+    LP.RegisterPickButton(b, function(self) local e = self.entry if e and e.action == "pick" then return e.bag, e.slot, e.trade end end)
     b:SetScript("OnEnter", function(self)
         if LP.Game.InCombat() then return end   -- no tooltip work in combat
         LP.Tip():SetOwner(self, "ANCHOR_BOTTOMLEFT")
         local e = self.entry
         if e then
-            LP.Tip():SetBagItem(e.bag, e.slot)
+            if e.trade then LP.Tip():SetTradeTargetItem(7) else LP.Tip():SetBagItem(e.bag, e.slot) end
             LP.Tip():AddLine(" ")
             LP.Tip():AddLine("|cff00ccffPicky|r  |cff4de88a" .. (e.action == "pick" and L["Click: pick the next box"] or L["Click: open the next box"]) .. "|r")
             local nPick, nOpen = 0, 0
@@ -1627,11 +1627,21 @@ function LP.ApplyBoxButton()
     b.wanted = LP.IsRogue() and not LP.Off("box") and true or false
     SyncFloater(b)
     local e = LP.boxes and LP.boxes[1]
+    -- a locked box in the trade window (slot 7) comes before the bags
+    local trade = b.wanted and LP.TradeBoxLocked and LP.TradeBoxLocked()
+    if trade then e = { trade = true, action = "pick" } end
     b.entry = e
     if e then
-        b.icon:SetTexture(LP.Game.ItemIcon(e.id) or ICON_CHEST)
+        local icon = trade and GetTradeTargetItemInfo and select(2, GetTradeTargetItemInfo(7)) or (not trade and LP.Game.ItemIcon(e.id))
+        b.icon:SetTexture(icon or ICON_CHEST)
         b.icon:SetDesaturated(false)
-        if e.action == "pick" then
+        if trade then
+            b:SetAttribute("type", "macro")
+            b:SetAttribute("macrotext", "/cast " .. LP.PickName() .. "\n/run ClickTargetTradeButton(7)")
+            b:SetAttribute("spell", nil)
+            b:SetAttribute("target-bag", nil)
+            b:SetAttribute("target-slot", nil)
+        elseif e.action == "pick" then
             b:SetAttribute("type", "spell")
             b:SetAttribute("spell", LP.PickName())
             b:SetAttribute("target-bag", e.bag)
@@ -1645,7 +1655,7 @@ function LP.ApplyBoxButton()
             b:SetAttribute("target-bag", nil)
             b:SetAttribute("target-slot", nil)
         end
-        b.count:SetText(#LP.boxes > 1 and #LP.boxes or "")
+        b.count:SetText(not trade and #LP.boxes > 1 and #LP.boxes or "")
         b.glow:Show()
     else
         b.icon:SetTexture(ICON_CHEST)

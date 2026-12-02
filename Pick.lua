@@ -113,6 +113,8 @@ local function TradeSlotLocked()
     return locked
 end
 
+LP.TradeBoxLocked = TradeSlotLocked   -- the box button picks the box in the trade window (and a seam for the self tests)
+
 -- 2) Click area: right-click on the box = pick ----------------------------------------------
 -- Secure buttons must not be changed in combat -> only outside combat.
 local overlay = CreateFrame("Button", "PickyOverlay", UIParent, "SecureActionButtonTemplate")
@@ -467,6 +469,10 @@ LP.On("MODIFIER_STATE_CHANGED", function()
 end)
 LP.On("BAG_UPDATE_DELAYED", function() LP.AreaRecheck() end)
 LP.On("TRADE_CLOSED", HideOverlay)
+-- the box button follows the trade window: the box in slot 7 comes first, and it goes back to the bags when the trade ends
+for _, ev in ipairs({ "TRADE_SHOW", "TRADE_CLOSED", "TRADE_TARGET_ITEM_CHANGED" }) do
+    LP.On(ev, function() LP.After(0.2, function() if LP.ApplyBoxButton then LP.ApplyBoxButton() end end) end)
+end
 LP.On("PLAYER_ENTERING_WORLD", HideOverlay)   -- the state driver shows the area once at login: nothing to click yet
 -- A vendor/bank/mail/auction window just opened: the click area must not stay on a box under the mouse
 for _, ev in ipairs({ "MERCHANT_SHOW", "BANKFRAME_OPENED", "MAIL_SHOW", "AUCTION_HOUSE_SHOW", "GUILDBANKFRAME_OPENED" }) do
