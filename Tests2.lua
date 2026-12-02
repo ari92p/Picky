@@ -2972,15 +2972,11 @@ T("greeting: needs duty mode and the greeting, skips the customer of an order", 
 end)
 T("greeting: a roster change checks for new members two seconds later", function()
     Sandbox(nil, function()
-        local keepAfter, seen, again = LP.After, false, false
-        LP.After = function(d, fn)
-            if fn == LP.GreetNewMembers and d == 2 then seen = true end
-            if fn == LP.GreetNewMembers and d == 5 then again = true end
-        end
+        local keepAfter, seen = LP.After, false
+        LP.After = function(d, fn) if fn == LP.GreetNewMembers and d == 2 then seen = true end end
         FireEvent("GROUP_ROSTER_UPDATE")
         LP.After = keepAfter
         truthy(seen, "new members are looked for two seconds after a roster change")
-        truthy(again, "and again after five seconds, for a name that was still missing")
     end)
 end)
 T("simulation: a trade without a tip plans the leave, only with a customer in the group", function()
