@@ -950,7 +950,6 @@ local function BuildSettings(p)
     hint:SetTextColor(0.65, 0.65, 0.65)
     y = y - 18
     Seconds(L["Wait after the last trade:"], "leaveDelay", L["seconds"], "autoLeave")
-    Seconds(L["When the customer does nothing:"], "idleLeave", L["seconds (0 = never)"], "autoLeave")
 
     Section(L["Display"])
     Check(L["Pop-up (toast) for requests and tips"], "ui", "toast")

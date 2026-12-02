@@ -126,7 +126,6 @@ LP.defaults = {
         thanks = true,
         autoLeave = false,   -- off: Picky does not leave by itself (with it on, only when nobody but the customer is in the group)
         leaveDelay = 5,        -- seconds to wait after the last trade, then Picky leaves the group
-        idleLeave = 180,
         sound = true,
         cooldown = 180,
         maxAge = 120,

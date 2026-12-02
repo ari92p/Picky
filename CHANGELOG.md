@@ -1,13 +1,14 @@
 # Changelog
 
 ## Unreleased
+- Removed: the setting "Leave without activity after N seconds" (it is gone from the settings and from Picky; a saved value is simply ignored). It was no real case.
 - Fixed (Test tab): with two simulated customers Picky still left the group after the trade, because the game reports 0 members outside of a real group. You count as one now, so the rule "do not leave when others are in the group" also works in the simulation.
 - New: several customers can be in the group at once. The first one who joins is served first, the others wait in the group: they are greeted, a box and a tip go to the order of the player who trades with you (not always the first), the thank-you waits until the customer leaves, and when the first customer leaves the next one takes his place. Picky still leaves only when nobody but the last customer is in the group.
 - Changed: the Test tab plays a whole visit with several customers: "Customer joins" takes the next request (as often as you like), the target button ("Target: ...") picks who "Tip", "No tip" (both are a trade with a picked box) and "Customer leaves" act on, "Reset" starts again (the numbering too). The log names the group after every step. The default test text has no typo any more.
 - Changed: the "Trade complete" pop-up no longer takes you out of the group when others are in it. A click then only thanks the customer, and the hint reads "Click: thank" (or "Click: close"). Alone with the customer, a click still thanks and leaves.
 - Changed: the Test tab no longer has the "right-click test area" (the practice box and the slots with your locked boxes). It had no real use; the log is bigger now.
 - New: "Yell" in the "Advertise in" menu. The announcement is then also yelled (to everyone nearby). Off by default; you tick it yourself.
-- Changed: the settings for leaving the group are one block now: "Leave the group automatically" with the two waiting times indented below it ("Wait after the last trade: N seconds", "When the customer does nothing: N seconds (0 = never)"), greyed out while the option is off.
+- Changed: the settings for leaving the group are one block now: "Leave the group automatically" with the waiting time indented below it ("Wait after the last trade: N seconds"), greyed out while the option is off.
 - Fixed: with "Also print to chat" on in the Test tab, the self tests no longer write their hundreds of log lines into the chat.
 - Changed: Picky no longer leaves the group by itself on a new installation (the setting "Leave the group after picking" is off by default; your saved value stays). With the setting on, it leaves only when nobody but the customer is in the group; with several people in it, it stays and only thanks the customer. The thank-you and "leave" clicks you make yourself still leave.
 - New: the Test tab has a button "No tip" (a trade with the customer ends without a tip: the leave is planned), next to "Tip".

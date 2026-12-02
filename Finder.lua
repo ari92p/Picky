@@ -535,20 +535,6 @@ function LP.HandleJoin(p)
     end
     if LP.Toast then LP.Toast.DismissRequest(p.name) end   -- the customer is in the group: the request toast is obsolete
     LP.Notice("joined", p)
-    if f.autoLeave and f.idleLeave and f.idleLeave > 0 and not additional then
-        local who = p.name
-        LP.After(f.idleLeave, function()
-            if LP.partner == who and not LP.pickedForPartner and (LP.IsDry() or LP.InGroup()) then
-                if LP.OthersInGroup() then
-                    LP.Debug("group", "no activity from %s for %ds, but others are in the group: staying", who, f.idleLeave)
-                    return
-                end
-                LP.Debug("group", "no activity from %s for %ds -> leaving", who, f.idleLeave)
-                LP.Print(L["No activity - leaving the group."])
-                LP.DoLeave()
-            end
-        end)
-    end
     Touch()
 end
 

@@ -408,7 +408,6 @@ M = [
     ("leaving: the planned leave checks for others", "Finder.lua", "(LP.IsDry() or LP.InGroup()) then LP.AutoLeave() end", "(LP.IsDry() or LP.InGroup()) then LP.DoLeave() end"),
     ("leaving: with others the customer is still thanked", "Finder.lua", '        LP.leaveAt = nil\n        LP.SendThanks(LP.partner and LP.FindRequest(LP.partner))\n        Touch()\n        return', '        LP.leaveAt = nil\n        Touch()\n        return'),
     ("leaving: with others no leave stays planned", "Finder.lua", '        LP.leaveAt = nil\n        LP.SendThanks(LP.partner and LP.FindRequest(LP.partner))\n        Touch()\n        return', '        LP.SendThanks(LP.partner and LP.FindRequest(LP.partner))\n        Touch()\n        return'),
-    ("leaving: idle leave checks for others", "Finder.lua", "                if LP.OthersInGroup() then\n                    LP.Debug(\"group\", \"no activity", "                if false then\n                    LP.Debug(\"group\", \"no activity"),
     ("log: no chat lines during the self tests", "Core.lua", "if LP.db.debugChat and not LP.selfTesting then", "if LP.db.debugChat then"),
     ("log: the chat option prints the line", "Core.lua", "if LP.db.debugChat and not LP.selfTesting then", "if false then"),
     ("yell: never part of the default", "Finder.lua", 'return type(ad.channels) == "table" and ad.channels.yell == true', 'return not (type(ad.channels) == "table") or ad.channels.yell == true'),
