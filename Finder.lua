@@ -39,7 +39,7 @@ local EXCL = { "lfm", "dps", "tank", "tanks", "healer", "heal", "wts", "wtt", "b
 local AD_TOK = { "offer", "offers", "offering", "anbieten", "lfw" }
 -- Offer words that a CUSTOMER can say too ("can someone open my chests for free?", "any rogue available?"): they only mark an ad when
 -- nobody is being asked (no "can", "wer", "anyone", "pls" ...)
-local AD_SOFT_TOK = { "free", "available", "service", "services", "hire" }
+local AD_SOFT_TOK = { "free", "available", "service", "services", "hire", "dispo", "disponible", "mp" }   -- (French: "Rogue dispo pour vos chests, mp" = available, whisper me)
 local AD_SOFT_SUB = { "kostenlos", "gratis", "umsonst" }   -- substrings: "kostenloses", "gratis" inside longer words
 local AD_SUB = { "tips welcome", "tip welcome", "tips appreciated", "tips are welcome", "invite me", "inv me", "just invite", "trinkgeld willkommen",
     "einfach einladen", "lade mich ein", "ich öffne", "ich knacke", "i open", "i unlock", "looking for work", "for hire" }
