@@ -304,7 +304,6 @@ local DE = {
     ["As chat"] = "Als Chat",
     ["As whisper"] = "Als Flüstern",
     ["Guest joins"] = "Gast tritt bei",
-    ["Pick succeeded"] = "Knacken geglückt",
     ["No tip"] = "Kein Trinkgeld",
     ["Target: %s"] = "Ziel: %s",
     ["Customer joins"] = "Kunde tritt bei",

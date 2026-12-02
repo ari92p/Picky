@@ -3123,10 +3123,10 @@ T("test mode end to end: two requests, two players in the group, pick, tip, than
         eq(whispers[#whispers], guest, "the guest is greeted")
         truthy(LP.OthersInGroup(), "there are others in the group")
         -- a box is picked for the customer, the trade ends with a tip
-        LP.SimulatePick()
-        eq(r1.boxes, 1, "counted on his order")
-        LP.CancelLeave()
+        eq(r1.boxes, 0, "no box yet")
+        eq(LP.leaveAt, nil, "no leave planned yet")
         LP.SimulateTip(12500)
+        eq(r1.boxes, 1, "the trade with a box is counted on his order")
         eq(r1.tipTotal, 12500, "tip on his order")
         eq(r1.thanked, false, "the thank-you waits while he is in the group")
         truthy(LP.leaveAt, "the leave is planned after the trade")
@@ -3140,6 +3140,7 @@ T("test mode end to end: two requests, two players in the group, pick, tip, than
         LP.SimTargetCycle()
         eq(LP.simTarget, guest, "the target moved to the guest")
         LP.SimulateTip(500)
+        eq(r1.boxes, 1, "a tip from the guest counts no box for the customer")
         eq(whispers[#whispers], guest, "the guest is thanked at once")
         eq(LP.partner, r1.name, "the customer did not change")
         -- the customer leaves, the guest stays
@@ -3168,15 +3169,13 @@ T("test mode end to end: two requests, two players in the group, pick, tip, than
         LP.SimulateLeave()
         LP.SimulateJoin()
         eq(LP.partner, r3.name, "a new customer")
-        LP.SimulatePick()
         LP.SimulateNoTip()
+        eq(r3.boxes, 1, "a trade without a tip counts the box too")
         timers = {}
         LP.ScheduleLeave(5)
         Run(5)
         eq(LP.partner, nil, "alone: Picky left")
         eq(#LP.simGroup, 0, "and nobody is in the simulated group")
-        -- a pick with nobody in the group counts nothing
-        LP.SimulatePick()
         LP.SimulateReset()
     end)
     LP.Whisper, LP.After = keepWhisper, keepAfter

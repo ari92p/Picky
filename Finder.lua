@@ -1114,12 +1114,13 @@ local function SimTarget()   -- the player the buttons act on; the customer of a
     return LP.simTarget or LP.partner
 end
 
--- The trade with the target ends without a tip (the other way next to SimulateTip). With the customer: trade complete, the leave is planned
+-- The trade with the target ends without a tip (the other way next to SimulateTip). With the customer: a box is picked, trade complete, the leave is planned
 function LP.SimulateNoTip()
     Dry(function()
         local who = SimTarget()
         if not who then LP.Debug("sim", "nobody in the group: simulate 'customer joins' first") return end
         if LP.partner and LP.SameName(who, LP.partner) then
+            LP.OnPickSuccess(true)   -- a trade with the customer is a trade with a picked box
             LP.HandleTradeComplete(LP.partner)
         else
             LP.Debug("sim", "trade with %s ends without a tip: %s is not the customer of an order, nothing is planned", who, who)
@@ -1131,7 +1132,10 @@ function LP.SimulateTip(copper)
     Dry(function()
         local who = SimTarget()
         if not who then LP.Debug("sim", "nobody in the group: simulate 'customer joins' first") return end
-        if LP.partner and LP.SameName(who, LP.partner) then LP.HandleTradeComplete(LP.partner) end   -- as in the game: "trade complete", then the money
+        if LP.partner and LP.SameName(who, LP.partner) then
+            LP.OnPickSuccess(true)   -- a trade with the customer is a trade with a picked box
+            LP.HandleTradeComplete(LP.partner)   -- as in the game: "trade complete", then the money
+        end
         LP.HandleTip(who, copper or 12500, true)
         LP.SimStatus()
     end)
