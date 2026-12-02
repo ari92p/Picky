@@ -582,7 +582,7 @@ function LP.ScheduleLeave(delay)
 end
 -- More than you and one customer in the group: leaving would take the others out with you
 function LP.OthersInGroup()
-    return LP.GroupCount() > 2
+    return LP.GroupCount() + #LP.simGroup > 2   -- (the players of the Test tab simulation count too)
 end
 -- The planned leave: only when nobody but the customer is in the group. Otherwise the customer is thanked and Picky stays.
 function LP.AutoLeave()
@@ -1058,24 +1058,70 @@ function LP.SimulateJoin()
         if p and p.status == "invited" then
             LP.partnerSim = true
             LP.HandleJoin(p)
+            LP.SimAdd(p.name)
         else
             LP.Debug("sim", "nobody to join: simulate a request first")
         end
     end)
 end
 
--- The trade with the customer ends without a tip (the other way next to SimulateTip): trade complete, then the leave is planned
+-- The simulated group: the names of everyone who joined in the Test tab (the customer of an order and other players).
+-- The buttons Tip, No tip and Leave act on the target, which the target button cycles through. The simulated players also count as
+-- "others in the group" (see LP.OthersInGroup), so the rule "do not leave when others are in the group" can be seen in test mode.
+LP.simGroup, LP.simTarget = {}, nil
+local function SimChanged() if LP.OnSimChange then LP.OnSimChange() end end
+function LP.SimAdd(name)
+    for _, n in ipairs(LP.simGroup) do if n == name then return end end
+    LP.simGroup[#LP.simGroup + 1] = name
+    if not LP.simTarget then LP.simTarget = name end
+    SimChanged()
+end
+function LP.SimRemove(name)
+    for i, n in ipairs(LP.simGroup) do
+        if n == name then table.remove(LP.simGroup, i) break end
+    end
+    LP.greeted[LP.Short(name):lower()] = nil   -- a return is greeted again
+    if LP.simTarget == name then LP.simTarget = LP.simGroup[1] end
+    SimChanged()
+end
+function LP.SimClear()
+    LP.simGroup, LP.simTarget = {}, nil
+    SimChanged()
+end
+function LP.SimTargetCycle()
+    local n = #LP.simGroup
+    if n == 0 then LP.Debug("sim", "nobody in the simulated group yet") return end
+    local idx = 0
+    for i, name in ipairs(LP.simGroup) do if name == LP.simTarget then idx = i end end
+    LP.simTarget = LP.simGroup[idx % n + 1]
+    LP.Debug("sim", "target: %s", LP.simTarget)
+    SimChanged()
+end
+function LP.SimTargetText()
+    return L["Target: %s"]:format(LP.simTarget and LP.Short(LP.simTarget) or "-")
+end
+local function SimTarget()   -- the player the buttons act on; the customer of an order when nobody was chosen
+    return LP.simTarget or LP.partner
+end
+
+-- The trade with the target ends without a tip (the other way next to SimulateTip). With the customer: trade complete, the leave is planned
 function LP.SimulateNoTip()
     Dry(function()
-        if not LP.partner then LP.Debug("sim", "no customer in the group: simulate 'customer joins' first") return end
-        LP.HandleTradeComplete(LP.partner)
+        local who = SimTarget()
+        if not who then LP.Debug("sim", "nobody in the group: simulate 'customer joins' first") return end
+        if LP.partner and LP.SameName(who, LP.partner) then
+            LP.HandleTradeComplete(LP.partner)
+        else
+            LP.Debug("sim", "trade with %s ends without a tip: %s is not the customer of an order, nothing is planned", who, who)
+        end
     end)
 end
 
 function LP.SimulateTip(copper)
     Dry(function()
-        if not LP.partner then LP.Debug("sim", "no customer in the group: simulate 'customer joins' first") return end
-        LP.HandleTip(LP.partner, copper or 12500, true)
+        local who = SimTarget()
+        if not who then LP.Debug("sim", "nobody in the group: simulate 'customer joins' first") return end
+        LP.HandleTip(who, copper or 12500, true)
     end)
 end
 
@@ -1083,10 +1129,12 @@ end
 local simJoins = 0
 function LP.SimulateOtherJoin()
     Dry(function()
-        local why = LP.GreetBlocker(true)
-        if why then LP.Debug("sim", "another player joins: no greeting, %s", why) return end
         simJoins = simJoins + 1
-        LP.GreetMembers({ "Testplayer" .. simJoins })
+        local name = "Guest" .. simJoins   -- (the customers of simulated chat messages are called Testplayer1, 2 ...)
+        LP.SimAdd(name)
+        local why = LP.GreetBlocker(true)
+        if why then LP.Debug("sim", "%s joins: no greeting, %s", name, why) return end
+        LP.GreetMembers({ name })
     end)
 end
 
@@ -1096,8 +1144,11 @@ end
 
 function LP.SimulateLeave()
     Dry(function()
-        if not LP.partner then LP.Debug("sim", "no customer in the group") return end
-        LP.HandleLeave()
+        local who = SimTarget()
+        if not who then LP.Debug("sim", "nobody in the group") return end
+        if LP.partner and LP.SameName(who, LP.partner) then LP.HandleLeave() end
+        LP.SimRemove(who)
+        LP.Debug("sim", "%s left the group; still in it: %s", who, #LP.simGroup > 0 and table.concat(LP.simGroup, ", ") or "nobody")
     end)
 end
 

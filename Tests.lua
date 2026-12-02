@@ -29,7 +29,7 @@ local function Sandbox(setup, fn)
         requests = LP.requests, pending = LP.pending, partner = LP.partner, partnerSim = LP.partnerSim,
         pickedForPartner = LP.pickedForPartner, waitTradeClose = LP.waitTradeClose,
         skill = LP.skill, skillEstimated = LP.skillEstimated, inGroup = LP.InGroup, groupCount = LP.GroupCount,
-        forceDry = LP.forceDry, leaveAt = LP.leaveAt, leaveToken = LP.leaveToken, feed = LP.feed, lastInviter = LP.lastInviter, finder = {}, ui = {}, stats = {},
+        forceDry = LP.forceDry, simGroup = LP.simGroup, simTarget = LP.simTarget, greeted = LP.greeted, leaveAt = LP.leaveAt, leaveToken = LP.leaveToken, feed = LP.feed, lastInviter = LP.lastInviter, finder = {}, ui = {}, stats = {},
     }
     for _, k in ipairs(FINDER_KEYS) do saved.finder[k] = db.finder[k] end
     for _, k in ipairs(UI_KEYS) do saved.ui[k] = db.ui[k] end
@@ -38,6 +38,7 @@ local function Sandbox(setup, fn)
     -- Starting point: empty, dry run, no notifications/sounds
     LP.requests, LP.pending, LP.partner, LP.partnerSim, LP.pickedForPartner, LP.waitTradeClose = {}, nil, nil, nil, false, false
     LP.forceDry = true
+    LP.simGroup, LP.simTarget, LP.greeted = {}, nil, {}   -- nobody simulated is in the group at the start
     LP.feed, LP.lastInviter = {}, nil   -- the history of the tests must not end up in the real history
     LP.InGroup = function() return false end
     LP.GroupCount = function() return 1 end
@@ -54,6 +55,7 @@ local function Sandbox(setup, fn)
     LP.pickedForPartner, LP.waitTradeClose = saved.pickedForPartner, saved.waitTradeClose
     LP.skill, LP.skillEstimated, LP.InGroup, LP.GroupCount, LP.forceDry = saved.skill, saved.skillEstimated, saved.inGroup, saved.groupCount, saved.forceDry
     LP.leaveAt, LP.leaveToken = saved.leaveAt, saved.leaveToken
+    LP.simGroup, LP.simTarget, LP.greeted = saved.simGroup, saved.simTarget, saved.greeted
     LP.feed, LP.lastInviter = saved.feed, saved.lastInviter
     for k, v in pairs(saved.finder) do db.finder[k] = v end
     for k, v in pairs(saved.ui) do db.ui[k] = v end
@@ -1094,7 +1096,7 @@ local VOLATILE_DB = { savedLog = true, savedFeed = true, itemNames = true }   --
 local LP_FIELDS = { "requests", "pending", "partner", "partnerSim", "pickedForPartner", "waitTradeClose", "forceDry", "InGroup", "GroupCount",
     "IsRogue", "PickLockKnown", "ReadSkillList", "skill", "skillEstimated", "skillNotLearned", "skillBase", "skillBonus", "skillMax",
     "skillSource", "feed", "recentMsgs", "lastAd", "lastAdSeen", "leaveAt", "leaveToken", "lastInviter", "quoteIndex",
-    "Invite", "Whisper", "SendChannel", "SendGuild", "Leave", "After", "boxes", "boxesTooHigh", "lastPickTarget", "greeted" }
+    "Invite", "Whisper", "SendChannel", "SendGuild", "Leave", "After", "boxes", "boxesTooHigh", "lastPickTarget", "greeted", "simGroup", "simTarget" }
 local function DeepCopy(v, top)
     if type(v) ~= "table" then return v end
     local c = {}

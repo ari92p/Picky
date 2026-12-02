@@ -303,6 +303,7 @@ local DE = {
     ["As whisper"] = "Als Flüstern",
     ["Other joins"] = "Anderer tritt bei",
     ["No tip"] = "Kein Trinkgeld",
+    ["Target: %s"] = "Ziel: %s",
     ["Customer joins"] = "Kunde tritt bei",
     ["Customer leaves"] = "Kunde geht",
     ["Log"] = "Protokoll",

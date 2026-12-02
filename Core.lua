@@ -346,6 +346,7 @@ function LP.Debug(cat, fmt, ...) Log(DEV_CATS[cat] and true or false, cat, fmt, 
 function LP.SetTestMode(on)
     on = on and true or false
     LP.db.debug = on
+    if not on and LP.SimClear then LP.SimClear() end   -- simulated players must not linger in real operation
     if not on and LP.partnerSim then
         -- a simulated customer must not linger in real operation (it would silence inviting/whispering/announcing)
         LP.partner, LP.partnerSim, LP.pickedForPartner, LP.leaveAt = nil, nil, false, nil

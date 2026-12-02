@@ -1146,7 +1146,7 @@ local function BuildDebug(p)
     -- Tools: only usable in test mode
     local tools = CreateFrame("Frame", nil, p)
     tools:SetPoint("TOPLEFT", 0, -72)
-    tools:SetPoint("BOTTOMRIGHT", p, "TOPRIGHT", 0, -164)
+    tools:SetPoint("BOTTOMRIGHT", p, "TOPRIGHT", 0, -244)
     p.tools = tools
     p.toolButtons = {}
     local function ToolBtn(label, w, x, y, fn)
@@ -1177,10 +1177,12 @@ local function BuildDebug(p)
     ToolBtn(L["Tip"], 130, 138, -44, function() LP.SimulateTip(12500) end)
     ToolBtn(L["No tip"], 130, 138, -70, function() LP.SimulateNoTip() end)
     ToolBtn(L["Customer leaves"], 130, 276, -44, function() LP.SimulateLeave() end)
+    p.targetBtn = ToolBtn(LP.SimTargetText(), 130, 276, -70, function() LP.SimTargetCycle() end)
+    LP.OnSimChange = function() if p.targetBtn then p.targetBtn:SetText(LP.SimTargetText()) end end
 
     -- Log: title, chat switch and "Clear log" in one header row directly above the field
     local lh = FS(p, "GameFontNormalSmall", L["Log"])
-    lh:SetPoint("TOPLEFT", 2, -172)
+    lh:SetPoint("TOPLEFT", 2, -252)
     local cb = CreateFrame("CheckButton", nil, p, "UICheckButtonTemplate")
     cb:SetSize(22, 22)
     cb:SetPoint("LEFT", lh, "RIGHT", 12, 0)
@@ -1190,7 +1192,7 @@ local function BuildDebug(p)
     cl:SetPoint("LEFT", cb, "RIGHT", 2, 0)
 
     local log = CreateFrame("ScrollingMessageFrame", nil, p)
-    log:SetPoint("TOPLEFT", 0, -196)
+    log:SetPoint("TOPLEFT", 0, -276)
     log:SetPoint("BOTTOMRIGHT", 0, 0)
     log:SetFontObject("GameFontHighlightSmall")
     log:SetJustifyH("LEFT")

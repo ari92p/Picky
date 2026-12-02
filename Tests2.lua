@@ -3056,6 +3056,73 @@ T("log: 'also print to chat' prints nothing while the self tests run", function(
     db.debugChat, db.debug, LP.selfTesting, LP.lastDebugKey = keepChat, keepDebug, keepSelf, keepKey
     if not ok then error(err, 0) end
 end)
+T("simulation: two customers in the group, the buttons act on the target", function()
+    local keepWhisper = LP.Whisper
+    local ok, err = pcall(Sandbox, nil, function(db)
+        local whispers = {}
+        LP.Whisper = function(n) whispers[#whispers + 1] = n end
+        db.finder.autoLeave, db.finder.welcomeAll = true, true
+        LP.greeted = {}
+        LP.simGroup, LP.simTarget = {}, nil
+        local r = LP.SimulateChat("LF rogue to open a bronze lockbox pls", false)
+        LP.SimulateJoin()
+        LP.SimulateOtherJoin()
+        LP.SimulateOtherJoin()
+        eq(#LP.simGroup, 3, "the customer and two other players")
+        eq(LP.simTarget, r.name, "the first one is the target")
+        truthy(LP.OthersInGroup(), "the simulated players count as others")
+        LP.SimTargetCycle()
+        eq(LP.simTarget, LP.simGroup[2], "the target moves on")
+        local second = LP.simTarget
+        LP.SimTargetCycle()
+        LP.SimTargetCycle()
+        eq(LP.simTarget, r.name, "and comes back to the customer after the last one")
+        LP.SimTargetCycle()
+        eq(LP.simTarget, second, "second again")
+        whispers = {}
+        LP.SimulateTip(5000)
+        eq(whispers[#whispers], second, "the tip comes from the target: he is thanked")
+        LP.leaveAt = nil
+        LP.SimulateNoTip()
+        eq(LP.leaveAt, nil, "no tip from a player who is not the customer: no leave planned")
+        truthy(LP.greeted[LP.Short(second):lower()], "he was greeted")
+        LP.SimulateLeave()
+        falsy(LP.greeted[LP.Short(second):lower()], "after leaving he is greeted again when he returns")
+        eq(#LP.simGroup, 2, "only the target left")
+        eq(LP.partner, r.name, "the customer is still there")
+        eq(LP.simTarget, r.name, "the target is the first one left")
+        LP.SimulateNoTip()
+        truthy(LP.leaveAt, "no tip from the customer: the leave is planned")
+        LP.CancelLeave()
+        LP.SimulateLeave()
+        eq(LP.partner, nil, "the customer left")
+        eq(#LP.simGroup, 1, "one simulated player is left")
+        LP.SimulateLeave()
+        eq(#LP.simGroup, 0, "nobody left")
+        falsy(LP.OthersInGroup(), "nobody else counts any more")
+    end)
+    LP.Whisper = keepWhisper
+    if not ok then error(err, 0) end
+end)
+T("simulation: leaving the test mode empties the simulated group", function()
+    local keepDebug = LP.db.debug
+    Sandbox(nil, function()
+        LP.simGroup, LP.simTarget = { "A", "B" }, "A"
+        LP.SetTestMode(false)
+        eq(#LP.simGroup, 0, "emptied")
+        eq(LP.simTarget, nil, "no target")
+    end)
+    LP.db.debug = keepDebug
+end)
+T("simulation: the target button text names the target", function()
+    Sandbox(nil, function()
+        LP.simGroup, LP.simTarget = {}, nil
+        truthy(LP.SimTargetText():find("-", 1, true), "nobody: a dash")
+        LP.SimAdd("Guest7")
+        truthy(LP.SimTargetText():find("Guest7", 1, true), "the target's name")
+        LP.SimClear()
+    end)
+end)
 T("live checks: the result is handed back (one chat message with the test result)", function()
     local keepAfter = LP.After
     local function Fake(shown) return setmetatable({ Hide = function() end, IsShown = function() return shown end }, { __index = function() return function() end end }) end
