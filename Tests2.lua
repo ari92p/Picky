@@ -3511,6 +3511,18 @@ T("news: the window lists every version that is newer than the last one seen (sk
     LP.db.newsPrev = keepPrev
     if not ok then error(err, 0) end
 end)
+T("news: a note comes last in the window text of a version", function()
+    local e = LP.NewsEntry("1.5.1")
+    truthy(e and e.en.note and #e.en.note == 1 and #e.de.note == 1, "1.5.1 has a note in both languages")
+    local keep = LP.db.lang
+    LP.SetLanguage("en")
+    local body = LP.NewsBody(e)
+    local note = body:find(LP.L["Note"], 1, true)
+    truthy(note, "the heading of the note")
+    truthy(note > body:find(LP.L["Fixed"], 1, true), "after the fixed list")
+    truthy(body:find(e.en.note[1], 1, true) > note, "the sentence follows its heading")
+    LP.SetLanguage(keep)
+end)
 T("news: every version has its own bar colour, and they repeat", function()
     local function col(i) local r, g, b = LP.NewsBarColor(i) return r .. "," .. g .. "," .. b end
     for i = 1, 4 do truthy(col(i) ~= col(i + 1), "version " .. i .. " and the next one have the same colour") end

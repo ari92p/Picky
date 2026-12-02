@@ -26,6 +26,7 @@ local CATEGORIES = {
     { key = "new", label = function() return L["New"] end, color = "|cff4de88a" },
     { key = "changed", label = function() return L["Changed"] end, color = "|cff5cb8ff" },
     { key = "fixed", label = function() return L["Fixed"] end, color = "|cffff9d00" },
+    { key = "note", label = function() return L["Note"] end, color = "|cffb0b0b8" },
 }
 -- The list of one version: the lists with their points (without the version line)
 function LP.NewsBody(e)

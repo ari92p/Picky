@@ -7,25 +7,27 @@ local ADDON, LP = ...
 LP.NEWS = {
     { version = "1.5.1",
       en = {
-        new = {
-          "The Changelog window shows every version that is newer than the last one you saw, with a big heading and its own colour per version. What came with the last update is marked \"New\".",
-        },
+        new = {},
         changed = {
           "Picky no longer sleeps while you are stealthed, only in a fight. Chat requests and the box count work in stealth now.",
         },
         fixed = {
           "The box count could stay stale after a fight or a zone change until a reload. It counts again after the next change in your bags.",
         },
+        note = {
+          "You are welcome to message me on Discord to help shape Picky actively: ideas, bugs and wishes are welcome.",
+        },
       },
       de = {
-        new = {
-          "Das Changelog-Fenster zeigt jede Version, die neuer ist als die zuletzt gesehene, mit großer Überschrift und eigener Farbe je Version. Was mit dem letzten Update kam, ist mit \"Neu\" markiert.",
-        },
+        new = {},
         changed = {
-          "Picky schläft nicht mehr im Schleichen, nur noch im Kampf. Chat-Anfragen und die Kistenzahl funktionieren jetzt auch im Schleichen.",
+          "Picky schläft nicht mehr in Verstohlenheit, nur noch im Kampf. Chat-Anfragen und die Kistenzahl funktionieren jetzt auch in Verstohlenheit.",
         },
         fixed = {
           "Die Kistenzahl konnte nach einem Kampf oder Zonenwechsel bis zum Reload veraltet bleiben. Sie zählt jetzt nach der nächsten Änderung in deinen Taschen wieder.",
+        },
+        note = {
+          "Du darfst mich gern auf Discord anschreiben, um Picky aktiv mitzugestalten: Ideen, Fehler und Wünsche sind willkommen.",
         },
       },
     },
@@ -120,7 +122,7 @@ LP.NEWS = {
         },
         changed = {
           "Picky zeigt seine Tooltips in einem eigenen Tooltip und schreibt die Tastenbelegungs-Namen des Spiels nicht mehr. Die Tasten gehen weiter, in der Tastenliste heißen sie PICKY_TOGGLE und PICKY_AD.",
-          "Picky schläft auch im Schleichen, nicht nur im Kampf, und wacht auf, wenn das Schleichen endet.",
+          "Picky schläft auch in Verstohlenheit, nicht nur im Kampf, und wacht auf, wenn die Verstohlenheit endet.",
         },
         fixed = {},
       },

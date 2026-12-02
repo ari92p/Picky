@@ -106,6 +106,7 @@ M = [
     ("news: without an earlier version only the newest is marked", "NewsUI.lua", "if prev == nil then return LP.NEWS[1] ~= nil and LP.NEWS[1].version == version end", "if prev == nil then return true end"),
     ("news: the mark is in the heading", "NewsUI.lua", '(LP.NewsIsNew(e.version) and', '(false and'),
     ("news: the version seen before is kept", "NewsUI.lua", "    db.newsPrev = seen", "    db.newsPrev = nil"),
+    ("news: the note list is shown", "NewsUI.lua", '    { key = "note", label = function() return L["Note"] end, color = "|cffb0b0b8" },\n', ""),
     ("report: at most 20 events", "Core.lua", "ringN = ringN % 20 + 1", "ringN = ringN % 2 + 1"),
     ("report: oldest first", "Core.lua", "local at = (ringN + i - 1) % 20 + 1", "local at = (20 - i + ringN) % 20 + 1"),
     ("report: only Picky's blocks", "Finder.lua", 'if addon == "Picky" or addon == ADDON then\n            LP.blockCount', 'if true then\n            LP.blockCount'),
