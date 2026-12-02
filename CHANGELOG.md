@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Fixed: off duty, gold from a trade (a sale, a transmute ...) no longer brings a tip pop-up, a thank-you whisper or a count in the statistics. Picky only looks at trade gold while duty is on.
 - Changed: "Invite one customer, the others wait" is the last setting of the section Duty and off by default (a saved value stays). Off: several customers can be in the group at once.
 - Changed: with "Invite one customer, the others wait" there is really never more than one customer: a click on "invite" (in the list or in the pop-up) while a customer is in the group, or while an invited player is awaited, only says so and invites nobody. Players who join the group on their own can not be refused.
 - Changed: a player you invited has 20 seconds to join (it was 60); then the next request is invited. A long wait held up the queue, and the customer may have been invited by another rogue meanwhile.

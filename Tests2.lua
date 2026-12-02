@@ -3111,6 +3111,58 @@ T("invite: the pop-up of a waiting or new request invites only when no customer 
         end)
     end)
 end)
+T("tips: gold from a trade is no tip while duty is off", function()
+    Sandbox(nil, function(db)
+        Real(function(sent)
+            db.finder.thanks = true
+            LP.requests = {}
+            LP.partner = nil
+            local before = db.stats.tips
+            db.finder.enabled = false
+            LP.HandleTradeGold("Mage", 50000)
+            eq(db.stats.tips, before, "duty off: not counted")
+            eq(#sent.whispers, 0, "duty off: no thank-you")
+            db.finder.enabled = true
+            LP.HandleTradeGold("Mage", 50000)
+            eq(db.stats.tips, before + 50000, "duty on: counted")
+            eq(#sent.whispers, 1, "duty on: thanked")
+        end)
+    end)
+end)
+T("tips: the pop-up for gold comes only on duty (real events)", function()
+    Sandbox(nil, function(db)
+        local money, offer = 1000000, 0
+        db.ui.toast = true
+        WithGame({ UnitName = function(u) if u == "NPC" then return "Mage" end return "Me" end,
+                   GetMoney = function() return money end, GetTargetTradeMoney = function() return offer end }, function()
+            for _, duty in ipairs({ false, true }) do
+                db.finder.enabled = duty
+                TOAST.Dismiss()
+                LP.Dispatch("TRADE_SHOW")
+                offer = 7000
+                LP.Dispatch("TRADE_MONEY_CHANGED")
+                LP.Dispatch("UI_INFO_MESSAGE", 0, _G.ERR_TRADE_COMPLETE)
+                LP.Dispatch("TRADE_CLOSED")
+                local shown = ToastFrame() and ToastFrame():IsShown()
+                if duty then truthy(shown, "duty on: the tip pop-up comes") else falsy(shown, "duty off: no pop-up") end
+                offer = 0
+                -- the window closes first, the money and the completion message come afterwards
+                TOAST.Dismiss()
+                money = 1000000
+                LP.Dispatch("TRADE_SHOW")
+                offer = 7000
+                LP.Dispatch("TRADE_MONEY_CHANGED")
+                LP.Dispatch("TRADE_CLOSED")
+                money = 1007000
+                LP.Dispatch("UI_INFO_MESSAGE", 0, _G.ERR_TRADE_COMPLETE)
+                shown = ToastFrame() and ToastFrame():IsShown()
+                if duty then truthy(shown, "duty on, money after closing: the tip pop-up comes") else falsy(shown, "duty off, money after closing: no pop-up") end
+                offer = 0
+            end
+            TOAST.Dismiss()
+        end)
+    end)
+end)
 T("invite: a player who does not join in time is given up, the next request is invited", function()
     Sandbox(nil, function(db)
         Real(function(sent)

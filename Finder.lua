@@ -816,6 +816,16 @@ LP.On("TRADE_MONEY_CHANGED", UpdateTip)
 LP.On("TRADE_ACCEPT_UPDATE", UpdateTip)
 
 -- Confirm the tip of the trade just closed as soon as the money has arrived
+-- Gold from a real trade. Off duty Picky does nothing with it: it is none of Picky's business (a sale, a transmute ...):
+-- no pop-up, no thank-you, not counted.
+function LP.HandleTradeGold(name, tip)
+    if not (LP.db and LP.db.finder and LP.db.finder.enabled) then
+        LP.Debug("trade", "%s gave %s, but duty is off: not a tip", tostring(name), LP.Money(tip))
+        return
+    end
+    LP.HandleTip(name, tip)
+end
+
 local function ResolveTip(why)
     local lt = lastTrade
     if not lt or lt.done then return end
@@ -823,7 +833,7 @@ local function ResolveTip(why)
     if nowMoney >= lt.start + lt.tip then
         lt.done = true
         LP.Debug("trade", "tip confirmed (%s): +%s", why, LP.Money(nowMoney - lt.start))
-        LP.HandleTip(LP.Short(lt.name), lt.tip)
+        LP.HandleTradeGold(LP.Short(lt.name), lt.tip)
     end
 end
 
@@ -835,7 +845,7 @@ LP.On("UI_INFO_MESSAGE", function(_, a, b)
         LP.HandleTradeComplete(tradeName or (closedAt and GetTime() - closedAt < 5 and closedName) or nil)
         if tradeTip > 0 and tradeName and not tipHandled then
             tipHandled = true   -- the message came before the window closed
-            LP.HandleTip(LP.Short(tradeName), tradeTip)
+            LP.HandleTradeGold(LP.Short(tradeName), tradeTip)
         elseif lastTrade and not lastTrade.done and GetTime() - lastTrade.t < 5 then
             ResolveTip("complete message")   -- the message came AFTER the window closed (as in this client)
         end
