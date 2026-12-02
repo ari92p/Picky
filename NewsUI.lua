@@ -27,23 +27,76 @@ local CATEGORIES = {
     { key = "changed", label = function() return L["Changed"] end, color = "|cff5cb8ff" },
     { key = "fixed", label = function() return L["Fixed"] end, color = "|cffff9d00" },
 }
-function LP.NewsText(seen)   -- seen: the version that was seen last (only newer ones are listed); nil = all
+-- The list of one version: the lists with their points (without the version line)
+function LP.NewsBody(e)
     local parts = {}
-    for _, e in ipairs(LP.NewsSince(seen)) do
-        parts[#parts + 1] = "|cffffffff" .. L["Version"] .. " " .. e.version .. "|r\n"
-        local lists = LP.NewsLines(e)
-        for _, cat in ipairs(CATEGORIES) do
-            local list = lists[cat.key]
-            if list and #list > 0 then
-                parts[#parts + 1] = cat.color .. cat.label() .. "|r"
-                for _, item in ipairs(list) do
-                    parts[#parts + 1] = "|cffffd100-|r " .. item
-                    parts[#parts + 1] = ""
-                end
+    local lists = LP.NewsLines(e)
+    for _, cat in ipairs(CATEGORIES) do
+        local list = lists[cat.key]
+        if list and #list > 0 then
+            parts[#parts + 1] = cat.color .. cat.label() .. "|r"
+            for _, item in ipairs(list) do
+                parts[#parts + 1] = "|cffffd100-|r " .. item
+                parts[#parts + 1] = ""
             end
         end
     end
     return table.concat(parts, "\n")
+end
+function LP.NewsText(seen)   -- seen: the version that was seen last (only newer ones are listed); nil = all
+    local parts = {}
+    for _, e in ipairs(LP.NewsSince(seen)) do
+        parts[#parts + 1] = "|cffffffff" .. L["Version"] .. " " .. e.version .. "|r\n"
+        parts[#parts + 1] = LP.NewsBody(e)
+    end
+    return table.concat(parts, "\n")
+end
+
+-- The window shows every version as a block: a big gold heading on a coloured bar, then its lists, so that it is easy to see where the next
+-- version starts. The blocks are pooled (header bar, heading, body).
+local function Layout(self)
+    local pool = self.pool
+    local y = 4
+    local list = LP.NewsSince(self.since)
+    for i, e in ipairs(list) do
+        local b = pool[i]
+        if not b then
+            b = {}
+            b.bar = self.child:CreateTexture(nil, "BACKGROUND")
+            b.bar:SetColorTexture(0.45, 0.3, 0.05, 0.9)
+            local okH, head = pcall(FS, self.child, "GameFontNormalHuge")   -- (a client without that font gets the large one)
+            b.head = okH and head or FS(self.child, "GameFontNormalLarge")
+            b.body = FS(self.child, "GameFontHighlight")
+            b.body:SetWidth(350)
+            b.body:SetJustifyV("TOP")
+            if b.body.SetSpacing then b.body:SetSpacing(3) end
+            pool[i] = b
+        end
+        b.bar:ClearAllPoints()
+        b.bar:SetPoint("TOPLEFT", self.child, "TOPLEFT", 0, -y)
+        b.bar:SetSize(364, 34)
+        b.head:ClearAllPoints()
+        b.head:SetPoint("LEFT", b.bar, "LEFT", 10, 0)
+        b.head:SetText(L["Version"] .. " " .. e.version)
+        b.body:ClearAllPoints()
+        b.body:SetPoint("TOPLEFT", self.child, "TOPLEFT", 8, -(y + 42))
+        b.body:SetText(LP.NewsBody(e))
+        b.bar:Show() b.head:Show() b.body:Show()
+        local h = b.body:GetStringHeight()
+        y = y + 42 + (type(h) == "number" and h or 120) + 14
+    end
+    for i = #list + 1, #pool do pool[i].bar:Hide() pool[i].head:Hide() pool[i].body:Hide() end
+    self.child:SetHeight(y + 4)
+end
+-- what the window shows now, as one text (a seam for the self tests)
+function LP.NewsShownText()
+    local f = frame
+    if not f then return "" end
+    local t = {}
+    for _, b in ipairs(f.pool) do
+        if b.head:IsShown() then t[#t + 1] = b.head:GetText() .. "\n" .. (b.body:GetText() or "") end
+    end
+    return table.concat(t, "\n")
 end
 
 local function Build()
@@ -89,11 +142,7 @@ local function Build()
     local child = CreateFrame("Frame", nil, sf)
     child:SetSize(370, 400)
     sf:SetScrollChild(child)
-    f.text = FS(child, "GameFontHighlight")
-    f.text:SetPoint("TOPLEFT", 4, -4)
-    f.text:SetWidth(358)
-    f.text:SetJustifyV("TOP")
-    if f.text.SetSpacing then f.text:SetSpacing(3) end
+    f.pool = {}
     f.child = child
     -- "Never show this again": the window then does not open by itself any more (the button in the settings still opens it)
     local cb = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
@@ -105,9 +154,7 @@ local function Build()
     f.never = cb
     f:SetScript("OnShow", function(self)
         self.never:SetChecked(LP.db and LP.db.newsNever and true or false)
-        self.text:SetText(LP.NewsText(self.since))
-        local h = self.text:GetStringHeight()
-        self.child:SetHeight((type(h) == "number" and h or 400) + 8)
+        Layout(self)
     end)
     f:Hide()
     frame = f

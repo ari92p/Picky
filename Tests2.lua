@@ -3498,7 +3498,7 @@ T("news: the window lists every version that is newer than the last one seen (sk
         truthy(f:IsShown(), "shown")
         eq(f.since, LP.NEWS[3].version, "only what is newer than the version seen last")
         f:GetScript("OnShow")(f)   -- (the fake frame does not call it itself)
-        local shown = f.text:GetText() or ""
+        local shown = LP.NewsShownText()
         truthy(shown:find(LP.NEWS[2].version, 1, true), "the window text has the version in between")
         truthy(shown:find(LP.L["Version"] .. " " .. LP.NEWS[3].version, 1, true) == nil, "and not the one seen last")
         LP.HideNews()
