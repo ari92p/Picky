@@ -3059,6 +3059,30 @@ T("leaving: the timer after a trade also keeps Picky in a group with others", fu
         end)
     end)
 end)
+T("invite: a player who does not join in time is given up, the next request is invited", function()
+    Sandbox(nil, function(db)
+        Real(function(sent)
+            eq(LP.INVITE_WAIT, 20, "20 seconds to join")
+            local timers = {}
+            LP.After = function(d, fn) timers[#timers + 1] = { d = d, fn = fn } end   -- (Real puts the old one back)
+            local a, b = Request("Anna", "queued"), Request("Bert", "queued")
+            LP.requests = { b, a }   -- Anna asked first
+            db.finder.enabled = true
+            LP.pending = nil
+            LP.TryInvite(a)
+            eq(a.status, "invited", "Anna is invited")
+            eq(LP.pending, a, "and awaited")
+            local t20
+            for _, t in ipairs(timers) do if t.d == LP.INVITE_WAIT then t20 = t end end
+            truthy(t20, "the wait is planned with this time")
+            t20.fn()
+            eq(a.status, "timeout", "Anna did not join: given up")
+            eq(sent.invites[#sent.invites], "Bert", "the next request is invited")
+            eq(LP.pending, b, "and now he is the one who is awaited")
+            LP.pending = nil
+        end)
+    end)
+end)
 T("log: 'also print to chat' prints nothing while the self tests run", function()
     local db = LP.db
     local keepChat, keepDebug, keepSelf, keepKey = db.debugChat, db.debug, LP.selfTesting, LP.lastDebugKey

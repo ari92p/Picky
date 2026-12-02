@@ -202,6 +202,7 @@ local function Notify(req)
     LP.Notice("request", req)
 end
 
+LP.INVITE_WAIT = 20   -- seconds a player has to join after the invite; then the next request is invited (a longer wait holds up the queue)
 function LP.TryInvite(req)
     if not req then return end
     if LP.GroupCount() >= 5 then
@@ -215,15 +216,15 @@ function LP.TryInvite(req)
     LP.Feed("invite", L["%s invited"]:format(req.name))
     req.status = "invited"
     local myInvite = GetTime()
-    req.invitedAt = myInvite   -- a repeated invite starts a new 60 s window; the old timer must not fire for it
+    req.invitedAt = myInvite   -- a repeated invite starts a new window; the old timer must not fire for it
     LP.pending = req
     if not LP.IsDry() then LP.db.stats.invited = LP.db.stats.invited + 1 end
     Touch()
     if LP.IsDry() then return end   -- dry run: never a real join, so no "not joined" timeout either
-    LP.After(60, function()
+    LP.After(LP.INVITE_WAIT, function()
         if req.status == "invited" and req.invitedAt == myInvite then
             req.status = "timeout"
-            LP.Debug("invite", "%s did not join within 60s", req.name)
+            LP.Debug("invite", "%s did not join within %ds", req.name, LP.INVITE_WAIT)
             LP.Feed("warn", L["%s did not join"]:format(req.name))
             if LP.pending == req then LP.pending = nil end
             Touch()
