@@ -650,10 +650,10 @@ end
 -- by HandleJoin (and marked), so he is skipped here; the list is emptied when the group is gone, so a later return is greeted again.
 LP.greeted = {}
 -- Why the greeting for everyone would not be sent right now (nil = it would): shown by the simulation
-function LP.GreetBlocker()
+function LP.GreetBlocker(simulated)
     local f = LP.db and LP.db.finder
     if not f then return "no settings" end
-    if not f.enabled then return "duty mode is off" end
+    if not f.enabled and not simulated then return "duty mode is off" end   -- a simulation always acts as if duty were on
     if not f.welcome then return "the greeting is off" end
     if not f.welcomeAll then return "'also greet everyone else who joins' is off" end
 end
@@ -1072,7 +1072,7 @@ end
 local simJoins = 0
 function LP.SimulateOtherJoin()
     Dry(function()
-        local why = LP.GreetBlocker()
+        local why = LP.GreetBlocker(true)
         if why then LP.Debug("sim", "another player joins: no greeting, %s", why) return end
         simJoins = simJoins + 1
         LP.GreetMembers({ "Testplayer" .. simJoins })

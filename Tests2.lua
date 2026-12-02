@@ -2924,7 +2924,7 @@ T("simulation: another player joins -> greeted like a real one, with the reason 
         truthy(whispers[1][1] ~= whispers[2][1], "a new player each time")
         db.finder.enabled = false
         LP.SimulateOtherJoin()
-        eq(#whispers, 2, "duty off: nobody")
+        eq(#whispers, 3, "duty off: a simulation acts as if duty were on")
         eq(LP.forceDry, dryBefore, "the simulation leaves the dry-run switch as it was")
     end)
     LP.greeted, LP.Whisper, LP.Debug = keepGreeted, keepWhisper, keepDebug
