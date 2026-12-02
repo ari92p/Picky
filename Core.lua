@@ -539,6 +539,20 @@ function LP.SendGuild(text)
     return ok
 end
 
+-- Yell: advertising to everyone nearby (only by own choice)
+function LP.SendYell(text)
+    if LP.IsDry() then LP.Debug("chat", "[dry run] would yell: %s", text) return true end
+    local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+    local before = LP.blockCount or 0
+    local ok, err = pcall(send, text, "YELL")
+    if not ok then LP.Debug("chat", "yell failed: %s", err) end
+    if (LP.blockCount or 0) ~= before then
+        LP.Debug("chat", "yell was BLOCKED by the game (needs a click)")
+        return false, "blocked"
+    end
+    return ok
+end
+
 -- Skill --------------------------------------------------------------------
 -- WoW Forever has no skill list (GetNumSkillLines/GetSkillLineInfo are missing). Sources in order:
 --  1. skill list (if the client has one)

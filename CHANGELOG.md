@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- New: "Yell" in the "Advertise in" menu. The announcement is then also yelled (to everyone nearby). Off by default; you tick it yourself.
 - Changed: the settings for leaving the group are one block now: "Leave the group automatically" with the two waiting times indented below it ("Wait after the last trade: N seconds", "When the customer does nothing: N seconds (0 = never)"), greyed out while the option is off.
 - Fixed: with "Also print to chat" on in the Test tab, the self tests no longer write their hundreds of log lines into the chat.
 - Changed: Picky no longer leaves the group by itself on a new installation (the setting "Leave the group after picking" is off by default; your saved value stays). With the setting on, it leaves only when nobody but the customer is in the group; with several people in it, it stays and only thanks the customer. The thank-you and "leave" clicks you make yourself still leave.

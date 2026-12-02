@@ -976,20 +976,20 @@ end)
 T("menus: the guild is only listed inside a guild", function()
     WithGame({ IsInGuild = function() return false end, GetChannelList = function() return 1, "General - City", false, 2, "Trade - City", false end }, function()
         eq(keys(LP.ListenSources()), "say,yell,general,trade", "listen list without a guild")
-        eq(keys(LP.AdvertiseSources()), "general,trade", "advertise list without a guild")
+        eq(keys(LP.AdvertiseSources()), "general,trade,yell", "advertise list without a guild (yell is always there)")
     end)
     WithGame({ IsInGuild = function() return true end, GetChannelList = function() return 1, "General - City", false, 2, "Trade - City", false end }, function()
         eq(keys(LP.ListenSources()), "say,yell,guild,general,trade", "listen list in a guild")
-        eq(keys(LP.AdvertiseSources()), "general,trade,guild", "advertise list in a guild")
+        eq(keys(LP.AdvertiseSources()), "general,trade,guild,yell", "advertise list in a guild")
     end)
 end)
 T("menus: only the channels that are really joined are listed", function()
     WithGame({ IsInGuild = function() return false end, GetChannelList = function() return end }, function()
         eq(keys(LP.ListenSources()), "say,yell", "no channel joined: only say and yell")
-        eq(keys(LP.AdvertiseSources()), "", "no channel joined: nothing to advertise in")
+        eq(keys(LP.AdvertiseSources()), "yell", "no channel joined: only yelling is left")
     end)
     WithGame({ IsInGuild = function() return false end, GetChannelList = function() return 2, "Trade - City", false, 5, "Services", false end }, function()
-        eq(keys(LP.AdvertiseSources()), "trade,services", "exactly the joined channels")
+        eq(keys(LP.AdvertiseSources()), "trade,services,yell", "exactly the joined channels, and yell")
     end)
 end)
 T("announce in guild chat: only by own choice, never by default", function()
@@ -1005,6 +1005,47 @@ T("announce in guild chat: only by own choice, never by default", function()
     LP.SetAdChannel("guild", false)
     falsy(LP.AdGuildOn(), "unticked")
     ad.channels, ad.channelsSeeded = was, wasSeeded
+end)
+T("announce by yelling: only by own choice, never by default", function()
+    local ad = LP.db.ad
+    local was, wasSeeded = ad.channels, ad.channelsSeeded
+    ad.channels = nil
+    falsy(LP.AdYellOn(), "not part of the default")
+    ad.channels = { trade = true }
+    falsy(LP.AdYellOn(), "not ticked")
+    LP.SetAdChannel("yell", true)
+    truthy(LP.AdYellOn(), "ticked")
+    truthy(LP.AdSourceOn("yell"), "the menu shows it ticked")
+    truthy(ad.channels.trade, "the other choices stay")
+    LP.SetAdChannel("yell", false)
+    falsy(LP.AdYellOn(), "unticked")
+    ad.channels, ad.channelsSeeded = was, wasSeeded
+end)
+T("announce by yelling: Announce yells (simulated), and not when yell is not ticked", function()
+    local db = LP.db
+    local ad = db.ad
+    local keep = { ch = ad.channels, last = LP.lastAd, debug = db.debug, dry = LP.forceDry, yell = LP.SendYell, chan = LP.SendChannel }
+    local yells, posts = 0, 0
+    LP.SendYell = function() yells = yells + 1 return true end
+    LP.SendChannel = function() posts = posts + 1 return true end
+    local ok, err = pcall(function()
+        ad.channels = { yell = true }
+        LP.lastAd = nil
+        db.debug, LP.forceDry = true, true
+        WithGame({ IsInGuild = function() return false end, GetChannelList = function() return 2, "Trade - City", false end }, function()
+            eq(LP.PostAd(true), "dry", "yell is ticked: counted as an announcement")
+            eq(yells, 1, "yell is ticked: yelled")
+            eq(posts, 0, "and no channel is used")
+            ad.channels = { trade = true }
+            LP.lastAd = nil
+            LP.PostAd(true)
+            eq(yells, 1, "yell is not ticked: not yelled")
+            eq(posts, 1, "the trade channel is used")
+        end)
+    end)
+    LP.SendYell, LP.SendChannel = keep.yell, keep.chan
+    ad.channels, LP.lastAd, db.debug, LP.forceDry = keep.ch, keep.last, keep.debug, keep.dry
+    if not ok then error(err, 0) end
 end)
 T("announce in guild chat: Announce posts into the guild (simulated) only inside a guild", function()
     local db = LP.db

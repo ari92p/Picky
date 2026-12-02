@@ -911,9 +911,15 @@ function LP.AdGuildOn()
     local ad = LP.db.ad
     return type(ad.channels) == "table" and ad.channels.guild == true
 end
--- Is this entry of the "Advertise in" list ticked? (channels by their key, "guild" for the guild)
+-- Yell as an advertising target: only by own choice, never part of the default
+function LP.AdYellOn()
+    local ad = LP.db.ad
+    return type(ad.channels) == "table" and ad.channels.yell == true
+end
+-- Is this entry of the "Advertise in" list ticked? (channels by their key, "guild" for the guild, "yell" for yelling)
 function LP.AdSourceOn(key)
     if key == "guild" then return LP.AdGuildOn() end
+    if key == "yell" then return LP.AdYellOn() end
     for _, ch in ipairs(LP.ChannelList()) do
         if ch.key == key then return LP.AdChannelOn(ch) end
     end
@@ -930,6 +936,7 @@ function LP.AdvertiseSources()
     local list = {}
     for _, ch in ipairs(LP.ChannelList()) do list[#list + 1] = { key = ch.key, label = ch.id .. ". " .. ch.name } end
     if LP.InGuild() then list[#list + 1] = { key = "guild", label = L["Guild"] } end
+    list[#list + 1] = { key = "yell", label = L["Yell"] }
     return list
 end
 function LP.SetAdChannel(key, on)
@@ -967,6 +974,10 @@ function LP.PostAd(manual)
     end
     if LP.AdGuildOn() and LP.InGuild() then
         local ok, why = LP.SendGuild(text)
+        if ok then sent = sent + 1 elseif why == "blocked" then blocked = true end
+    end
+    if LP.AdYellOn() then
+        local ok, why = LP.SendYell(text)
         if ok then sent = sent + 1 elseif why == "blocked" then blocked = true end
     end
     if sent == 0 and blocked then
