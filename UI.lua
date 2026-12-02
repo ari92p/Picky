@@ -1057,7 +1057,7 @@ local function BuildSettings(p)
         y = y - 30
         return b
     end
-    ResetButton(L["Reset all settings"], function() LP.ResetSettings() end)
+    ResetButton(L["Reset settings"], function() LP.ResetSettings() end)
     ResetButton(L["Reset statistics"], function() LP.ResetStats() end)
 
     child:SetHeight(-y + 20)
@@ -1066,7 +1066,7 @@ end
 local function RefreshSettings()
     for _, f in ipairs(refreshers) do f() end
 end
--- after "Reset all settings": the window gets its size back and every field shows the new value
+-- after "Reset settings": the window gets its size back and every field shows the new value
 LP.OnSettingsReset = function()
     if win then win:SetScale((LP.db.ui.scale or 100) / 100) end
     RefreshSettings()

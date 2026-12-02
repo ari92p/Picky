@@ -3310,29 +3310,49 @@ local function CopyTable(v)
     for k, x in pairs(v) do c[k] = CopyTable(x) end
     return c
 end
-T("reset: all settings go back to the defaults, the data stays; the statistics reset on their own", function()
+T("reset: the settings of the settings window go back to the defaults, everything else stays; the statistics reset on their own", function()
     local db = LP.db
     local keep = { pick = CopyTable(db.pick), finder = CopyTable(db.finder), ad = CopyTable(db.ad), ui = CopyTable(db.ui),
         stats = CopyTable(db.stats), orders = db.orders, words = db.words, ignore = db.ignore }
+    local function Same(a, b)
+        if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+        for k, v in pairs(a) do if not Same(v, b[k]) then return false end end
+        for k in pairs(b) do if a[k] == nil then return false end end
+        return true
+    end
     local ok, err = pcall(function()
-        db.finder.thanksText, db.finder.cooldown, db.finder.enabled = "X", 5, true
-        db.ad.text, db.pick.hint, db.ui.scale = "Y", false, 80
-        db.ui.winPos = { point = "CENTER", x = 1, y = 2 }
+        -- every setting of the window changed
+        local changed = {
+            pick = { hint = false, openBoxes = true },
+            finder = { autoInvite = true, onlyWhenFree = true, inviteUnknown = true, autoAccept = false, tooHighReply = false, welcome = false,
+                thanks = false, autoLeave = true, leaveDelay = 9, sound = false, readOff = { say = true }, welcomeText = "A", thanksText = "B",
+                thanksNoTipText = "C", tooHighText = "D" },
+            ad = { text = "E", channels = { trade = true }, channelMatch = "x", channelsSeeded = true },
+            ui = { toast = false, chatLine = true, flash = false, minimap = false, scale = 80, alertSound = "S" },
+        }
+        for group, keys in pairs(changed) do for k, v in pairs(keys) do db[group][k] = v end end
+        -- and what must stay
+        db.finder.enabled, db.finder.cooldown, db.finder.maxAge = true, 7, 8
+        db.ui.winPos, db.ui.angle = { point = "CENTER", x = 1, y = 2 }, 99
         db.stats.picked, db.stats.tips = 7, 9
-        local before = { stats = db.stats, orders = db.orders, words = db.words, ignore = db.ignore }
+        local before = { orders = db.orders, words = db.words, ignore = db.ignore }
         LP.ResetSettings()
-        eq(db.finder.thanksText, LP.defaults.finder.thanksText, "a text is back")
-        eq(db.finder.cooldown, LP.defaults.finder.cooldown, "a number is back")
-        eq(db.finder.enabled, false, "duty is off again")
-        eq(db.ad.text, LP.defaults.ad.text, "the announcement text is back")
-        eq(db.pick.hint, true, "the tooltip hint is back")
-        eq(db.ui.scale, 100, "the window size is back")
+        for group, keys in pairs(changed) do
+            for k in pairs(keys) do
+                truthy(Same(db[group][k], LP.defaults[group][k]), "back to the default: " .. group .. "." .. k)
+            end
+        end
+        eq(db.finder.enabled, true, "duty stays")
+        eq(db.finder.cooldown, 7, "a value that no window shows stays")
+        eq(db.finder.maxAge, 8, "another one")
         eq(db.ui.winPos and db.ui.winPos.x, 1, "the position of the window stays")
+        eq(db.ui.angle, 99, "the position of the minimap button stays")
         eq(db.stats.picked, 7, "the statistics stay")
         truthy(db.orders == before.orders and db.words == before.words and db.ignore == before.ignore, "orders, own words and the ignore list stay")
-        truthy(db.finder ~= LP.defaults.finder, "the settings are a copy, not the table of the defaults")
-        db.finder.cooldown = 99
-        eq(LP.defaults.finder.cooldown, 180, "changing a setting later does not change the defaults")
+        db.finder.thanksText = "changed later"
+        truthy(LP.defaults.finder.thanksText ~= "changed later", "changing a setting later does not change the defaults")
+        db.ad.channels = { trade = true }
+        eq(LP.defaults.ad.channels, nil, "nor the defaults of the announcement")
         -- statistics
         db.ad.text = "Z"
         LP.ResetStats()

@@ -167,8 +167,16 @@ local function Merge(dst, src)
     end
 end
 
--- Reset (Settings page): all settings back to the defaults, or the statistics to zero. The statistics, the orders, the own chat words,
--- the ignore list, the saved skill and the position of the window are not touched by the first one.
+-- Reset (Settings page): the settings that the Settings window shows go back to the defaults, or the statistics to zero. Everything else
+-- stays: duty on/off, the statistics, the orders, the own chat words, the ignore list, the saved skill, the positions of the window
+-- and of the minimap button, and the values that no window shows.
+local RESET_KEYS = {
+    pick = { "hint", "openBoxes" },
+    finder = { "autoInvite", "onlyWhenFree", "inviteUnknown", "autoAccept", "tooHighReply", "welcome", "thanks", "autoLeave", "leaveDelay",
+        "sound", "readOff", "welcomeText", "thanksText", "thanksNoTipText", "tooHighText" },
+    ad = { "text", "channels", "channelMatch", "channelsSeeded" },
+    ui = { "toast", "chatLine", "flash", "minimap", "scale", "alertSound" },
+}
 local function Copy(v)
     if type(v) ~= "table" then return v end
     local t = {}
@@ -176,13 +184,15 @@ local function Copy(v)
     return t
 end
 function LP.ResetSettings()
-    local pos = LP.db.ui and LP.db.ui.winPos
-    for _, k in ipairs({ "pick", "finder", "ad", "ui" }) do LP.db[k] = Copy(LP.defaults[k]) end
-    LP.db.ui.winPos = pos
+    for group, keys in pairs(RESET_KEYS) do
+        local dst, def = LP.db[group], LP.defaults[group]
+        if type(dst) ~= "table" then dst = {} LP.db[group] = dst end
+        for _, k in ipairs(keys) do dst[k] = Copy(def[k]) end
+    end
     if LP.OnSettingsReset then LP.OnSettingsReset() end
     if LP.UpdateMinimap then LP.UpdateMinimap() end
     if LP.RefreshAll then LP.RefreshAll() end
-    LP.Print(L["All settings are back to the defaults (statistics, orders and your own chat words stay)."])
+    LP.Print(L["The settings of this window are back to the defaults (duty, statistics, orders, chat words and the positions stay)."])
 end
 function LP.ResetStats()
     LP.db.stats = Copy(LP.defaults.stats)
