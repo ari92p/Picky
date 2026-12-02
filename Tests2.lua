@@ -1133,6 +1133,7 @@ T("defaults: the safe starting values of a new installation", function()
     eq(f.autoInvite, false, "no automatic invites")
     eq(f.inviteUnknown, false, "no invites without a named box")
     eq(f.onlyWhenFree, true, "one customer at a time")
+    eq(f.autoLeave, false, "no automatic leaving")
     eq(f.leaveDelay, 5, "wait before leaving")
     eq(f.idleLeave, 180, "leave without activity")
     eq(f.cooldown, 180, "cooldown for the same player")
@@ -2938,6 +2939,60 @@ T("simulation: a trade without a tip plans the leave, only with a customer in th
         LP.SimulateNoTip()
         truthy(LP.leaveAt and LP.leaveAt > GetTime(), "the customer is in the group: the leave is planned")
         LP.CancelLeave()
+    end)
+end)
+T("leaving: the planned leave happens only when nobody but the customer is in the group", function()
+    Sandbox(nil, function(db)
+        Real(function(sent)
+            db.finder.thanks = true
+            local r = Request("Anna", "grouped", { tipTotal = 5000 })
+            LP.requests = { r }
+            LP.partner = "Anna"
+            LP.GroupCount = function() return 2 end
+            falsy(LP.OthersInGroup(), "you and the customer: nobody else")
+            LP.AutoLeave()
+            eq(sent.leaves, 1, "only the customer: leaves")
+            sent.leaves = 0
+            sent.whispers = {}
+            r.thanked = false
+            LP.GroupCount = function() return 3 end
+            truthy(LP.OthersInGroup(), "a third person")
+            LP.leaveAt = GetTime() + 5
+            LP.AutoLeave()
+            eq(sent.leaves, 0, "others in the group: stays")
+            eq(#sent.whispers, 1, "but the customer is thanked")
+            eq(LP.leaveAt, nil, "and no leave is planned any more")
+        end)
+    end)
+end)
+T("leaving: the timers (after a trade, without activity) also keep Picky in a group with others", function()
+    Sandbox(nil, function(db)
+        Real(function(sent)
+            db.finder.autoLeave, db.finder.idleLeave = true, 180
+            LP.InGroup = function() return true end
+            local timers = {}
+            LP.After = function(d, fn) timers[#timers + 1] = { d = d, fn = fn } end   -- (Real puts the old one back)
+            local r = Request("Anna", "invited")
+            LP.requests = { r }
+            LP.HandleJoin(r)
+            local idle
+            for _, t in ipairs(timers) do if t.d == 180 then idle = t end end
+            truthy(idle, "the idle timer is planned")
+            LP.GroupCount = function() return 4 end
+            idle.fn()
+            eq(sent.leaves, 0, "idle, others in the group: stays")
+            LP.ScheduleLeave(5)
+            timers[#timers].fn()
+            eq(sent.leaves, 0, "after a trade, others in the group: stays")
+            LP.GroupCount = function() return 2 end
+            LP.ScheduleLeave(5)
+            timers[#timers].fn()
+            eq(sent.leaves, 1, "after a trade, only the customer: leaves")
+            LP.partner = "Anna"
+            sent.leaves = 0
+            idle.fn()
+            eq(sent.leaves, 1, "idle, only the customer: leaves")
+        end)
     end)
 end)
 T("live checks: the result is handed back (one chat message with the test result)", function()

@@ -531,6 +531,10 @@ function LP.HandleJoin(p)
         local who = p.name
         LP.After(f.idleLeave, function()
             if LP.partner == who and not LP.pickedForPartner and (LP.IsDry() or LP.InGroup()) then
+                if LP.OthersInGroup() then
+                    LP.Debug("group", "no activity from %s for %ds, but others are in the group: staying", who, f.idleLeave)
+                    return
+                end
                 LP.Debug("group", "no activity from %s for %ds -> leaving", who, f.idleLeave)
                 LP.Print(L["No activity - leaving the group."])
                 LP.DoLeave()
@@ -573,8 +577,23 @@ function LP.ScheduleLeave(delay)
     LP.leaveAt = GetTime() + delay   -- for the countdown on the requests page
     LP.Debug("group", "leaving in %ds unless another trade starts", delay)
     LP.After(delay, function()
-        if LP.leaveToken == my and LP.partner and (LP.IsDry() or LP.InGroup()) then LP.DoLeave() end
+        if LP.leaveToken == my and LP.partner and (LP.IsDry() or LP.InGroup()) then LP.AutoLeave() end
     end)
+end
+-- More than you and one customer in the group: leaving would take the others out with you
+function LP.OthersInGroup()
+    return LP.GroupCount() > 2
+end
+-- The planned leave: only when nobody but the customer is in the group. Otherwise the customer is thanked and Picky stays.
+function LP.AutoLeave()
+    if LP.OthersInGroup() then
+        LP.Debug("group", "others are in the group too: not leaving, the customer is thanked")
+        LP.leaveAt = nil
+        LP.SendThanks(LP.partner and LP.FindRequest(LP.partner))
+        Touch()
+        return
+    end
+    LP.DoLeave()
 end
 function LP.CancelLeave()
     LP.leaveToken = (LP.leaveToken or 0) + 1

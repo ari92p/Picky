@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Changed: Picky no longer leaves the group by itself on a new installation (the setting "Leave the group after picking" is off by default; your saved value stays). With the setting on, it leaves only when nobody but the customer is in the group; with several people in it, it stays and only thanks the customer. The thank-you and "leave" clicks you make yourself still leave.
 - New: the Test tab has a button "No tip" (a trade with the customer ends without a tip: the leave is planned), next to "Tip".
 - Changed: the Test tab no longer has the button "Pick succeeded": a right-click on the practice box does the same.
 - New: the Test tab has a button "Other joins" (a simulated player joins the group and is greeted like a real one, the log says why not when the option is off).
