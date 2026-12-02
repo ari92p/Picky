@@ -699,7 +699,7 @@ function LP.CheckRoster()
     return false
 end
 
--- Option "greet everyone who joins" (duty mode): every new group member gets the greeting once. The customer of an order is greeted
+-- Greeting of everyone who joins (duty mode, greeting on): every new group member gets the greeting once. The customer of an order is greeted
 -- by HandleJoin (and marked), so he is skipped here; the list is emptied when the group is gone, so a later return is greeted again.
 LP.greeted = {}
 -- Why the greeting for everyone would not be sent right now (nil = it would): shown by the simulation
@@ -708,7 +708,6 @@ function LP.GreetBlocker()
     if not f then return "no settings" end
     if not f.enabled then return "duty mode is off" end
     if not f.welcome then return "the greeting is off" end
-    if not f.welcomeAll then return "'also greet everyone else who joins' is off" end
 end
 -- Greet these players once each (not the customer of an order: he is greeted by the order)
 function LP.GreetMembers(members)

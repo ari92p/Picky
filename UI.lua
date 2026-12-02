@@ -942,7 +942,6 @@ local function BuildSettings(p)
 
     Section(L["Group"])
     Check(L["Whisper a greeting after joining"], "finder", "welcome")
-    Check(L["Also greet everyone else who joins"], "finder", "welcomeAll", nil, "welcome")
     Check(L["Thank-you message for tips"], "finder", "thanks")
     Check(L["Leave the group automatically"], "finder", "autoLeave")
     local hint = FS(child, "GameFontHighlightSmall", L["Only when nobody else is in the group."])

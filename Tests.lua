@@ -20,7 +20,7 @@ local function falsy(v, what) if v then fail((what or "value") .. " should be fa
 LP.TestKit = { T = T, fail = fail, eq = eq, truthy = truthy, falsy = falsy }
 
 -- Sandbox: saves the state, sets test values, restores everything (even on errors) -----------------
-local FINDER_KEYS = { "autoInvite", "onlyWhenFree", "inviteUnknown", "welcome", "welcomeAll", "thanks", "autoLeave", "sound", "enabled", "tooHighReply", "tooHighText" }
+local FINDER_KEYS = { "autoInvite", "onlyWhenFree", "inviteUnknown", "welcome", "thanks", "autoLeave", "sound", "enabled", "tooHighReply", "tooHighText" }
 local UI_KEYS = { "toast", "flash", "chatLine" }
 local STAT_KEYS = { "picked", "tips", "invited", "thanked" }
 local function Sandbox(setup, fn)

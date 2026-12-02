@@ -401,7 +401,6 @@ M = [
     ("greeting: the customer is skipped", "Finder.lua", "if not LP.greeted[key] and not isCustomer then", "if not LP.greeted[key] then"),
     ("greeting: the list is emptied when the group is gone", "Finder.lua", "if not LP.InGroup() then LP.greeted = {} return end", "if not LP.InGroup() then return end"),
     ("greeting: it runs on a roster change", "Finder.lua", "    LP.After(2, LP.GreetNewMembers)", ""),
-    ("greeting: the option is a blocker", "Finder.lua", "    if not f.welcomeAll then return \"'also greet everyone else who joins' is off\" end\n", ""),
     ("greeting: the greeting itself is a blocker", "Finder.lua", "    if not f.welcome then return \"the greeting is off\" end\n", ""),
     ("leaving: nothing happens by default", "Core.lua", "        autoLeave = false,", "        autoLeave = true,"),
     ("leaving: more than two means others", "Finder.lua", "return n + #LP.simGroup > 2", "return n + #LP.simGroup > 3"),
