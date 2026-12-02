@@ -3205,7 +3205,7 @@ T("thanks: after the trade, whether or not Picky leaves; a new trade starts the 
             LP.requests = { a }
             LP.partner = "Anna"
             LP.HandleTradeComplete("Anna")
-            eq(#timers >= 1 and timers[#timers].d, 15, "a thank-you is planned, though Picky does not leave")
+            eq(#timers >= 1 and timers[#timers].d, 5, "a thank-you is planned, though Picky does not leave")
             Run()
             eq(sent.whispers[1] and sent.whispers[1].text, "TIP", "the thank-you for the tip is sent")
             -- a trade without a tip
@@ -3237,7 +3237,7 @@ T("thanks: after the trade, whether or not Picky leaves; a new trade starts the 
             LP.requests = { z }
             LP.ScheduleThanks("Zed")
             eq(#timers, n, "a customer who is not in the group (any more): nothing planned")
-            -- the wait is the setting "thanksDelay" (15 by default), at least 5 seconds (the money of the trade must have arrived); the leave delay does not matter
+            -- the wait is the setting "thanksDelay" (5 by default), at least 5 seconds (the money of the trade must have arrived); the leave delay does not matter
             local e = Request("Eli", "grouped", { tipTotal = 300, boxes = 1 })
             LP.requests = { e }
             db.finder.thanksDelay = 2
@@ -3248,8 +3248,8 @@ T("thanks: after the trade, whether or not Picky leaves; a new trade starts the 
             eq(timers[#timers].d, 40, "the setting is used")
             db.finder.thanksDelay, db.finder.leaveDelay = nil, 99
             LP.ScheduleThanks("Eli")
-            eq(timers[#timers].d, 15, "no setting: 15 seconds, the leave delay does not count")
-            eq(LP.defaults.finder.thanksDelay, 15, "the default is 15")
+            eq(timers[#timers].d, 5, "no setting: 5 seconds, the leave delay does not count")
+            eq(LP.defaults.finder.thanksDelay, 5, "the default is 5")
         end)
     end)
     LP.After, LP.db.finder.leaveDelay = keepAfter, keepDelay
