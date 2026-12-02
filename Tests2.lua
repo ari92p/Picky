@@ -1728,7 +1728,7 @@ T("box button: a locked box in the trade window comes before the bags and uses t
             eq(b:GetAttribute("type"), "macro", "type")
             eq(b:GetAttribute("macrotext"), "/cast " .. LP.PickName() .. "\n/run ClickTargetTradeButton(7)", "macro")
             eq(b:GetAttribute("target-bag"), nil, "no bag")
-            eq(b.count:GetText(), "", "no counter")
+            eq(b.count:GetText() or "", "", "no counter")   -- (the game answers nil for an empty text)
         end)
         LP.TradeBoxLocked = old
         LP.ApplyBoxButton()
@@ -3275,6 +3275,7 @@ T("tips: the pop-up for gold comes only on duty (real events)", function()
 end)
 T("thanks: after the trade, whether or not Picky leaves; a new trade starts the wait again", function()
     local keepAfter, keepDelay, keepThanksDelay = LP.After, LP.db.finder.leaveDelay, LP.db.finder.thanksDelay
+    local keepTipText, keepNoTipText = LP.db.finder.thanksText, LP.db.finder.thanksNoTipText   -- the player's own texts
     local ok, err = pcall(Sandbox, nil, function(db)
         Real(function(sent)
             db.finder.thanks, db.finder.autoLeave, db.finder.leaveDelay = true, false, 5
@@ -3335,8 +3336,8 @@ T("thanks: after the trade, whether or not Picky leaves; a new trade starts the 
     end)
     LP.After, LP.db.finder.leaveDelay = keepAfter, keepDelay
     LP.db.finder.thanksDelay = keepThanksDelay
-    LP.db.finder.thanksText = LP.defaults.finder.thanksText
-    LP.db.finder.thanksNoTipText = LP.defaults.finder.thanksNoTipText
+    LP.db.finder.thanksText = keepTipText
+    LP.db.finder.thanksNoTipText = keepNoTipText
     if not ok then error(err, 0) end
 end)
 T("thanks: a new trade window of the customer starts the wait again (real events)", function()
