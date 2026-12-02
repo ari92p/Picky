@@ -68,7 +68,7 @@ function LP.ClientLang() return LP.isGerman and "de" or "en" end
 function LP.ShowWordLang(code) return code == "en" or code == LP.ClientLang() end
 
 LP.WORD_MAX = 200        -- own words per group
-LP.WORD_MIN_ASCII = 3    -- characters; words in other alphabets may be shorter (two letters are a word in Chinese or Russian)
+LP.WORD_MIN_ASCII = 2    -- characters ("uc", "tb": cities). A word of two ASCII letters is only found as a whole word (see LP.FindOwn)
 LP.WORD_MIN_OTHER = 2
 LP.WORD_MAX_LEN = 40
 
@@ -134,7 +134,10 @@ function LP.FindOwn(str, w)
     while true do
         local i = str:find(w, init, true)
         if not i then return nil end
-        if plain or not LetterBefore(str, i) then return i end
+        if plain or not LetterBefore(str, i) then
+            -- a very short word ("uc", "tb") is a word of its own: "tbc" or "ucky" do not count
+            if #w > 2 or w:find("[\128-\255]") or not LetterBefore(str, i + #w + 1) then return i end
+        end
         init = i + 1
     end
 end

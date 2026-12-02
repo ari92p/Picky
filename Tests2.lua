@@ -2827,6 +2827,16 @@ end
 -- a customer in public chat asks (here: a question mark): "rogue + box" alone says nothing about wanting something, see Analyze
 local function Req(msg, whisper) return (LP.Analyze(whisper and msg or (msg .. "?"), whisper or false)) and true or false end
 
+T("own words: a word of two letters (uc, tb) is found as a whole word only", function()
+    local function At(str, w) return LP.FindOwn(str, w) end
+    truthy(At("rogue in uc pls", "uc"), "a whole word")
+    truthy(At("uc", "uc"), "the whole message")
+    truthy(At("lf rogue, tb?", "tb"), "before a punctuation mark")
+    falsy(At("tbc dungeon", "tb"), "not the start of another word")
+    falsy(At("ucky", "uc"), "not the start of a longer word")
+    falsy(At("rogue in ucü", "uc"), "a letter after it (also a non-ASCII one)")
+    truthy(At("lockbox", "lock"), "a longer word still matches at the start of a word")
+end)
 T("words: damaged saved words do not break anything", function()
     WithWords(function()
         LP.db.words = { rogue = { add = { "zorro", 5, "", {} }, off = { 7, "rog" } }, seek = "damaged", mats = { { w = "zinn", skill = 40 }, { w = "kaputt" }, "x", 5 } }
@@ -4209,7 +4219,8 @@ T("words: a name is cleaned and checked", function()
     eq(LP.NormalizeWord("ПРИВЕТ"), "привет", "Cyrillic is lowercased")
     eq(LP.NormalizeWord("ищ"), "ищ", "two letters of another alphabet are enough")
     eq(LP.NormalizeWord("abc"), "abc", "three letters")
-    eq((LP.NormalizeWord("ab")), nil, "two ASCII letters are too short")
+    eq(LP.NormalizeWord("uc"), "uc", "two ASCII letters are enough (the cities UC and TB)")
+    eq((LP.NormalizeWord("a")), nil, "one ASCII letter is too short")
     eq((LP.NormalizeWord("")), nil, "empty")
     eq((LP.NormalizeWord("   ")), nil, "only spaces")
     eq((LP.NormalizeWord(("x"):rep(40))), ("x"):rep(40), "the longest word")
@@ -4433,10 +4444,10 @@ T("words: export of a group holds all built-in words and the own words; import a
         truthy(empty:find("\nrogue\n", 1, true), "built-in English word")
         truthy(empty:find("\nschurke\n", 1, true), "built-in German word: all languages are exported")
         eq(OwnPart(empty), nil, "no own words, no own section")
-        local a, s = LP.ImportWords("rogue", "zorro\nbandit, ab, rogue; Zorro\n\n   \n  neu wort \r\n")
+        local a, s = LP.ImportWords("rogue", "zorro\nbandit, x, rogue; Zorro\n\n   \n  neu wort \r\n")
         eq(a, 3, "added: zorro, bandit, neu wort")
         eq(s, 3, "skipped: too short, built in, twice")
-        local _, _, why = LP.ImportWords("rogue", "ab\nrogue")
+        local _, _, why = LP.ImportWords("rogue", "x\nrogue")
         eq(why, LP.L["This word is too short."], "the first reason is given (not the last)")
         local text = LP.ExportWords("rogue")
         eq(OwnPart(text), "zorro\nbandit\nneu wort", "the own words, one per line, in the order they were added")
@@ -4496,7 +4507,7 @@ T("words: the window exports and imports the own words of a group", function()
             LP.WordsShowImport()
             local d = LP.WordsImportBox()
             truthy(d:IsShown(), "the import box is open")
-            d.eb:SetText("bandit\nab")
+            d.eb:SetText("bandit\nx")
             -- the OK button is the second child that was made; find it through the box's scripts instead of the order
             local clicked
             for _, b in ipairs({ d.okButton }) do clicked = b end
