@@ -6,7 +6,7 @@
 - Fixed: after a /reload the greeting whisper was sent again to everyone in the group (they count as greeted now).
 
 ## 1.5.3
-- Fixed: a question like "rogue in <city> who can open my box [Strong Iron Lockbox]?" was taken for an advertisement because of the place phrase ("schurke in " in German chat, "rogue in " in English). A question mark after that phrase now says somebody asks; a question mark before it (an ad that ends with a question) is still an ad.
+- Fixed: a question like "rogue in <city> who can open my box [Strong Iron Lockbox]?" was taken for an advertisement because of the place phrase ("rogue in "). A question mark after that phrase now says somebody asks; a question mark before it (an ad that ends with a question) is still an ad.
 - Changed: the thank-you after a trade can be set: "Thank-you after N seconds" under "Thank-you message after a trade" (5 by default, at least 5). A hint above it says that leaving the group or a click on the pop-up thanks right away. Raise it for customers with a second box: a thank-you right after the first box sounded like a goodbye. A new trade of his still starts the wait again.
 - Changed: the default text for a trade without a tip no longer ends with a "have a nice day" wish (it sounded like a goodbye): it is "Enjoy the contents! :)" now. A saved text that is still exactly the old default becomes the new one.
 - Tools: the taint check also forbids listening to the events at which the game rebuilds its action bars (stealth, forms, bar pages), new hooks, and calls on Blizzard's frames; the rules test themselves.
@@ -46,10 +46,10 @@
 - New: the **Chat filter** window (Settings > Chat filter..., or `/picky filter`). It shows every word the chat detection looks for, in seven groups (rogue words, box words, open words, request words, ignore: groups, ignore: ads, boxes). The window lists the English words and those of your client language; the detection always uses all built-in words. You can add your own words, switch built-in words off and on again, reset a group, and export or import the own words of a group as plain text (one per line). So a Russian, French or Spanish client can use Picky too. Only the difference to the built-in words is saved (account wide), so new built-in words from an update still arrive.
 - New: "Try a sentence" in that window: type a chat message and see whether Picky takes it for a request, which words made each signal (box, rogue, open, request, ignore, ad) and, if not, why. It says so when a sentence is only a request as a whisper.
 - Own words are found at the start of a word, in any language: "lock" is found in "locks", but not in "clock" or "unlocked". Built-in words are unchanged.
-- Changed: a whispered message follows the same exclusions as public chat. An offer of another rogue ("Schurke hier, knacke alle Kisten gegen Trinkgeld", "PM me for lockboxes"), a group search (LFM) and a sale (WTS) are no requests when whispered either. A whisper still needs only one box word to count, because you were addressed directly.
-- Fixed: capital letters outside A-Z were not lowercased (the game's own lower() only knows ASCII), so "Öffnet jemand meine Truhe?" was not taken for a request. Umlauts, accents and Greek and Cyrillic letters are now handled.
+- Changed: a whispered message follows the same exclusions as public chat. An offer of another rogue ("rogue here, I open all boxes for tips", "PM me for lockboxes"), a group search (LFM) and a sale (WTS) are no requests when whispered either. A whisper still needs only one box word to count, because you were addressed directly.
+- Fixed: capital letters outside A-Z were not lowercased (the game's own lower() only knows ASCII), so a request that starts with a capital letter like an umlaut was not taken for a request. Umlauts, accents and Greek and Cyrillic letters are now handled.
 - Changed: the announcement placeholder `{city}` is now `{area}`, because it always was the place you are in right now (a city, but also a zone). Saved texts are changed once at load; a typed `{city}` still works.
-- Changed: the guide hint "Your level limits your skill ..." shows only on the stage where your skill is. In German the footlockers are called "Schließkiste".
+- Changed: the guide hint "Your level limits your skill ..." shows only on the stage where your skill is.
 - Changed: the requests of the simulation (Test tab) are no longer listed under Open or Done.
 - Taint (the reports "ADDON_ACTION_BLOCKED ... ActionButton:SetAttribute()" at the start of a fight, also on the gamepad bars): Picky no longer puts a function into the game's tooltip handling (`TooltipDataProcessor.AddTooltipPostCall`), which ran inside the game's code for every item tooltip, also those of the action bars. The click area on locked boxes is now made by Picky's own frame, which looks at what is under the mouse ten times a second. Picky no longer hides the game's own tooltip and no longer runs the game's `UpdateTooltip` or `OnEnter` of a button: an action bar button (`MultiBarRightButton12`) was found tainted that way, because a bag slot is sometimes only guessed. `/picky taint` now lists no game value under Picky's name. The cause could not be reproduced in a fight, so please report it if "blocked" messages still come.
 - When the game reports a blocked Picky action, the report after the fight now also names the values that Picky tainted (the same scan as `/picky taint`, made automatically), so nobody has to type anything. `/picky block` shows it again.
@@ -71,14 +71,14 @@
 - After the fight Picky wakes up, registers everything again and reads equipment, skill, group and bags once.
 - The click area is hidden at the start of a fight by a small secure state driver (addon code cannot hide a secure button in combat). It only hides, it never shows anything again by itself. `/picky guard` shows whether it works.
 - A reload or login in the middle of a fight no longer loses the login events.
-- Chat detection: advertisements of other rogues are no longer taken for requests ("services are now available ... tips accepted", "can open all lockboxes", "tip whatever you want or nothing at all"), and requests that were taken for advertisements are found ("schurke in ... der mir ... öffnen kann ?", "Schurke anwesend der mir ... öffnet"). Words like "can" or "any" no longer decide on their own: offer phrases only count when nobody is really asking. A question mark only cancels the offer "can open ...".
+- Chat detection: advertisements of other rogues are no longer taken for requests ("services are now available ... tips accepted", "can open all lockboxes", "tip whatever you want or nothing at all"), and requests that were taken for advertisements are found (a rogue in a city who can open something, asked as a question). Words like "can" or "any" no longer decide on their own: offer phrases only count when nobody is really asking. A question mark only cancels the offer "can open ...".
 - Removed: the combat probe of the Developer tab (it cannot run while Picky sleeps). The two hidden tooltips used for scanning no longer share one name.
 - Tests: 453 tests and 247 mutations, among them one for each rule above.
 - Thanks to desk from Discord for the help.
 
 ## 1.3.2
 - Chat detection, advertisements of other rogues are no longer taken for requests: "services are now available ... tips accepted", "can open all lockboxes", "can open ..." as a statement, "tip whatever you want or nothing at all". A word like "can" or "any" no longer cancels such an advertisement.
-- Chat detection, requests that were taken for advertisements: a question mark counts as "somebody asks" ("schurke in ... öffnen kann ?"), and so do "der mir", "die mir" and "meine" ("Schurke anwesend der mir ... öffnet").
+- Chat detection, requests that were taken for advertisements: a question mark counts as "somebody asks", and so do "for me" and "my" phrases ("rogue here who can open my ...").
 - A question or "rogue that can open boxes" stays a request.
 - Tests and mutations for every real chat line above.
 
@@ -138,7 +138,7 @@
 
 ## 1.2.1
 - Fixed: the box button no longer causes the Lua error "bad argument #1 to '?' (Usage: local result = C_Item.IsEquippableItem(itemInfo))" when it opens a box. It now uses a /use macro for that step.
-- A number right before "lockbox" or "junkbox" now counts as the required skill, so "Suche Schurke für 175 Lockbox" is recognised as skill 175 (before, such a request had no known skill and ended up as "Manual" even if it was too high for you).
+- A number right before "lockbox" or "junkbox" now counts as the required skill, so "LF rogue for 175 lockbox" is recognised as skill 175 (before, such a request had no known skill and ended up as "Manual" even if it was too high for you).
 
 ## 1.2.0
 - New box button in the window header: one click does the next step on the next box in your bags. It picks a locked box, or opens one that is already picked (open boxes first, then the highest skill you can pick). The yellow ring shows there is something to do, the number is how many boxes you carry, and the swipe shows the cast and the global cooldown. It only changes outside combat.
@@ -176,7 +176,7 @@
 - More self tests for these cases, and tests for the tests (deliberately built-in mistakes that the tests must catch, a check that no test touches a game function, and a check that the tests leave no data behind).
 
 ## 1.0.21
-- A customer who uses an offer word is no longer taken for an advertisement: "Kann mir jemand umsonst meine Kisten öffnen?", "can someone open my lockbox for free pls" and "any rogue available to open a lockbox?" are requests again. Words like "free", "gratis", "kostenlos", "umsonst", "available" and "service" only mark an advertisement when nobody is being asked.
+- A customer who uses an offer word is no longer taken for an advertisement: "can someone open my boxes for free?", "can someone open my lockbox for free pls" and "any rogue available to open a lockbox?" are requests again. Words like "free", "available" and "service" only mark an advertisement when nobody is being asked.
 - More self tests for these messages.
 
 ## 1.0.20
@@ -211,7 +211,7 @@
 ## 1.0.16
 - New "Channels" section in the settings: "Listen in" chooses which chats Picky reads for requests (say, yell and your channels; whispers are always read), "Advertise in" chooses where the Announce button posts. Both lists update when you join or leave a channel. The channel button moved out of the main window.
 - By default Picky advertises in the normal trade channel, not in the local one (TradeLocal / Handel Lokal).
-- Advertisements of other rogues ("Rogue 300 lockpicking, PM me", "offering ... tips welcome", "free lockbox opening", "Schurke öffnet Kisten für Trinkgeld") are no longer taken as requests, so Picky does not invite other rogues. Such messages are noted in the log.
+- Advertisements of other rogues ("Rogue 300 lockpicking, PM me", "offering ... tips welcome", "free lockbox opening", "rogue here, I open boxes for tips") are no longer taken as requests, so Picky does not invite other rogues. Such messages are noted in the log.
 - New installs start with "Invite players automatically" and "Also invite when no box is mentioned" switched off.
 - Developer tab: Copy and Clear output sit above the output field.
 ## 1.0.15
@@ -229,7 +229,7 @@
 - An empty amount (for example the tips at the start) now shows "0g" instead of "0k".
 
 ## 1.0.11
-- Fixed a false positive in public chat: a message like "suche ... sitze auf den Kisten" was taken for a request. Without the word "rogue/Schurke", a public message now also needs an open/pick word (open, unlock, lockpick, öffnen, aufmachen, knacken ...). Whispers are unchanged.
+- Fixed a false positive in public chat: a message that only mentions boxes (for example someone sitting on them) was taken for a request. Without the word "rogue", a public message now also needs an open/pick word (open, unlock, lockpick ...). Whispers are unchanged.
 - Added self tests for this case.
 
 ## 1.0.10
@@ -250,7 +250,7 @@
 - Removed the sparkle on locked boxes in the bags and its background timer.
 - The leave timings moved into the Group section of the settings.
 - The login message shows the real version (it was stuck on 1.0.0).
-- The German announcement default now reads "Hi, biete ...".
+- The announcement default text was reworded.
 - Added end-to-end tests with real trade events.
 
 ## 1.0.7
@@ -267,7 +267,7 @@
 
 ## 1.0.4
 - No more sound, flash or popup for requests that need a higher skill than yours (nothing you can do about them); they still appear in the list.
-- Added a chat detection test for German box names like "Thoriumschließkassette".
+- Added a chat detection test for long compound box names.
 
 ## 1.0.3
 - Popups are now smart: only one at a time (the newest replaces the older), each stays only while it is still relevant and can always be closed with the X.
@@ -284,7 +284,7 @@
 - All code comments, the README and the CurseForge page are now English.
 
 ## 1.0.1
-- Fixed the German leveling guide: Angor Fortress is in Ödland (Badlands).
+- Fixed the leveling guide: Angor Fortress is in the Badlands.
 - Test tab: more room for the "As chat" / "As whisper" buttons.
 
 ## 1.0.0

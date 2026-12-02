@@ -120,7 +120,7 @@ LP.NEWS = {
           "The announcement placeholder {city} is now {area}. Saved texts are changed once, the old name still works.",
         },
         fixed = {
-          "Capital letters like Ö were not lowercased, so \"Öffnet jemand meine Truhe?\" was not taken for a request.",
+          "Capital letters outside A-Z (umlauts, accents, Greek and Cyrillic) were not lowercased, so requests using them were not recognised.",
           "Blocked action reports at the start of a fight (ActionButton:SetAttribute): Picky no longer hooks the game's tooltip handling.",
         },
       },
@@ -305,7 +305,7 @@ LP.NEWS = {
     },
     { version = "1.2.1",
       en = { new = {}, changed = {
-          "A number right before \"lockbox\" or \"junkbox\" counts as the required skill, so \"Suche Schurke für 175 Lockbox\" is recognised as skill 175.",
+          "A number right before \"lockbox\" or \"junkbox\" counts as the required skill, so \"LF rogue for 175 lockbox\" is recognised as skill 175.",
         }, fixed = {
           "The box button no longer causes a Lua error (IsEquippableItem) when it opens a box.",
         } },
@@ -397,7 +397,7 @@ LP.NEWS = {
     },
     { version = "1.0.20",
       en = { new = {}, changed = {}, fixed = {
-          "Advertisements of other rogues that say they are looking for work (\"Rogue LFW Locking!\", \"for hire\") are no longer taken as requests, so Picky does not invite them. \"umsonst\" counts as an offer word too.",
+          "Advertisements of other rogues that say they are looking for work (\"Rogue LFW Locking!\", \"for hire\") are no longer taken as requests, so Picky does not invite them.",
         } },
       de = { new = {}, changed = {}, fixed = {
           "Werbung anderer Schurken, die Arbeit suchen (\"Rogue LFW Locking!\", \"for hire\"), gilt nicht mehr als Anfrage, Picky lädt sie nicht mehr ein. \"umsonst\" zählt auch als Angebotswort.",
@@ -487,7 +487,7 @@ LP.NEWS = {
     },
     { version = "1.0.11",
       en = { new = {}, changed = {}, fixed = {
-          "A false request in public chat is gone: a message like \"suche ... sitze auf den Kisten\" was taken for a request. Without the word rogue, a public message now also needs an open or pick word.",
+          "A false request in public chat is gone: a message that only mentions boxes (for example someone sitting on them) was taken for a request. Without the word rogue, a public message now also needs an open or pick word.",
         } },
       de = { new = {}, changed = {}, fixed = {
           "Eine falsche Anfrage im öffentlichen Chat ist weg: Eine Nachricht wie \"suche ... sitze auf den Kisten\" wurde für eine Anfrage gehalten. Ohne das Wort Schurke braucht eine öffentliche Nachricht jetzt auch ein Öffnen- oder Knacken-Wort.",
@@ -517,7 +517,7 @@ LP.NEWS = {
           "If someone you invited never joins the group but trades with you anyway, the order counts as accepted.",
           "The request sound can be chosen in the settings (Whisper, Auction, Auction 2, Raid).",
         }, changed = {
-          "The sparkle on locked boxes in the bags is gone. The German announcement default now reads \"Hi, biete ...\".",
+          "The sparkle on locked boxes in the bags is gone.",
         }, fixed = {
           "The login message shows the real version (it was stuck on 1.0.0).",
         } },
@@ -589,7 +589,7 @@ LP.NEWS = {
     },
     { version = "1.0.1",
       en = { new = {}, changed = {}, fixed = {
-          "The German leveling guide: Angor Fortress is in Ödland (Badlands).",
+          "Leveling guide: Angor Fortress is in the Badlands.",
         } },
       de = { new = {}, changed = {}, fixed = {
           "Die deutsche Leveling-Anleitung: Die Festung Angor liegt im Ödland.",
