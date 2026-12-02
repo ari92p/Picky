@@ -1403,6 +1403,43 @@ T("toast: request toasts per status", function()
         TOAST.Dismiss()
     end)
 end)
+T("toast: the trade pop-up only leaves the group when nobody else is in it", function()
+    Sandbox(nil, function(db)
+        Real(function(sent)
+            db.finder.thanks = true
+            LP.InGroup = function() return true end
+            local r = Request("Kunde", "grouped", { tipTotal = 5000 })
+            LP.requests = { r }
+            LP.partner = "Kunde"
+            LP.GroupCount = function() return 2 end
+            TOAST.Trade("Kunde", 5000)
+            eq(ToastFrame().hint:GetText(), LP.L["Click: thank & leave group"], "alone with the customer: thank and leave")
+            TOAST.Dismiss()
+            TOAST.Trade("Kunde", 0)
+            r.tipTotal = 0
+            TOAST.Dismiss()
+            TOAST.Trade("Kunde", 0)
+            eq(ToastFrame().hint:GetText(), LP.L["Click: leave group"], "no tip: leave")
+            TOAST.Dismiss()
+            r.tipTotal = 5000
+            LP.GroupCount = function() return 3 end
+            TOAST.Trade("Kunde", 5000)
+            eq(ToastFrame().hint:GetText(), LP.L["Click: thank"], "others in the group: only thank")
+            Field(ToastFrame(), "onClick")()
+            eq(sent.leaves, 0, "a click does not leave the group")
+            eq(#sent.whispers, 1, "but thanks the customer")
+            TOAST.Dismiss()
+            r.thanked = true
+            TOAST.Trade("Kunde", 5000)
+            eq(ToastFrame().hint:GetText(), LP.L["Click: close"], "others in the group, already thanked: only close")
+            TOAST.Dismiss()
+            LP.GroupCount = function() return 2 end
+            Field((function() TOAST.Trade("Kunde", 0) return ToastFrame() end)(), "onClick")()
+            eq(sent.leaves, 1, "alone with the customer: the click leaves")
+            TOAST.Dismiss()
+        end)
+    end)
+end)
 T("toast: a tip from the customer in the group becomes the trade toast", function()
     Sandbox(nil, function()
         local keep = LP.partner

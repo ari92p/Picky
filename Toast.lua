@@ -178,7 +178,7 @@ function T.Tip(name, copper, how)
         maxAge = 10 })
 end
 
--- A trade with the customer in the group is complete (with or without tip). Click = thank + leave the group.
+-- A trade with the customer in the group is complete (with or without tip). Click = thank + leave the group (only the thank-you when others are in the group).
 -- Closed automatically when the group ends (see LP.HandleLeave).
 function T.Trade(name, copper)
     -- the order holds the total tip of this customer (several boxes/trades in a row)
@@ -189,11 +189,12 @@ function T.Trade(name, copper)
     local thankPending = tip and f and f.thanks and not (r and r.thanked)
     T.Push({ key = "trade:" .. tostring(name), title = L["Trade complete"],
         line = tostring(name) .. "  ·  " .. (tip and ("|cffffd100" .. LP.Money(total) .. "|r") or L["No tip"]),
-        hint = thankPending and L["Click: thank & leave group"] or L["Click: leave group"],
+        hint = LP.OthersInGroup() and (thankPending and L["Click: thank"] or L["Click: close"])   -- others in the group: a click never leaves
+            or (thankPending and L["Click: thank & leave group"] or L["Click: leave group"]),
         icon = tip and "Interface\\Icons\\INV_Misc_Coin_01" or nil,
         -- relevant while this customer is still in the group
         valid = function() return LP.partner ~= nil and LP.SameName(name, LP.partner) end,
-        onClick = function() if LP.partner and (LP.IsDry() or LP.InGroup()) then LP.DoLeave() end end })
+        onClick = function() LP.PopupClick() end })
 end
 
 -- Customer put a box in the trade that needs more skill than you have. Click = tell the customer.

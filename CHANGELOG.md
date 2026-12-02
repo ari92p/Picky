@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Changed: the "Trade complete" pop-up no longer takes you out of the group when others are in it. A click then only thanks the customer, and the hint reads "Click: thank" (or "Click: close"). Alone with the customer, a click still thanks and leaves.
 - Changed: the Test tab simulates a group with several players. "Customer joins" and "Other joins" add players, the new target button ("Target: ...") picks the one that "Tip", "No tip" and "Customer leaves" act on, and the simulated players count as "others in the group" for the automatic leave.
 - Changed: the Test tab no longer has the "right-click test area" (the practice box and the slots with your locked boxes). It had no real use; the log is bigger now.
 - New: "Yell" in the "Advertise in" menu. The announcement is then also yelled (to everyone nearby). Off by default; you tick it yourself.

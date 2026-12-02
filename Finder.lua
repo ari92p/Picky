@@ -1211,6 +1211,19 @@ function LP.ClearDone()
     return n
 end
 
+-- A click on the "Trade complete" pop-up: thank the customer and leave the group. With others in the group only the thank-you:
+-- leaving would take the others out of the group too.
+function LP.PopupClick()
+    if not LP.partner then return end
+    if LP.OthersInGroup() then
+        LP.Debug("group", "pop-up clicked, but others are in the group: only thanking, not leaving")
+        LP.SendThanks(LP.FindRequest(LP.partner))
+        Touch()
+        return
+    end
+    if LP.IsDry() or LP.InGroup() then LP.DoLeave() end
+end
+
 -- Leave the group immediately (the "Leave" button in the history field): thank first (if there was a tip), then leave
 function LP.LeaveNow()
     if not LP.partner then return end
