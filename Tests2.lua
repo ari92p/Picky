@@ -3509,6 +3509,14 @@ T("news: the window lists every version that is newer than the last one seen (sk
     LP.db.newsSeen, LP.version, LP.selfTesting, LP.db.newsNever = keepSeen, keepVersion, keepSelf, keepNever
     if not ok then error(err, 0) end
 end)
+T("news: every version has its own bar colour, and they repeat", function()
+    local function col(i) local r, g, b = LP.NewsBarColor(i) return r .. "," .. g .. "," .. b end
+    for i = 1, 4 do truthy(col(i) ~= col(i + 1), "version " .. i .. " and the next one have the same colour") end
+    local n = 1
+    while col(n + 1) ~= col(1) and n < 50 do n = n + 1 end
+    truthy(n < 50 and n >= 3, "the colours repeat after a few versions, not " .. n)
+    eq(col(n + 1), col(1), "and then start again")
+end)
 T("news: the window opens once after an update, not in a fight, not on a new installation", function()
     local db = LP.db
     local keep = { seen = db.newsSeen, never = db.newsNever, version = LP.version, selfTesting = LP.selfTesting, sleeps = LP.SleepsNow }

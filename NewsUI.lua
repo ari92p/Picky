@@ -52,6 +52,19 @@ function LP.NewsText(seen)   -- seen: the version that was seen last (only newer
     return table.concat(parts, "\n")
 end
 
+-- Every version has its own bar colour (they repeat after the last one), so the start of the next version stands out
+local BAR_COLORS = {
+    { 0.45, 0.30, 0.05 },   -- bronze
+    { 0.12, 0.35, 0.55 },   -- blue
+    { 0.15, 0.45, 0.22 },   -- green
+    { 0.50, 0.18, 0.18 },   -- red
+    { 0.38, 0.22, 0.55 },   -- violet
+}
+function LP.NewsBarColor(i)
+    local c = BAR_COLORS[(i - 1) % #BAR_COLORS + 1]
+    return c[1], c[2], c[3], 0.9
+end
+
 -- The window shows every version as a block: a big gold heading on a coloured bar, then its lists, so that it is easy to see where the next
 -- version starts. The blocks are pooled (header bar, heading, body).
 local function Layout(self)
@@ -63,7 +76,6 @@ local function Layout(self)
         if not b then
             b = {}
             b.bar = self.child:CreateTexture(nil, "BACKGROUND")
-            b.bar:SetColorTexture(0.45, 0.3, 0.05, 0.9)
             local okH, head = pcall(FS, self.child, "GameFontNormalHuge")   -- (a client without that font gets the large one)
             b.head = okH and head or FS(self.child, "GameFontNormalLarge")
             b.body = FS(self.child, "GameFontHighlight")
@@ -72,6 +84,7 @@ local function Layout(self)
             if b.body.SetSpacing then b.body:SetSpacing(3) end
             pool[i] = b
         end
+        b.bar:SetColorTexture(LP.NewsBarColor(i))
         b.bar:ClearAllPoints()
         b.bar:SetPoint("TOPLEFT", self.child, "TOPLEFT", 0, -y)
         b.bar:SetSize(364, 34)

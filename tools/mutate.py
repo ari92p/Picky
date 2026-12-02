@@ -101,6 +101,7 @@ M = [
     ("news: a skipped version is listed", "News.lua", "if not from or LP.VersionNumber(e.version) > from then", "if not from or e == LP.NEWS[1] then"),
     ("news: the window text uses the last seen version", "NewsUI.lua", "local list = LP.NewsSince(self.since)", "local list = LP.NewsSince()"),
     ("news: the update window passes the last seen version", "NewsUI.lua", "    LP.ShowNews(seen)", "    LP.ShowNews()"),
+    ("news: the colours cycle", "NewsUI.lua", "BAR_COLORS[(i - 1) % #BAR_COLORS + 1]", "BAR_COLORS[1]"),
     ("report: at most 20 events", "Core.lua", "ringN = ringN % 20 + 1", "ringN = ringN % 2 + 1"),
     ("report: oldest first", "Core.lua", "local at = (ringN + i - 1) % 20 + 1", "local at = (20 - i + ringN) % 20 + 1"),
     ("report: only Picky's blocks", "Finder.lua", 'if addon == "Picky" or addon == ADDON then\n            LP.blockCount', 'if true then\n            LP.blockCount'),
