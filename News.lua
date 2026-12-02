@@ -5,6 +5,28 @@ local ADDON, LP = ...
 
 -- Per version, per language: three lists, "new", "changed", "fixed"; every point is one sentence for the player.
 LP.NEWS = {
+    { version = "1.5.5",
+      en = {
+        new = {},
+        changed = {},
+        fixed = {
+          "When you are invited into someone else's group, the greeting is no longer whispered to everyone in it. It only goes to the players in your own group.",
+          "A box picked for a group member who is not your customer no longer counts for your customer, and the customer no longer gets a thank-you without a tip for it.",
+          "The \"Trade complete\" pop-up closes when the customer opens the next trade.",
+          "A public chat message with \"rogue\" and a box word but nothing that asks or says open (for example advertisements in other languages) is no longer taken for a request.",
+        },
+      },
+      de = {
+        new = {},
+        changed = {},
+        fixed = {
+          "Wirst du in die Gruppe eines anderen eingeladen, bekommt nicht mehr jeder dort die Begrüßung. Sie geht nur noch an Spieler in deiner eigenen Gruppe.",
+          "Eine Kiste für ein Gruppenmitglied, das nicht dein Kunde ist, zählt nicht mehr für deinen Kunden, und er bekommt dafür kein Danke ohne Trinkgeld mehr.",
+          "Das Pop-up \"Handel abgeschlossen\" schließt sich, wenn der Kunde den nächsten Handel öffnet.",
+          "Eine Nachricht im öffentlichen Chat mit \"Rogue\" und einem Kistenwort, aber ohne Frage oder \"open\" (zum Beispiel Werbung in anderen Sprachen), gilt nicht mehr als Anfrage.",
+        },
+      },
+    },
     { version = "1.5.4",
       en = {
         new = {},

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.5
+- Fixed: when you are invited into someone else's group, the greeting is no longer whispered to everyone in it. It only goes out in your own group (you are the leader); in a group you were invited into nobody is greeted except the one who invited you.
+- Fixed: a box picked for a group member who is not your customer is no longer counted for your customer, does not mark him as served, and does not make Picky leave the group. He no longer gets a thank-you without a tip for it.
+- Fixed: the "Trade complete" pop-up closes when the customer opens the next trade.
+- Fixed: a public chat message with "rogue" and a box word but nothing that asks (LF, need, a question mark ...) or says open is no longer taken for a request, so advertisements in other languages do not count.
+- Changed: German texts say "Button" instead of "Knopf".
+- Fixed: the self tests overwrote your own thank-you texts with the defaults at the end of a run. They restore them now.
+- Tools: the test runner answers like a guest in a group by default (tests that need the leader say so).
+
 ## 1.5.4
 - Changed: clearer German text for the setting "Box button also opens picked boxes".
 - Fixed: a customer who is in the group made a second order when he wrote more than 3 minutes after the first one; a customer in the group is never a new order now.
