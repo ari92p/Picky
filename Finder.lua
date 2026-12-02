@@ -748,6 +748,9 @@ end
 function LP.GreetNewMembers()
     if not LP.InGroup() then LP.greeted = {} return end
     if LP.GreetBlocker() then return end
+    -- only in MY group (I lead it, the customers joined it). In a group I was invited into I am a guest: nobody there is greeted, and
+    -- they count as greeted if the lead ever comes to me.
+    if not LP.Game.IsLeader() then LP.MarkGroupGreeted() return end
     LP.GreetMembers(LP.GroupMembers())
 end
 
@@ -803,6 +806,13 @@ function LP.OnPickSuccess(simulated)
         -- the box is for the player who trades with you, if he is a customer in the group; otherwise for the first customer
         local trader = LP.tradePartner and LP.FindRequest(LP.tradePartner)
         if trader and trader.status ~= "grouped" then trader = nil end
+        -- someone in the group who is no customer (I joined a group of players and trade with one of them): the box is nobody's order,
+        -- the customer is not "served" and nobody is thanked for it
+        if LP.tradePartner and not trader and not LP.SameName(LP.tradePartner, LP.partner) and LP.InGroupWith(LP.tradePartner) then
+            LP.Debug("pick", "box picked for %s, who is no customer: not counted, nobody is served", LP.tradePartner)
+            Touch()
+            return
+        end
         local order = trader or LP.FindRequest(LP.partner)
         if not trader or LP.SameName(trader.name, LP.partner) then LP.pickedForPartner = true end
         if order then order.boxes = (order.boxes or 0) + 1 end   -- boxes per order

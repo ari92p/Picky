@@ -69,6 +69,7 @@ LP.Game = {
         if ok and type(st) == "number" and type(en) == "number" then return st / 1000, en / 1000 end
     end,
     Faction = function() return UnitFactionGroup and (UnitFactionGroup("player")) or nil end,
+    IsLeader = function() if UnitIsGroupLeader then return UnitIsGroupLeader("player") and true or false end return true end,   -- unknown: as before
     ItemIcon = function(id)
         if C_Item and C_Item.GetItemIconByID then
             local ok, icon = pcall(C_Item.GetItemIconByID, id)

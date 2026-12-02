@@ -3011,6 +3011,29 @@ T("greeting: everyone who joins is greeted once", function()
     end)
     LP.InGroup, LP.greeted = keepIn, keepGreeted
 end)
+T("greeting: in a group I was invited into (I am not the leader) nobody is greeted", function()
+    local keepIn, keepGreeted = LP.InGroup, LP.greeted
+    Sandbox(nil, function(db)
+        Real(function(sent)
+            db.finder.enabled, db.finder.welcome = true, true
+            LP.partner, LP.pending = nil, nil
+            LP.greeted = {}
+            LP.InGroup = function() return true end
+            local leader = false
+            WithGame({ UnitName = function(u) if u == "party1" then return "Anna" end end, IsLeader = function() return leader end }, function()
+                LP.GreetNewMembers()
+                eq(#sent.whispers, 0, "a guest greets nobody")
+                leader = true
+                LP.GreetNewMembers()
+                eq(#sent.whispers, 0, "and they count as greeted when the lead comes to me")
+                LP.greeted = {}
+                LP.GreetNewMembers()
+                eq(#sent.whispers, 1, "my own group: greeted")
+            end)
+        end)
+    end)
+    LP.InGroup, LP.greeted = keepIn, keepGreeted
+end)
 T("greeting: after a reload the members of the group count as greeted, also the customer of an order", function()
     local keepIn, keepGreeted, keepPartner = LP.InGroup, LP.greeted, LP.partner
     Sandbox(nil, function(db)
@@ -4010,6 +4033,17 @@ T("customers: the second customer joins by roster, boxes and tips go to the trad
             LP.tradePartner = nil
             eq(d.boxes, nil, "the box is not on a finished order")
             eq(c2.boxes, 1, "but on the customer who is served")
+            -- a member of the group who is no customer trades with me: no box for the served customer, nobody is served, no leave
+            local keepGroupWith = LP.InGroupWith
+            LP.InGroupWith = function(n) return LP.Short(n) == "Stranger" or keepGroupWith(n) end
+            local before = c2.boxes
+            LP.pickedForPartner = false
+            LP.tradePartner = "Stranger"
+            LP.OnPickSuccess(true)
+            LP.tradePartner = nil
+            LP.InGroupWith = keepGroupWith
+            eq(c2.boxes, before, "the served customer gets no box for a stranger's trade")
+            falsy(LP.pickedForPartner, "and is not marked as served")
             -- a trade with a waiting customer plans the leave (leaving is checked later: others in the group)
             db.finder.autoLeave = true
             LP.leaveAt = nil
