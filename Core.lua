@@ -802,10 +802,11 @@ function LP.MigrateWelcomeText(db)
     end
 end
 
--- The default text for a trade without a tip changed twice before it was released: whoever saved one of those earlier defaults gets the new one.
+-- The default text for a trade without a tip changed several times: whoever saved one of those earlier defaults gets the new one.
 local OLD_NOTIP = {
     "Thanks for trading! Enjoy the contents :)", "Danke fürs Handeln! Viel Spaß mit dem Inhalt :)",
     "Anytime! Enjoy the contents :)", "Gerne jederzeit! Viel Spaß mit dem Inhalt :)",
+    "Enjoy the contents! Have a nice day :)", "Viel Spaß mit dem Inhalt! Schönen Tag noch :)",   -- the default of 1.5.0/1.5.1: it sounded like a goodbye
 }
 function LP.MigrateNoTipText(db)
     local f = db and db.finder

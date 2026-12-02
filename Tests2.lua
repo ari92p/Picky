@@ -3393,7 +3393,8 @@ T("no-tip text: an earlier default becomes the new default, an own text stays", 
     local db = { finder = { thanksNoTipText = "Gerne jederzeit! Viel Spaß mit dem Inhalt :)" } }
     LP.MigrateNoTipText(db)
     eq(db.finder.thanksNoTipText, LP.defaults.finder.thanksNoTipText, "an earlier German default is replaced")
-    for _, old in ipairs({ "Thanks for trading! Enjoy the contents :)", "Danke fürs Handeln! Viel Spaß mit dem Inhalt :)", "Anytime! Enjoy the contents :)" }) do
+    for _, old in ipairs({ "Thanks for trading! Enjoy the contents :)", "Danke fürs Handeln! Viel Spaß mit dem Inhalt :)", "Anytime! Enjoy the contents :)",
+        "Enjoy the contents! Have a nice day :)", "Viel Spaß mit dem Inhalt! Schönen Tag noch :)" }) do
         db.finder.thanksNoTipText = old
         LP.MigrateNoTipText(db)
         eq(db.finder.thanksNoTipText, LP.defaults.finder.thanksNoTipText, "replaced: " .. old)
