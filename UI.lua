@@ -794,6 +794,38 @@ local function BuildSettings(p)
         y = y - 30
     end
 
+    -- A number in seconds on one line, indented under a checkbox: "label  [ 5 ] seconds". Greyed out while the checkbox (dependsOn) is off.
+    local function Seconds(label, key, unit, dependsOn)
+        local t = FS(child, "GameFontHighlight", label)
+        t:SetPoint("TOPLEFT", 28, y - 4)   -- where the text of the checkbox above starts
+        local e = CreateFrame("EditBox", nil, child, "InputBoxTemplate")
+        e:SetSize(44, 22)
+        e:SetPoint("TOPLEFT", 200, y)
+        e:SetAutoFocus(false)
+        e:SetMaxLetters(5)
+        e:SetNumeric(true)
+        e.PickyEdit = true
+        local u = FS(child, "GameFontHighlightSmall", unit)
+        u:SetPoint("LEFT", e, "RIGHT", 6, 0)
+        local function Load() e:SetText(tostring(LP.db.finder[key] or "")) e:SetCursorPosition(0) end
+        local function Save()
+            LP.db.finder[key] = tonumber(e:GetText()) or LP.defaults.finder[key]
+            Load()
+        end
+        e:SetScript("OnEnterPressed", function(s) Save() s:ClearFocus() end)
+        e:SetScript("OnEscapePressed", function(s) Load() s:ClearFocus() end)
+        e:SetScript("OnEditFocusLost", Save)
+        refreshers[#refreshers + 1] = function()
+            if not e:HasFocus() then Load() end
+            local on = LP.db.finder[dependsOn] and true or false
+            if e.SetEnabled then e:SetEnabled(on) end
+            local g = on and 1 or 0.5
+            t:SetTextColor(g, g, g)
+            u:SetTextColor(g, g, g)
+        end
+        y = y - 28
+    end
+
     Section(L["Duty"])
     Check(L["Invite players automatically"], "finder", "autoInvite")
     Check(L["Only one customer at a time (queue)"], "finder", "onlyWhenFree")
@@ -911,10 +943,14 @@ local function BuildSettings(p)
     Section(L["Group"])
     Check(L["Whisper a greeting after joining"], "finder", "welcome")
     Check(L["Also greet everyone else who joins"], "finder", "welcomeAll", nil, "welcome")
-    Check(L["Leave the group after picking (only if nobody else is in it)"], "finder", "autoLeave")
     Check(L["Thank-you message for tips"], "finder", "thanks")
-    Edit(L["Leave after the last trade, in seconds"], "finder", "leaveDelay", true, 120)
-    Edit(L["Leave without activity after seconds (0 = off)"], "finder", "idleLeave", true, 120)
+    Check(L["Leave the group automatically"], "finder", "autoLeave")
+    local hint = FS(child, "GameFontHighlightSmall", L["Only when nobody else is in the group."])
+    hint:SetPoint("TOPLEFT", 28, y + 4)
+    hint:SetTextColor(0.65, 0.65, 0.65)
+    y = y - 18
+    Seconds(L["Wait after the last trade:"], "leaveDelay", L["seconds"], "autoLeave")
+    Seconds(L["When the customer does nothing:"], "idleLeave", L["seconds (0 = never)"], "autoLeave")
 
     Section(L["Display"])
     Check(L["Pop-up (toast) for requests and tips"], "ui", "toast")

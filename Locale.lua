@@ -267,7 +267,12 @@ local DE = {
     ["Also invite when no box is mentioned"] = "Auch einladen, wenn keine Kiste genannt wird",
     ["Accept invites automatically"] = "Einladungen automatisch annehmen",
     ["Whisper a greeting after joining"] = "Begrüßung nach Beitritt flüstern",
-    ["Leave the group after picking (only if nobody else is in it)"] = "Gruppe nach dem Knacken verlassen (nur wenn sonst niemand drin ist)",
+    ["Leave the group automatically"] = "Gruppe automatisch verlassen",
+    ["Only when nobody else is in the group."] = "Nur wenn niemand sonst in der Gruppe ist.",
+    ["Wait after the last trade:"] = "Nach dem Handel warten:",
+    ["When the customer does nothing:"] = "Wenn der Kunde nichts tut:",
+    ["seconds"] = "Sekunden",
+    ["seconds (0 = never)"] = "Sekunden (0 = nie)",
     ["Thank-you message for tips"] = "Danke-Nachricht bei Trinkgeld",
     ["Pop-up (toast) for requests and tips"] = "Meldung (Toast) bei Anfragen und Trinkgeld",
     ["Chat line for new requests"] = "Zeile im Chat bei neuer Anfrage",
@@ -287,8 +292,6 @@ local DE = {
     ["Greeting (after joining the group)"] = "Begrüßung (nach Gruppenbeitritt)",
     ["Thanks (for tips)"] = "Danke (bei Trinkgeld)",
     ["Text ({skill} = skill, {pick} = spell link, {zone} = current zone; links can be inserted with Shift-click)"] = "Text ({skill} = Skill, {pick} = Zauber-Link, {zone} = aktuelle Zone; Links per Shift-Klick einfügbar)",
-    ["Leave after the last trade, in seconds"] = "Verlassen nach dem letzten Handel in Sekunden",
-    ["Leave without activity after seconds (0 = off)"] = "Verlassen ohne Aktivität nach Sekunden (0 = aus)",
 
     -- Debug
     ["Inspecting what is under the mouse in 3 seconds ..."] = "Prüfe in 3 Sekunden, was unter der Maus liegt ...",

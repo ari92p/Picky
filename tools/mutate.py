@@ -417,6 +417,8 @@ M = [
     ("leaving: with others no leave stays planned", "Finder.lua", '        LP.leaveAt = nil\n        LP.SendThanks(LP.partner and LP.FindRequest(LP.partner))\n        Touch()\n        return', '        LP.SendThanks(LP.partner and LP.FindRequest(LP.partner))\n        Touch()\n        return'),
     ("leaving: idle leave checks for others", "Finder.lua", "                if LP.OthersInGroup() then\n                    LP.Debug(\"group\", \"no activity", "                if false then\n                    LP.Debug(\"group\", \"no activity"),
     ("simulation: duty mode is assumed on", "Finder.lua", "local why = LP.GreetBlocker(true)", "local why = LP.GreetBlocker()"),
+    ("log: no chat lines during the self tests", "Core.lua", "if LP.db.debugChat and not LP.selfTesting then", "if LP.db.debugChat then"),
+    ("log: the chat option prints the line", "Core.lua", "if LP.db.debugChat and not LP.selfTesting then", "if false then"),
     ("live checks: the result is handed back", "Tests.lua", "        if done then done(bad) end\n    end)\n    return true", "    end)\n    return true"),
     ("live checks: a missing click area is reported at once", "Tests.lua", "if not overlay then if done then done(nil) end return false end", "if not overlay then return false end"),
     ("live checks: a click area that came back is a problem", "Tests.lua", 'if overlay:IsShown() then bad[#bad + 1] = "the click area came back', 'if false then bad[#bad + 1] = "the click area came back'),

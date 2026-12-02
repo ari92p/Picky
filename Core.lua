@@ -41,6 +41,7 @@ LP.Game = {
     GetChannelList = function() if GetChannelList then return GetChannelList() end end,
     UnitLevel = function() return (UnitLevel and UnitLevel("player")) or 1 end,
     UnitName = function(unit) return UnitName and UnitName(unit) end,
+    AddChatLine = function(text) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(text) end end,
     GetMoney = function() return (GetMoney and GetMoney()) or 0 end,
     GetTargetTradeMoney = function() return GetTargetTradeMoney and GetTargetTradeMoney() or nil end,
     TradeSkillInfo = function(id)
@@ -332,7 +333,7 @@ local function Log(dev, cat, fmt, ...)
     if dev then
         if LP.OnDevLine then LP.OnDevLine(line) end
     else
-        if LP.db.debugChat then DEFAULT_CHAT_FRAME:AddMessage("|cff00ccffPicky|r " .. line) end
+        if LP.db.debugChat and not LP.selfTesting then LP.Game.AddChatLine("|cff00ccffPicky|r " .. line) end   -- not during the self tests: hundreds of lines
         if LP.OnDebugLine then LP.OnDebugLine(line) end
     end
 end

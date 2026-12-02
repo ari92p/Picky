@@ -2995,6 +2995,26 @@ T("leaving: the timers (after a trade, without activity) also keep Picky in a gr
         end)
     end)
 end)
+T("log: 'also print to chat' prints nothing while the self tests run", function()
+    local db = LP.db
+    local keepChat, keepDebug, keepSelf, keepKey = db.debugChat, db.debug, LP.selfTesting, LP.lastDebugKey
+    local lines = 0
+    db.debugChat, db.debug = true, true
+    local ok, err = pcall(function()
+        WithGame({ AddChatLine = function() lines = lines + 1 end }, function()
+            LP.selfTesting = false
+            LP.lastDebugKey = nil
+            LP.Debug("test", "chat line check A")
+            eq(lines, 1, "normal operation: the line goes to chat")
+            LP.selfTesting = true
+            LP.lastDebugKey = nil
+            LP.Debug("test", "chat line check B")
+            eq(lines, 1, "self test running: nothing goes to chat")
+        end)
+    end)
+    db.debugChat, db.debug, LP.selfTesting, LP.lastDebugKey = keepChat, keepDebug, keepSelf, keepKey
+    if not ok then error(err, 0) end
+end)
 T("live checks: the result is handed back (one chat message with the test result)", function()
     local keepAfter = LP.After
     local function Fake(shown) return setmetatable({ Hide = function() end, IsShown = function() return shown end }, { __index = function() return function() end end }) end
