@@ -1182,7 +1182,7 @@ local function BuildDebug(p)
     h3:SetPoint("TOPLEFT", 2, -92)
     ToolBtn(L["Tip"], 130, 0, -108, function() LP.SimulateTip(12500) end)
     ToolBtn(L["No tip"], 130, 138, -108, function() LP.SimulateNoTip() end)
-    ToolBtn(L["Reset"], 130, 276, -108, function() LP.SimulateReset() end)
+    ToolBtn(L["Reset"], 130, 276, -140, function() LP.SimulateReset() end)
 
     -- Log: title, chat switch and "Clear log" in one header row directly above the field
     local lh = FS(p, "GameFontNormalSmall", L["Log"])
