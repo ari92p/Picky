@@ -280,6 +280,7 @@ local DE = {
     ["Raid"] = "Raid",
     ["Box button also opens picked boxes"] = "Kisten-Knopf öffnet geknackte Kisten auch",
     ["%d to pick"] = "%d zu knacken",
+    ["Also greet everyone else who joins"] = "Auch alle anderen begrüßen, die beitreten",
     ["Tooltip hint on locks"] = "Hinweis im Tooltip bei Schlössern",
     ["Minimap button"] = "Minimap-Button",
     ["Window size"] = "Fenstergröße",

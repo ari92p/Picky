@@ -2828,6 +2828,81 @@ T("announcement: {city} and {area} in saved texts become {zone}", function()
     LP.MigrateZoneName({})   -- damaged data does not break it
     LP.MigrateZoneName({ ad = "damaged", finder = 5 })
 end)
+T("greeting: group members are listed by name", function()
+    local keepIn = LP.InGroup
+    LP.InGroup = function() return true end
+    WithGame({ UnitName = function(u) if u == "party1" then return "Anna" elseif u == "party2" then return "Bob" end end }, function()
+        local m = LP.GroupMembers()
+        eq(#m, 2, "two members")
+        eq(m[1], "Anna", "first")
+        eq(m[2], "Bob", "second")
+    end)
+    LP.InGroup = function() return false end
+    eq(#LP.GroupMembers(), 0, "not in a group: nobody")
+    LP.InGroup = keepIn
+end)
+T("greeting: everyone who joins is greeted once when the option is on", function()
+    local keepIn, keepGreeted = LP.InGroup, LP.greeted
+    Sandbox(nil, function(db)
+        Real(function(sent)
+            db.finder.enabled, db.finder.welcome, db.finder.welcomeAll = true, true, true
+            LP.partner, LP.pending = nil, nil
+            LP.greeted = {}
+            LP.InGroup = function() return true end
+            WithGame({ UnitName = function(u) if u == "party1" then return "Anna" elseif u == "party2" then return "Bob" end end }, function()
+                LP.GreetNewMembers()
+                eq(#sent.whispers, 2, "both at once")
+                eq(sent.whispers[1].name, "Anna", "by name")
+                eq(sent.whispers[2].name, "Bob", "the second one too")
+                eq(sent.whispers[1].text, db.finder.welcomeText, "the greeting text")
+                LP.GreetNewMembers()
+                eq(#sent.whispers, 2, "nobody is greeted twice")
+            end)
+            LP.InGroup = function() return false end
+            LP.GreetNewMembers()
+            eq(next(LP.greeted), nil, "group gone: the list is emptied")
+        end)
+    end)
+    LP.InGroup, LP.greeted = keepIn, keepGreeted
+end)
+T("greeting: off by default, needs duty mode and the greeting, skips the customer of an order", function()
+    eq(LP.defaults.finder.welcomeAll, false, "default: off")
+    local keepIn, keepGreeted = LP.InGroup, LP.greeted
+    Sandbox(nil, function(db)
+        Real(function(sent)
+            LP.InGroup = function() return true end
+            WithGame({ UnitName = function(u) if u == "party1" then return "Anna" end end }, function()
+                local function Count(enabled, welcome, all)
+                    db.finder.enabled, db.finder.welcome, db.finder.welcomeAll = enabled, welcome, all
+                    LP.greeted, LP.partner, LP.pending = {}, nil, nil
+                    sent.whispers = {}
+                    LP.GreetNewMembers()
+                    return #sent.whispers
+                end
+                eq(Count(true, true, false), 0, "option off")
+                eq(Count(false, true, true), 0, "duty off")
+                eq(Count(true, false, true), 0, "greeting off")
+                eq(Count(true, true, true), 1, "all on")
+                db.finder.enabled, db.finder.welcome, db.finder.welcomeAll = true, true, true
+                LP.greeted, LP.partner, LP.pending = {}, "Anna", nil
+                sent.whispers = {}
+                LP.GreetNewMembers()
+                eq(#sent.whispers, 0, "the customer of an order is greeted by the order, not here")
+                LP.partner = nil
+            end)
+        end)
+    end)
+    LP.InGroup, LP.greeted = keepIn, keepGreeted
+end)
+T("greeting: a roster change checks for new members two seconds later", function()
+    Sandbox(nil, function()
+        local keepAfter, seen = LP.After, false
+        LP.After = function(d, fn) if fn == LP.GreetNewMembers and d == 2 then seen = true end end
+        FireEvent("GROUP_ROSTER_UPDATE")
+        LP.After = keepAfter
+        truthy(seen, "new members are looked for two seconds after a roster change")
+    end)
+end)
 T("live checks: the result is handed back (one chat message with the test result)", function()
     local keepAfter = LP.After
     local function Fake(shown) return setmetatable({ Hide = function() end, IsShown = function() return shown end }, { __index = function() return function() end end }) end

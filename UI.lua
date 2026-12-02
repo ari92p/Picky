@@ -747,10 +747,11 @@ local function BuildSettings(p)
         t:SetPoint("TOPLEFT", 0, y)
         y = y - 24
     end
-    local function Check(label, tbl, key, onchange)
+    -- dependsOn = the key (same table) of another checkbox: this one is indented and greyed out while that one is off
+    local function Check(label, tbl, key, onchange, dependsOn)
         local cb = CreateFrame("CheckButton", nil, child, "UICheckButtonTemplate")
         cb:SetSize(24, 24)
-        cb:SetPoint("TOPLEFT", 0, y)
+        cb:SetPoint("TOPLEFT", dependsOn and 22 or 0, y)
         local t = FS(child, "GameFontHighlight", label)
         t:SetPoint("LEFT", cb, "RIGHT", 4, 0)
         local function Holder() return tbl and LP.db[tbl] or LP.db end   -- tbl = nil: top-level setting
@@ -759,7 +760,14 @@ local function BuildSettings(p)
             if onchange then onchange(Holder()[key]) end
             LP.RefreshAll()
         end)
-        refreshers[#refreshers + 1] = function() cb:SetChecked(Holder()[key] and true or false) end
+        refreshers[#refreshers + 1] = function()
+            cb:SetChecked(Holder()[key] and true or false)
+            if dependsOn then
+                local on = Holder()[dependsOn] and true or false
+                cb:SetEnabled(on)
+                t:SetTextColor(on and 1 or 0.5, on and 1 or 0.5, on and 1 or 0.5)
+            end
+        end
         y = y - 26
     end
     local function Edit(label, tbl, key, numeric, w)
@@ -902,6 +910,7 @@ local function BuildSettings(p)
 
     Section(L["Group"])
     Check(L["Whisper a greeting after joining"], "finder", "welcome")
+    Check(L["Also greet everyone else who joins"], "finder", "welcomeAll", nil, "welcome")
     Check(L["Leave the group after picking"], "finder", "autoLeave")
     Check(L["Thank-you message for tips"], "finder", "thanks")
     Edit(L["Leave after the last trade, in seconds"], "finder", "leaveDelay", true, 120)

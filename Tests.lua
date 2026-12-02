@@ -20,7 +20,7 @@ local function falsy(v, what) if v then fail((what or "value") .. " should be fa
 LP.TestKit = { T = T, fail = fail, eq = eq, truthy = truthy, falsy = falsy }
 
 -- Sandbox: saves the state, sets test values, restores everything (even on errors) -----------------
-local FINDER_KEYS = { "autoInvite", "onlyWhenFree", "inviteUnknown", "welcome", "thanks", "autoLeave", "idleLeave", "sound", "enabled", "tooHighReply", "tooHighText" }
+local FINDER_KEYS = { "autoInvite", "onlyWhenFree", "inviteUnknown", "welcome", "welcomeAll", "thanks", "autoLeave", "idleLeave", "sound", "enabled", "tooHighReply", "tooHighText" }
 local UI_KEYS = { "toast", "flash", "chatLine" }
 local STAT_KEYS = { "picked", "tips", "invited", "thanked" }
 local function Sandbox(setup, fn)
@@ -1094,7 +1094,7 @@ local VOLATILE_DB = { savedLog = true, savedFeed = true, itemNames = true }   --
 local LP_FIELDS = { "requests", "pending", "partner", "partnerSim", "pickedForPartner", "waitTradeClose", "forceDry", "InGroup", "GroupCount",
     "IsRogue", "PickLockKnown", "ReadSkillList", "skill", "skillEstimated", "skillNotLearned", "skillBase", "skillBonus", "skillMax",
     "skillSource", "feed", "recentMsgs", "lastAd", "lastAdSeen", "leaveAt", "leaveToken", "lastInviter", "quoteIndex",
-    "Invite", "Whisper", "SendChannel", "SendGuild", "Leave", "After", "boxes", "boxesTooHigh", "lastPickTarget" }
+    "Invite", "Whisper", "SendChannel", "SendGuild", "Leave", "After", "boxes", "boxesTooHigh", "lastPickTarget", "greeted" }
 local function DeepCopy(v, top)
     if type(v) ~= "table" then return v end
     local c = {}

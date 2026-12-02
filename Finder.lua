@@ -521,7 +521,10 @@ function LP.HandleJoin(p)
     LP.Debug("group", "%s joined the group (greeting whisper: %s)", p.name, f.welcome and "on" or "off")
     LP.Feed("join", L["%s joined the group"]:format(p.name))
     -- greeting first, then the notification: an error in the display must never prevent the whisper
-    if f.welcome then LP.Whisper(p.sender or p.name, f.welcomeText) end
+    if f.welcome then
+        LP.Whisper(p.sender or p.name, f.welcomeText)
+        LP.greeted[LP.Short(p.name):lower()] = true   -- the greeting for everyone else must not come a second time
+    end
     if LP.Toast then LP.Toast.DismissRequest(p.name) end   -- the customer is in the group: the request toast is obsolete
     LP.Notice("joined", p)
     if f.autoLeave and f.idleLeave and f.idleLeave > 0 then
@@ -624,9 +627,32 @@ function LP.CheckRoster()
     return false
 end
 
+-- Option "greet everyone who joins" (duty mode): every new group member gets the greeting once. The customer of an order is greeted
+-- by HandleJoin (and marked), so he is skipped here; the list is emptied when the group is gone, so a later return is greeted again.
+LP.greeted = {}
+function LP.GreetNewMembers()
+    local f = LP.db and LP.db.finder
+    if not LP.InGroup() then LP.greeted = {} return end
+    if not (f and f.enabled and f.welcome and f.welcomeAll) then return end
+    local fresh = {}
+    for _, full in ipairs(LP.GroupMembers()) do
+        local key = LP.Short(full):lower()
+        local isCustomer = (LP.partner and LP.SameName(full, LP.partner)) or (LP.pending and LP.pending.status == "invited" and LP.SameName(full, LP.pending.name))
+        if not LP.greeted[key] and not isCustomer then
+            LP.greeted[key] = true
+            fresh[#fresh + 1] = full
+        end
+    end
+    for _, full in ipairs(fresh) do
+        LP.Debug("group", "greeting %s (joined the group)", full)
+        LP.Whisper(full, f.welcomeText)
+    end
+end
+
 LP.On("GROUP_ROSTER_UPDATE", function()
     local f = LP.db and LP.db.finder
     if not f then return end
+    LP.After(2, LP.GreetNewMembers)   -- after the customer of an order was recognized (names arrive late)
     if LP.partner and not LP.InGroup() then
         if LP.partnerSim then return end   -- the simulation controls its own state
         LP.HandleLeave()

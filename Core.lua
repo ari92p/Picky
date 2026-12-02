@@ -121,6 +121,7 @@ LP.defaults = {
         inviteUnknown = false,
         autoAccept = true,
         welcome = true,
+        welcomeAll = false,   -- also greet everyone else who joins the group (in duty mode)
         thanks = true,
         autoLeave = true,
         leaveDelay = 5,        -- seconds to wait after the last trade, then Picky leaves the group
@@ -480,6 +481,23 @@ function LP.InGroupWith(name)
         if n and LP.SameName(n, name) then return true end
     end
     return false
+end
+-- The names of everyone in the group except you (WoW Forever has no realms: the plain name is the whole name).
+function LP.GroupMembers()
+    local list = {}
+    if not LP.InGroup() then return list end
+    if IsInRaid and IsInRaid() then
+        for i = 1, (GetNumGroupMembers and GetNumGroupMembers() or 0) do
+            local n = LP.Game.UnitName("raid" .. i)
+            if n and not (UnitIsUnit and UnitIsUnit("raid" .. i, "player")) then list[#list + 1] = n end
+        end
+    else
+        for i = 1, 4 do
+            local n = LP.Game.UnitName("party" .. i)
+            if n then list[#list + 1] = n end
+        end
+    end
+    return list
 end
 function LP.Whisper(name, text)
     if LP.IsDry() then LP.Debug("invite", "[dry run] would whisper %s: %s", name, text) return end
