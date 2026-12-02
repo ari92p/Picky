@@ -1,7 +1,7 @@
 # Changelog
 
 ## 1.5.4
-- Changed: the box button picks the box in the trade window (slot "Will not be traded") before the boxes in the bags, and goes back to the bags when the trade ends. The setting "Box button also opens picked boxes" has a clearer German text.
+- Changed: clearer German text for the setting "Box button also opens picked boxes".
 - Fixed: a customer who is in the group made a second order when he wrote more than 3 minutes after the first one; a customer in the group is never a new order now.
 - Fixed: after a /reload the greeting whisper was sent again to everyone in the group (they count as greeted now).
 

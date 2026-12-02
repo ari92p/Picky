@@ -7,9 +7,7 @@ local ADDON, LP = ...
 LP.NEWS = {
     { version = "1.5.4",
       en = {
-        new = {
-          "The box button now picks the box in the trade window (the \"Will not be traded\" slot) first, then the boxes in your bags.",
-        },
+        new = {},
         changed = {},
         fixed = {
           "A customer who is already in your group no longer shows up as a second request when he writes again later.",
@@ -17,9 +15,7 @@ LP.NEWS = {
         },
       },
       de = {
-        new = {
-          "Der Kisten-Button knackt jetzt zuerst die Kiste im Handelsfenster (Slot \"Wird nicht getauscht\"), danach die Kisten in deinen Taschen.",
-        },
+        new = {},
         changed = {},
         fixed = {
           "Ein Kunde, der schon in deiner Gruppe ist, erscheint nicht mehr als zweite Anfrage, wenn er später wieder schreibt.",
