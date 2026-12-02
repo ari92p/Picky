@@ -186,7 +186,7 @@ function T.Trade(name, copper)
     local total = math.max(copper or 0, r and r.tipTotal or 0)
     local tip = total > 0
     local f = LP.db and LP.db.finder
-    local thankPending = tip and f and f.thanks and not (r and r.thanked)
+    local thankPending = f and f.thanks and not (r and r.thanked) and LP.ThanksText(r) ~= nil   -- a tip, or a box without one and a text for that
     T.Push({ key = "trade:" .. tostring(name), title = L["Trade complete"],
         line = tostring(name) .. "  ·  " .. (tip and ("|cffffd100" .. LP.Money(total) .. "|r") or L["No tip"]),
         hint = LP.OthersInGroup() and (thankPending and L["Click: thank"] or L["Click: close"])   -- others in the group: a click never leaves

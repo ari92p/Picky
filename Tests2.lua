@@ -1439,6 +1439,32 @@ T("toast: the trade pop-up only leaves the group when nobody else is in it", fun
         end)
     end)
 end)
+T("toast: the trade pop-up offers a thank-you for a trade without a tip when there is a text for it", function()
+    local keepNoTip = LP.db.finder.thanksNoTipText
+    local ok, err = pcall(Sandbox, nil, function(db)
+        db.finder.thanks = true
+        db.finder.thanksNoTipText = "NOTIP"
+        LP.InGroup = function() return true end
+        LP.GroupCount = function() return 3 end   -- others in the group: the hint says what a click does
+        local r = Request("Anna", "grouped", { tipTotal = 0, boxes = 1 })
+        LP.requests = { r }
+        LP.partner = "Anna"
+        TOAST.Trade("Anna", 0)
+        eq(ToastFrame().hint:GetText(), LP.L["Click: thank"], "a box without a tip: a thank-you is offered")
+        TOAST.Dismiss()
+        db.finder.thanksNoTipText = ""
+        TOAST.Trade("Anna", 0)
+        eq(ToastFrame().hint:GetText(), LP.L["Click: close"], "no text for it: nothing to thank")
+        TOAST.Dismiss()
+        db.finder.thanksNoTipText = "NOTIP"
+        r.boxes = 0
+        TOAST.Trade("Anna", 0)
+        eq(ToastFrame().hint:GetText(), LP.L["Click: close"], "no box either: nothing to thank")
+        TOAST.Dismiss()
+    end)
+    LP.db.finder.thanksNoTipText = keepNoTip
+    if not ok then error(err, 0) end
+end)
 T("toast: a tip from the customer in the group becomes the trade toast", function()
     Sandbox(nil, function()
         local keep = LP.partner
@@ -3161,6 +3187,42 @@ T("tips: the pop-up for gold comes only on duty (real events)", function()
         end)
     end)
 end)
+T("thanks without a tip: the text, who gets it, when", function()
+    eq(LP.defaults.finder.thanksNoTipText, LP.L["default.thanksNoTip"], "the default text of the language")
+    local keepTip, keepNoTip = LP.db.finder.thanksText, LP.db.finder.thanksNoTipText
+    local ok, err = pcall(Sandbox, nil, function(db)
+        Real(function(sent)
+            db.finder.thanks = true
+            db.finder.thanksText, db.finder.thanksNoTipText = "TIP", "NOTIP"
+            eq(LP.ThanksText(nil), nil, "nobody")
+            eq(LP.ThanksText({ tipTotal = 500, boxes = 1 }), "TIP", "with a tip: the text for tips")
+            eq(LP.ThanksText({ tipTotal = 500 }), "TIP", "a tip without a counted box: the text for tips")
+            eq(LP.ThanksText({ tipTotal = 0, boxes = 2 }), "NOTIP", "a box without a tip: the text without a tip")
+            eq(LP.ThanksText({ tipTotal = 0, boxes = 0 }), nil, "nothing happened: no thank-you")
+            eq(LP.ThanksText({}), nil, "a new order: no thank-you")
+            db.finder.thanksNoTipText = ""
+            eq(LP.ThanksText({ tipTotal = 0, boxes = 2 }), nil, "an empty text: none")
+            eq(LP.ThanksText({ tipTotal = 500, boxes = 2 }), "TIP", "the text for tips does not depend on it")
+            db.finder.thanksNoTipText = "NOTIP"
+            -- sending
+            local r = Request("Anna", "grouped", { tipTotal = 0, boxes = 1 })
+            LP.SendThanks(r)
+            eq(sent.whispers[1] and sent.whispers[1].text, "NOTIP", "the trade without a tip is thanked with that text")
+            truthy(r.thanked, "once")
+            LP.SendThanks(r)
+            eq(#sent.whispers, 1, "not twice")
+            local r2 = Request("Bert", "grouped", { tipTotal = 0, boxes = 0 })
+            LP.SendThanks(r2)
+            eq(#sent.whispers, 1, "no box, no tip: nothing")
+            db.finder.thanks = false
+            local r3 = Request("Cora", "grouped", { tipTotal = 0, boxes = 1 })
+            LP.SendThanks(r3)
+            eq(#sent.whispers, 1, "thank-yous switched off: nothing")
+        end)
+    end)
+    LP.db.finder.thanksText, LP.db.finder.thanksNoTipText = keepTip, keepNoTip
+    if not ok then error(err, 0) end
+end)
 T("whole names: group members come with both parts of their name", function()
     local keepIn = LP.InGroup
     LP.InGroup = function() return true end
@@ -3335,6 +3397,7 @@ T("test mode end to end: two customers, pick, tip, thanks, one leaves, the other
         Run(5)
         eq(LP.partner, r1.name, "others are in the group: Picky stays")
         truthy(r1.thanked, "but he is thanked")
+        eq(r2.thanked, nil, "the other one has not tipped yet: nothing to thank")
         -- a trade with the second one
         LP.SimTargetCycle()
         eq(LP.simTarget, r2.name, "the target moved to the second customer")
@@ -3343,7 +3406,12 @@ T("test mode end to end: two customers, pick, tip, thanks, one leaves, the other
         eq(r1.boxes, 1, "and none for the first")
         LP.SimulateTip(500)
         eq(r2.tipTotal, 500, "his tip is on his order")
-        eq(r2.thanked, false, "his thank-you waits too")
+        eq(r2.thanked, false, "his thank-you waits for the end of the trade")
+        timers = {}
+        LP.ScheduleLeave(5)
+        Run(5)
+        truthy(r2.thanked, "the leave timer thanks him too: others are in the group, but he tipped")
+        eq(LP.partner, r1.name, "and Picky stays")
         -- the first one leaves: the second is served next
         LP.SimTargetCycle()
         eq(LP.simTarget, r1.name, "target: the first one")

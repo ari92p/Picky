@@ -130,6 +130,7 @@ LP.defaults = {
         maxAge = 120,
         welcomeText = L["default.welcome"],
         thanksText = L["default.thanks"],
+        thanksNoTipText = L["default.thanksNoTip"],   -- the thank-you for a trade without a tip (empty = none)
         tooHighReply = true,
         tooHighText = L["default.toohigh"],
     },
@@ -827,6 +828,7 @@ LP.On("ADDON_LOADED", function(_, name)
     end
     FollowLocale(LP.db.finder, "welcomeText", "default.welcome")
     FollowLocale(LP.db.finder, "thanksText", "default.thanks")
+    FollowLocale(LP.db.finder, "thanksNoTipText", "default.thanksNoTip")
     FollowLocale(LP.db.finder, "tooHighText", "default.toohigh")
     FollowLocale(LP.db.ad, "text", "default.ad")
     LP.MigrateZoneName(LP.db)

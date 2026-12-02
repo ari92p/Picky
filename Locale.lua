@@ -9,6 +9,7 @@ local ADDON, LP = ...
 local EN = {
     ["default.welcome"] = "Hello! I'm ready. Please open a trade and put the box in the bottom slot (\"Will not be traded\"). Tips are welcome :)",
     ["default.thanks"] = "Thank you so much for the tip! Enjoy the contents :)",
+    ["default.thanksNoTip"] = "Thanks for trading! Enjoy the contents :)",
     ["default.ad"] = "Hi, offering {pick} {skill}! Whisper me or just invite me! Tips welcome :)",
     ["nonrogue.1"] = "Only rogues pick locks.\nEveryone else just stares at the chest.",
     ["nonrogue.2"] = "No daggers, no lockpicks, no service.\nCome back as a rogue.",
@@ -27,6 +28,7 @@ local DE = {
     ["Announce service in trade chat"] = "Dienst im Handelschat ankündigen",
     ["default.welcome"] = "Hallo! Ich bin bereit. Bitte öffne den Handel und lege die Kiste in den untersten Slot (\"Wird nicht getauscht\"). Trinkgeld ist willkommen :)",
     ["default.thanks"] = "Vielen Dank für das Trinkgeld! Viel Spaß mit dem Inhalt :)",
+    ["default.thanksNoTip"] = "Danke fürs Handeln! Viel Spaß mit dem Inhalt :)",
     ["default.ad"] = "Hi, biete {pick} {skill}! Flüstert oder ladet mich einfach ein! Trinkgeld willkommen :)",
     ["default.toohigh"] = "Sorry, das kann ich noch nicht öffnen: Es benötigt {need}, mein Skill ist erst {skill}.",
     ["Skill list"] = "Skill-Liste",
@@ -272,7 +274,7 @@ local DE = {
     ["Only when nobody else is in the group."] = "Nur wenn niemand sonst in der Gruppe ist.",
     ["Wait after the last trade:"] = "Nach dem Handel warten:",
     ["seconds"] = "Sekunden",
-    ["Thank-you message for tips"] = "Danke-Nachricht bei Trinkgeld",
+    ["Thank-you message after a trade"] = "Danke-Nachricht nach dem Handel",
     ["Pop-up (toast) for requests and tips"] = "Meldung (Toast) bei Anfragen und Trinkgeld",
     ["Chat line for new requests"] = "Zeile im Chat bei neuer Anfrage",
     ["Flash the taskbar"] = "Taskleiste blinken lassen",
@@ -289,6 +291,7 @@ local DE = {
     ["Window size"] = "Fenstergröße",
     ["Greeting (after joining the group)"] = "Begrüßung (nach Gruppenbeitritt)",
     ["Thanks (for tips)"] = "Danke (bei Trinkgeld)",
+    ["Thanks (no tip)"] = "Danke (ohne Trinkgeld)",
     ["Text ({skill} = skill, {pick} = spell link, {zone} = current zone; links can be inserted with Shift-click)"] = "Text ({skill} = Skill, {pick} = Zauber-Link, {zone} = aktuelle Zone; Links per Shift-Klick einfügbar)",
 
     -- Debug

@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- New: a thank-you text for a trade WITHOUT a tip (Settings > Messages, "Thanks (no tip)"). A customer for whom a box was picked and who gave no tip gets it, once, when his trade is over or he leaves. An empty text sends nothing. "Thank-you message for tips" is now called "Thank-you message after a trade" and switches both texts on and off.
+- Fixed: with several customers in the group the thank-you now goes to every customer who tipped when his trade is over, not only to the first one and not only when he leaves (he may be offline by then).
 - Fixed: invites and whispers (the invite, the thank-you for a tip, the greeting of other players) now use the WHOLE name of a player, with both parts. Picky used the short form before, and the game then said the player was not online or could not invite him.
 - Fixed: off duty, gold from a trade (a sale, a transmute ...) no longer brings a tip pop-up, a thank-you whisper or a count in the statistics. Picky only looks at trade gold while duty is on.
 - Changed: "Invite one customer, the others wait" is the last setting of the section Duty and off by default (a saved value stays). Off: several customers can be in the group at once.

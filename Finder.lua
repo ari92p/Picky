@@ -601,13 +601,24 @@ function LP.HandleLeave()
 end
 
 -- Leave the group; in dry run the leave is only simulated (state continues anyway)
--- ONE thank-you for all tips the customer gave in this session (only once)
+-- The text for a customer: with a tip the thank-you for tips; without one, but with a picked box, the text without a tip
+-- (nothing when that text is empty). Nothing for a customer who got nothing.
+function LP.ThanksText(r)
+    local f = LP.db.finder
+    if not r then return nil end
+    if (r.tipTotal or 0) > 0 then return f.thanksText end
+    if (r.boxes or 0) > 0 and f.thanksNoTipText and f.thanksNoTipText ~= "" then return f.thanksNoTipText end
+    return nil
+end
+-- ONE thank-you for the customer in this session (only once): for all his tips, or for the trade without a tip
 function LP.SendThanks(r)
     local f = LP.db.finder
-    if not r or r.thanked or not f.thanks or (r.tipTotal or 0) <= 0 then return end
+    if not r or r.thanked or not f.thanks then return end
+    local text = LP.ThanksText(r)
+    if not text then return end
     r.thanked = true
-    LP.Debug("trade", "sending the thank-you to %s (total tip %s)", r.name, LP.Money(r.tipTotal))
-    LP.Whisper(r.sender or r.name, f.thanksText)
+    LP.Debug("trade", "sending the thank-you to %s (total tip %s)", r.name, LP.Money(r.tipTotal or 0))
+    LP.Whisper(r.sender or r.name, text)
     if not LP.IsDry() then LP.db.stats.thanked = LP.db.stats.thanked + 1 end
 end
 
@@ -631,9 +642,12 @@ end
 -- The planned leave: only when nobody but the customer is in the group. Otherwise the customer is thanked and Picky stays.
 function LP.AutoLeave()
     if LP.OthersInGroup() then
-        LP.Debug("group", "others are in the group too: not leaving, the customer is thanked")
+        LP.Debug("group", "others are in the group too: not leaving, every customer who tipped is thanked now")
         LP.leaveAt = nil
-        LP.SendThanks(LP.partner and LP.FindRequest(LP.partner))
+        -- nobody waits for his thank-you until he leaves (he may be gone by then): thank everyone in the group who tipped
+        for _, r in ipairs(LP.requests) do
+            if r.status == "grouped" then LP.SendThanks(r) end
+        end
         Touch()
         return
     end
@@ -767,7 +781,9 @@ end)
 function LP.OnPickSuccess(simulated)
     local f = LP.db.finder
     if not simulated then LP.db.stats.picked = LP.db.stats.picked + 1 end
-    LP.Debug("pick", "pick success%s (customer: %s)", simulated and " (simulated)" or "", LP.partner)
+    local trader = LP.tradePartner and LP.FindRequest(LP.tradePartner)
+    LP.Debug("pick", "pick success%s (customer: %s)", simulated and " (simulated)" or "",
+        (trader and trader.status == "grouped") and trader.name or LP.partner)
     LP.Feed("pick", L["Box picked"])
     if not LP.partner and LP.tradePartner then
         -- customer who traded without joining the group (see HandleTradeStart): still count the box on the order
