@@ -817,6 +817,7 @@ LP.On("TRADE_SHOW", function()
     local npc, second = LP.Game.UnitName("NPC")
     tradeName = npc or (TradeFrameRecipientNameText and TradeFrameRecipientNameText:GetText())
     LP.tradeFull = (npc and second and second ~= "") and (npc .. "-" .. second) or nil   -- the whole name of the trade partner
+    LP.CancelThanks(tradeName)   -- he trades again: the wait for his thank-you starts again after this trade
     tradeTip, tipHandled = 0, false
     tradeStartMoney = LP.Game.GetMoney()
     LP.DevDebug("trade", "trade window opened with %s", tradeName)
@@ -893,10 +894,29 @@ end
 
 -- A trade finished successfully. With the customer in the group: show the "trade complete" toast
 -- (click = thank + leave) and make sure the group is left afterwards, whether or not there was a tip.
+-- The thank-you for a customer comes a few seconds after his trade, whether or not Picky leaves the group: waiting until he leaves
+-- could be too late (he may be offline by then). A new trade of his in the meantime starts the wait again. At least 5 seconds,
+-- so that the money of the trade has arrived (it is checked up to 4 seconds after the window closes).
+local thanksTokens = setmetatable({}, { __mode = "k" })
+function LP.ScheduleThanks(name)
+    local r = name and LP.FindRequest(name)
+    if not r or r.status ~= "grouped" then return end
+    thanksTokens[r] = (thanksTokens[r] or 0) + 1
+    local my = thanksTokens[r]
+    LP.After(math.max(LP.db.finder.leaveDelay or 5, 5), function()
+        if thanksTokens[r] == my and r.status == "grouped" then LP.SendThanks(r) end
+    end)
+end
+function LP.CancelThanks(name)
+    local r = name and LP.FindRequest(name)
+    if r then thanksTokens[r] = (thanksTokens[r] or 0) + 1 end
+end
+
 function LP.HandleTradeComplete(name)
     if not name or not LP.partner or not LP.IsGroupedCustomer(name) then return end
     local f = LP.db.finder
     LP.Notice("trade", LP.Short(name), 0)
+    LP.ScheduleThanks(name)
     if f.autoLeave and not (LP.leaveAt and LP.leaveAt > GetTime()) then   -- no live countdown yet
         LP.Debug("group", "trade with %s complete: leaving soon", name)
         LP.ScheduleLeave(f.leaveDelay or 5)

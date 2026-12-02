@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Fixed: the thank-you comes a few seconds after the trade (at least 5), also when Picky does not leave the group. Before, with "Leave the group automatically" off it came only when the customer left, which could be too late. Another trade of the customer starts the wait again.
 - New: a thank-you text for a trade WITHOUT a tip (Settings > Messages, "Thanks (no tip)"). A customer for whom a box was picked and who gave no tip gets it, once, when his trade is over or he leaves. An empty text sends nothing. "Thank-you message for tips" is now called "Thank-you message after a trade" and switches both texts on and off.
 - Fixed: with several customers in the group the thank-you now goes to every customer who tipped when his trade is over, not only to the first one and not only when he leaves (he may be offline by then).
 - Fixed: invites and whispers (the invite, the thank-you for a tip, the greeting of other players) now use the WHOLE name of a player, with both parts. Picky used the short form before, and the game then said the player was not online or could not invite him.

@@ -3187,6 +3187,87 @@ T("tips: the pop-up for gold comes only on duty (real events)", function()
         end)
     end)
 end)
+T("thanks: after the trade, whether or not Picky leaves; a new trade starts the wait again", function()
+    local keepAfter, keepDelay = LP.After, LP.db.finder.leaveDelay
+    local ok, err = pcall(Sandbox, nil, function(db)
+        Real(function(sent)
+            db.finder.thanks, db.finder.autoLeave, db.finder.leaveDelay = true, false, 5
+            db.finder.thanksText, db.finder.thanksNoTipText = "TIP", "NOTIP"
+            local timers = {}
+            LP.After = function(d, fn) timers[#timers + 1] = { d = d, fn = fn } end   -- (Real puts the old one back)
+            local function Run() local t = timers timers = {} for _, x in ipairs(t) do x.fn() end end
+            local a = Request("Anna", "grouped", { tipTotal = 500, boxes = 1 })
+            LP.requests = { a }
+            LP.partner = "Anna"
+            LP.HandleTradeComplete("Anna")
+            eq(#timers >= 1 and timers[#timers].d, 5, "a thank-you is planned, though Picky does not leave")
+            Run()
+            eq(sent.whispers[1] and sent.whispers[1].text, "TIP", "the thank-you for the tip is sent")
+            -- a trade without a tip
+            local b = Request("Bert", "grouped", { tipTotal = 0, boxes = 1 })
+            LP.requests = { b, a }
+            LP.HandleTradeComplete("Bert")
+            Run()
+            eq(sent.whispers[2] and sent.whispers[2].text, "NOTIP", "the trade without a tip is thanked after the wait")
+            -- another trade in the meantime starts the wait again
+            local c = Request("Cora", "grouped", { tipTotal = 300, boxes = 1 })
+            LP.requests = { c, b, a }
+            LP.HandleTradeComplete("Cora")
+            LP.CancelThanks("Cora")
+            Run()
+            eq(#sent.whispers, 2, "cancelled: nothing is sent")
+            LP.HandleTradeComplete("Cora")
+            Run()
+            eq(sent.whispers[3] and sent.whispers[3].text, "TIP", "after the next trade it comes")
+            -- he has left meanwhile: nothing
+            local d = Request("Dan", "grouped", { tipTotal = 300, boxes = 1 })
+            LP.requests = { d, c, b, a }
+            LP.HandleTradeComplete("Dan")
+            d.status = "done"
+            Run()
+            eq(#sent.whispers, 3, "he is gone: nothing")
+            eq(LP.ScheduleThanks("Fremder"), nil, "a stranger: nothing planned")
+            local n = #timers
+            local z = Request("Zed", "done", { tipTotal = 300, boxes = 1 })
+            LP.requests = { z }
+            LP.ScheduleThanks("Zed")
+            eq(#timers, n, "a customer who is not in the group (any more): nothing planned")
+            -- the wait: at least 5 seconds (the money of the trade must have arrived), longer when the leave delay is longer
+            local e = Request("Eli", "grouped", { tipTotal = 300, boxes = 1 })
+            LP.requests = { e }
+            db.finder.leaveDelay = 2
+            LP.ScheduleThanks("Eli")
+            eq(timers[#timers].d, 5, "a short delay is lifted to 5 seconds")
+            db.finder.leaveDelay = 8
+            LP.ScheduleThanks("Eli")
+            eq(timers[#timers].d, 8, "a longer delay is kept")
+        end)
+    end)
+    LP.After, LP.db.finder.leaveDelay = keepAfter, keepDelay
+    LP.db.finder.thanksText = LP.defaults.finder.thanksText
+    LP.db.finder.thanksNoTipText = LP.defaults.finder.thanksNoTipText
+    if not ok then error(err, 0) end
+end)
+T("thanks: a new trade window of the customer starts the wait again (real events)", function()
+    Sandbox(nil, function(db)
+        Real(function(sent)
+            db.finder.thanks, db.finder.autoLeave = true, false
+            local timers = {}
+            LP.After = function(d, fn) timers[#timers + 1] = { d = d, fn = fn } end
+            local a = Request("Anna", "grouped", { tipTotal = 500, boxes = 1 })
+            LP.requests = { a }
+            LP.partner = "Anna"
+            LP.HandleTradeComplete("Anna")
+            WithGame({ UnitName = function(u) if u == "NPC" then return "Anna" end end,
+                       GetMoney = function() return 1000 end, GetTargetTradeMoney = function() return 0 end }, function()
+                LP.Dispatch("TRADE_SHOW")
+                LP.Dispatch("TRADE_CLOSED")
+            end)
+            for _, x in ipairs(timers) do x.fn() end
+            eq(#sent.whispers, 0, "she opened another trade: the planned thank-you does not come")
+        end)
+    end)
+end)
 T("thanks without a tip: the text, who gets it, when", function()
     eq(LP.defaults.finder.thanksNoTipText, LP.L["default.thanksNoTip"], "the default text of the language")
     local keepTip, keepNoTip = LP.db.finder.thanksText, LP.db.finder.thanksNoTipText
