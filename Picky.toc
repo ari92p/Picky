@@ -21,5 +21,7 @@ State.lua
 Toast.lua
 UI.lua
 WordsUI.lua
+News.lua
+NewsUI.lua
 Tests.lua
 Tests2.lua

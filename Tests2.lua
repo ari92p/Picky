@@ -3399,6 +3399,99 @@ T("no-tip text: an earlier default becomes the new default, an own text stays", 
     LP.MigrateNoTipText({})
     LP.MigrateNoTipText(nil)
 end)
+T("news: the texts are complete and the newest entry is not older than the version of the addon", function()
+    truthy(#LP.NEWS >= 1, "there is an entry")
+    local last
+    for _, e in ipairs(LP.NEWS) do
+        truthy(LP.VersionNumber(e.version), "a version: " .. tostring(e.version))
+        truthy(#e.en >= 1, e.version .. ": English lines")
+        eq(#e.de, #e.en, e.version .. ": as many German lines as English ones")
+        for i, line in ipairs(e.en) do
+            truthy(type(line) == "string" and #line > 10, e.version .. ": English line " .. i)
+            truthy(type(e.de[i]) == "string" and #e.de[i] > 10, e.version .. ": German line " .. i)
+        end
+        if last then truthy(LP.VersionNumber(e.version) < last, "newest first: " .. e.version) end
+        last = LP.VersionNumber(e.version)
+    end
+    local now = LP.VersionNumber(LP.version)
+    truthy(not now or LP.VersionNumber(LP.NEWS[1].version) >= now, "News.lua has no entry for version " .. tostring(LP.version) .. " yet: add it before the release")
+end)
+T("news: version numbers and the lines in the language of the game", function()
+    eq(LP.VersionNumber("1.4.1"), 1004001, "1.4.1")
+    eq(LP.VersionNumber("1.5.0"), 1005000, "1.5.0")
+    eq(LP.VersionNumber("2.0"), 2000000, "no third part")
+    truthy(LP.VersionNumber("1.10.0") > LP.VersionNumber("1.9.9"), "numbers, not text")
+    eq(LP.VersionNumber("?"), nil, "not a version")
+    eq(LP.VersionNumber(nil), nil, "nothing")
+    local e = LP.NEWS[1]
+    eq(LP.NewsEntry(e.version), e, "found by version")
+    eq(LP.NewsEntry("0.0.1"), nil, "unknown version")
+    eq(#LP.NewsLines(nil), 0, "no entry: no lines")
+    local keep = LP.db.lang
+    LP.SetLanguage("de")
+    eq(LP.NewsLines(e)[1], e.de[1], "German")
+    truthy(LP.NewsText():find(e.de[1], 1, true), "the window text has the German line")
+    LP.SetLanguage("en")
+    eq(LP.NewsLines(e)[1], e.en[1], "English")
+    truthy(LP.NewsText():find(e.en[1], 1, true), "the window text has the English line")
+    truthy(LP.NewsText():find(e.version, 1, true), "and the version")
+    LP.SetLanguage(keep)
+end)
+T("news: the window opens once after an update, not in a fight, not on a new installation", function()
+    local db = LP.db
+    local keep = { seen = db.newsSeen, version = LP.version, selfTesting = LP.selfTesting, sleeps = LP.SleepsNow }
+    local ok, err = pcall(function()
+        LP.version = LP.NEWS[1].version   -- a version that has an entry
+        LP.selfTesting = false
+        local f
+        db.newsSeen = "0.0.1"
+        LP.ShowNewsOnce()
+        f = LP.NewsFrame()
+        truthy(f and f:IsShown(), "after an update: shown")
+        eq(db.newsSeen, LP.version, "and remembered")
+        LP.HideNews()
+        falsy(f:IsShown(), "closed")
+        LP.ShowNewsOnce()
+        falsy(f:IsShown(), "the second time: not shown")
+        -- a fight: it stays for the next time
+        db.newsSeen = "0.0.1"
+        LP.SleepsNow = function() return true end
+        LP.ShowNewsOnce()
+        falsy(f:IsShown(), "in a fight: not shown")
+        eq(db.newsSeen, "0.0.1", "and not remembered")
+        LP.SleepsNow = keep.sleeps
+        -- the self tests never open it
+        LP.selfTesting = true
+        LP.ShowNewsOnce()
+        falsy(f:IsShown(), "while the self tests run: not shown")
+        LP.selfTesting = false
+        -- a version without an entry: remembered, nothing to show
+        LP.version = "9.9.9"
+        db.newsSeen = "0.0.1"
+        LP.ShowNewsOnce()
+        falsy(f:IsShown(), "no entry for this version: nothing shown")
+        eq(db.newsSeen, "9.9.9", "but remembered")
+        -- a new installation: the current version counts as seen
+        local fresh = {}
+        LP.InitNews(fresh, true)
+        eq(fresh.newsSeen, LP.version, "new installation: seen")
+        local old = {}
+        LP.InitNews(old, false)
+        eq(old.newsSeen, nil, "data of an older version: not seen")
+        local set = { newsSeen = "1.0.0" }
+        LP.InitNews(set, true)
+        eq(set.newsSeen, "1.0.0", "an existing value stays")
+        LP.InitNews(nil, true)
+        -- the button of the settings and the combat close
+        LP.ShowNews()
+        truthy(f:IsShown(), "shown by the button")
+        LP.HideNews()
+        falsy(f:IsShown(), "closed for a fight")
+    end)
+    db.newsSeen, LP.version, LP.selfTesting, LP.SleepsNow = keep.seen, keep.version, keep.selfTesting, keep.sleeps
+    if LP.NewsFrame() then LP.HideNews() end
+    if not ok then error(err, 0) end
+end)
 T("whole names: group members come with both parts of their name", function()
     local keepIn = LP.InGroup
     LP.InGroup = function() return true end

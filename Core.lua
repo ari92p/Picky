@@ -879,6 +879,7 @@ end
 LP.On("ADDON_LOADED", function(_, name)
     if name ~= ADDON then return end
     PickyDB = PickyDB or {}
+    local freshInstall = next(PickyDB) == nil   -- nothing saved yet: a new installation
     Merge(PickyDB, LP.defaults)
     LP.db = PickyDB
     LP.SetLanguage(PickyDB.lang)   -- Developer-tab language override (nil = automatic); rebuilds the texts made at load time
@@ -886,6 +887,7 @@ LP.On("ADDON_LOADED", function(_, name)
     if LP.db.ad.text == "Schurke knackt Schlösser/Kisten (Skill {skill})! Schreib mir die Kiste ins Flüstern - Trinkgeld willkommen :)" then
         LP.db.ad.text = LP.defaults.ad.text
     end
+    LP.InitNews(LP.db, freshInstall)
     LP.MigrateWelcomeText(LP.db)
     LP.MigrateNoTipText(LP.db)
     FollowLocale(LP.db.finder, "welcomeText", "default.welcome")

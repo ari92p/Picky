@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- New: the window "What's new" with the changes of the update in a few short lines (English and German). It opens once, the first time you open the Picky window after an update (not at login, not in a fight), and any time with the button "What's new" in the Settings, right of the heading "Duty". A new installation shows nothing.
 - Changed: the default greeting is shorter: "Hello! Please open a trade and put the box in the bottom slot. Tips are welcome :)" (German: "Hallo! Bitte öffne den Handel und lege die Kiste in den untersten Slot. Trinkgeld ist willkommen :)"). A saved greeting that is still exactly the old default becomes the new one; a changed text stays.
 - New: two buttons in their own section "Reset" at the end of the settings: "Reset settings" (only the settings that the Settings window shows go back to the defaults; duty on/off, statistics, orders, your own chat words, the ignore list and the positions of the window and of the minimap button stay) and "Reset statistics" (the counters to zero). Each asks first: a second click within 4 seconds does it, and a chat message says it is done.
 - Changed: the default thank-you for a trade without a tip is now "Enjoy the contents! Have a nice day :)" (German: "Viel Spaß mit dem Inhalt! Schönen Tag noch :)").

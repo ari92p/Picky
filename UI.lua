@@ -827,6 +827,13 @@ local function BuildSettings(p)
     end
 
     Section(L["Duty"])
+    do   -- "What's new" at the right edge, on the row of the heading "Duty"
+        local b = CreateFrame("Button", nil, child, "UIPanelButtonTemplate")
+        b:SetSize(130, 22)
+        b:SetPoint("TOPRIGHT", child, "TOPRIGHT", -4, y + 24 - 2)
+        b:SetText(L["What's new"])
+        b:SetScript("OnClick", function() LP.ShowNews() end)
+    end
     Check(L["Invite players automatically"], "finder", "autoInvite")
     Check(L["Also invite when no box is mentioned"], "finder", "inviteUnknown")
     Check(L["Accept invites automatically"], "finder", "autoAccept")
@@ -1657,7 +1664,7 @@ local function Build()
     win:SetScale((LP.db.ui.scale or 100) / 100)
     win:SetFrameStrata("DIALOG")
     win:SetToplevel(true)
-    win:HookScript("OnShow", function(self) self:Raise() LP.RefreshSkill() LP.RefreshUI() LP.RefreshBoxes() end)
+    win:HookScript("OnShow", function(self) self:Raise() LP.RefreshSkill() LP.RefreshUI() LP.RefreshBoxes() if LP.ShowNewsOnce then LP.ShowNewsOnce() end end)
     tinsert(UISpecialFrames, "PickyFrame")
     win:EnableMouse(true)
     win:SetMovable(true)
@@ -1750,6 +1757,7 @@ function LP.FightHide()
     if mmButton and LP.Game.TooltipOwner() == mmButton then LP.Game.HideTooltip() end
     if LP.Toast and LP.Toast.Dismiss then LP.Toast.Dismiss() end
     if LP.HideWords then LP.HideWords() end
+    if LP.HideNews then LP.HideNews() end
     if win and win:IsShown() then
         hiddenForFight = true
         win:Hide()
