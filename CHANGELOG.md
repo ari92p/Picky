@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Changed: with "Invite one customer, the others wait" there is really never more than one customer: a click on "invite" (in the list or in the pop-up) while a customer is in the group, or while an invited player is awaited, only says so and invites nobody. Players who join the group on their own can not be refused.
 - Changed: a player you invited has 20 seconds to join (it was 60); then the next request is invited. A long wait held up the queue, and the customer may have been invited by another rogue meanwhile.
 - Removed: the setting "Leave without activity after N seconds" (it is gone from the settings and from Picky; a saved value is simply ignored). It was no real case.
 - Fixed (Test tab): with two simulated customers Picky still left the group after the trade, because the game reports 0 members outside of a real group. You count as one now, so the rule "do not leave when others are in the group" also works in the simulation.

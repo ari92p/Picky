@@ -263,6 +263,7 @@ local DE = {
     ["Messages"] = "Nachrichten",
     ["Announcement"] = "Ankündigung",
     ["Invite players automatically"] = "Spieler automatisch einladen",
+    ["A customer is in the group: invite the next one when he has left."] = "Ein Kunde ist in der Gruppe: lade den nächsten ein, wenn er gegangen ist.",
     ["Invite one customer, the others wait"] = "Nur einen Kunden einladen, die anderen warten",
     ["Also invite when no box is mentioned"] = "Auch einladen, wenn keine Kiste genannt wird",
     ["Accept invites automatically"] = "Einladungen automatisch annehmen",

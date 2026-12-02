@@ -162,10 +162,10 @@ function T.Request(req)
         return   -- nothing to do about it: no popup
     elseif st == "queued" then
         item.hint = L["Waiting - click: invite now"]
-        item.onClick = function() LP.TryInvite(req) end
+        item.onClick = function() LP.ManualInvite(req) end
     else
         item.hint = L["Click: invite"]
-        item.onClick = function() LP.TryInvite(req) end
+        item.onClick = function() LP.ManualInvite(req) end
     end
     T.Push(item)
 end

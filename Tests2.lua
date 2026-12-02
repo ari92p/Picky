@@ -3059,6 +3059,58 @@ T("leaving: the timer after a trade also keeps Picky in a group with others", fu
         end)
     end)
 end)
+T("invite: with 'one customer at a time' a click on invite waits while a customer is in the group", function()
+    Sandbox(nil, function(db)
+        Real(function(sent)
+            local r = Request("Anna", "queued")
+            LP.requests = { r }
+            db.finder.onlyWhenFree = true
+            LP.partner, LP.pending = "Bert", nil
+            eq(LP.ManualInvite(r), false, "a customer is in the group: refused")
+            eq(#sent.invites, 0, "nobody was invited")
+            eq(r.status, "queued", "she keeps waiting")
+            LP.partner = nil
+            LP.pending = Request("Cora", "invited")
+            eq(LP.ManualInvite(r), false, "an invited player is awaited: refused")
+            eq(#sent.invites, 0, "nobody was invited")
+            LP.pending = nil
+            eq(LP.ManualInvite(r), true, "nobody there: invited")
+            eq(sent.invites[1], "Anna", "Anna was invited")
+            LP.pending = nil
+            -- the setting is off: several customers are allowed
+            local b = Request("Dan", "queued")
+            db.finder.onlyWhenFree = false
+            LP.partner = "Bert"
+            eq(LP.ManualInvite(b), true, "setting off: invited although a customer is in the group")
+            eq(sent.invites[2], "Dan", "Dan was invited")
+            LP.pending = nil
+            eq(LP.ManualInvite(nil), nil, "nothing to invite")
+        end)
+    end)
+end)
+T("invite: the pop-up of a waiting or new request invites only when no customer is in the group", function()
+    Sandbox(nil, function(db)
+        Real(function(sent)
+            db.ui.toast = true
+            db.finder.onlyWhenFree = true
+            for _, status in ipairs({ "new", "queued" }) do
+                local r = Request("Anna", status, { req = 70 })
+                LP.requests = { r }
+                LP.pending, LP.partner = nil, "Bert"
+                TOAST.Request(r)
+                Field(ToastFrame(), "onClick")()
+                eq(#sent.invites, 0, status .. ": a customer is in the group: not invited")
+                LP.partner = nil
+                TOAST.Request(r)
+                Field(ToastFrame(), "onClick")()
+                eq(sent.invites[#sent.invites], "Anna", status .. ": nobody there: invited")
+                LP.pending = nil
+                sent.invites = {}
+                TOAST.Dismiss()
+            end
+        end)
+    end)
+end)
 T("invite: a player who does not join in time is given up, the next request is invited", function()
     Sandbox(nil, function(db)
         Real(function(sent)

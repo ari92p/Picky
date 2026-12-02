@@ -233,6 +233,22 @@ function LP.TryInvite(req)
     end)
 end
 
+-- A click on "invite" (list, pop-up). With the setting "Invite one customer, the others wait" there is never more than one customer:
+-- while a customer is in the group (or an invited player is awaited) the click only says so.
+function LP.ManualInvite(req)
+    if not req then return end
+    local f = LP.db.finder
+    if f.onlyWhenFree and (LP.partner or LP.pending) then
+        local msg = L["A customer is in the group: invite the next one when he has left."]
+        LP.Debug("invite", "manual invite of %s refused: one customer at a time (customer %s, awaited %s)", req.name, tostring(LP.partner), tostring(LP.pending and LP.pending.name))
+        LP.Feed("warn", msg)
+        LP.Print("|cffff5959" .. msg .. "|r")
+        return false
+    end
+    LP.TryInvite(req)
+    return true
+end
+
 function LP.TryNext()
     local f = LP.db.finder
     if not f.enabled or LP.InGroup() or LP.pending then return end

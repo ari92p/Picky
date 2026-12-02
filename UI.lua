@@ -307,7 +307,7 @@ local function BuildRequests(p)
         r.inv:SetSize(68, 22)
         r.inv:SetPoint("RIGHT", r.w, "LEFT", -2, 0)
         r.inv:SetText(L["Invite"])
-        r.inv:SetScript("OnClick", function() if r.req then LP.TryInvite(r.req) end end)
+        r.inv:SetScript("OnClick", function() if r.req then LP.ManualInvite(r.req) end end)
 
         r.name = FS(r, "GameFontNormal")
         r.name:SetPoint("TOPLEFT", 8, -6)
