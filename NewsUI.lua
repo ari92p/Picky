@@ -20,13 +20,28 @@ local function Solid(f)
     return t
 end
 
--- The text of the window: every version (newest first) with its lines as bullets
+-- The text of the window: every version (newest first) with the three lists "New", "Changed", "Fixed" (a list without points is left out).
+-- Every point is one line: the title in gold, then the sentence.
+local CATEGORIES = {
+    { key = "new", label = function() return L["New"] end, color = "|cff4de88a" },
+    { key = "changed", label = function() return L["Changed"] end, color = "|cff5cb8ff" },
+    { key = "fixed", label = function() return L["Fixed"] end, color = "|cffff9d00" },
+}
 function LP.NewsText()
     local parts = {}
     for _, e in ipairs(LP.NEWS) do
-        parts[#parts + 1] = "|cffffd100" .. L["Version"] .. " " .. e.version .. "|r"
-        for _, line in ipairs(LP.NewsLines(e)) do parts[#parts + 1] = "- " .. line end
-        parts[#parts + 1] = ""
+        parts[#parts + 1] = "|cffffffff" .. L["Version"] .. " " .. e.version .. "|r\n"
+        local lists = LP.NewsLines(e)
+        for _, cat in ipairs(CATEGORIES) do
+            local list = lists[cat.key]
+            if list and #list > 0 then
+                parts[#parts + 1] = cat.color .. cat.label() .. "|r"
+                for _, item in ipairs(list) do
+                    parts[#parts + 1] = "|cffffd100" .. item[1] .. "|r  " .. item[2]
+                end
+                parts[#parts + 1] = ""
+            end
+        end
     end
     return table.concat(parts, "\n")
 end
@@ -75,9 +90,10 @@ local function Build()
     child:SetSize(370, 400)
     sf:SetScrollChild(child)
     f.text = FS(child, "GameFontHighlight")
-    f.text:SetPoint("TOPLEFT", 0, 0)
-    f.text:SetWidth(366)
+    f.text:SetPoint("TOPLEFT", 4, -4)
+    f.text:SetWidth(358)
     f.text:SetJustifyV("TOP")
+    if f.text.SetSpacing then f.text:SetSpacing(3) end
     f.child = child
     f:SetScript("OnShow", function(self)
         self.text:SetText(LP.NewsText())
@@ -106,7 +122,7 @@ function LP.ShowNewsOnce()
     if not db or LP.selfTesting or db.newsSeen == LP.version then return end
     if LP.SleepsNow(true) then return end
     db.newsSeen = LP.version
-    if LP.NewsEntry(LP.version) then LP.ShowNews() end
+    if LP.NewsEntryToShow(LP.version) then LP.ShowNews() end
 end
 
 -- A new installation has nothing "new": the current version counts as seen. Everyone else (data from an older version) sees the news once.

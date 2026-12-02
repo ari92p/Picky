@@ -3399,17 +3399,41 @@ T("no-tip text: an earlier default becomes the new default, an own text stays", 
     LP.MigrateNoTipText({})
     LP.MigrateNoTipText(nil)
 end)
+T("timers: a timer started by a self test does nothing when it comes due after the run", function()
+    local keep = LP.selfTesting
+    local ran = 0
+    local fn = function() ran = ran + 1 end
+    LP.selfTesting = true
+    LP.TimerDue(fn, true)
+    eq(ran, 1, "during the run it runs")
+    LP.selfTesting = false
+    LP.TimerDue(fn, true)
+    eq(ran, 1, "after the run: nothing (it would send for real)")
+    LP.TimerDue(fn, false)
+    eq(ran, 2, "a timer of normal operation always runs")
+    LP.TimerDue(fn)
+    eq(ran, 3, "also without the flag")
+    LP.selfTesting = keep
+end)
 T("news: the texts are complete and the newest entry is not older than the version of the addon", function()
     truthy(#LP.NEWS >= 1, "there is an entry")
     local last
     for _, e in ipairs(LP.NEWS) do
         truthy(LP.VersionNumber(e.version), "a version: " .. tostring(e.version))
-        truthy(#e.en >= 1, e.version .. ": English lines")
-        eq(#e.de, #e.en, e.version .. ": as many German lines as English ones")
-        for i, line in ipairs(e.en) do
-            truthy(type(line) == "string" and #line > 10, e.version .. ": English line " .. i)
-            truthy(type(e.de[i]) == "string" and #e.de[i] > 10, e.version .. ": German line " .. i)
+        local total = 0
+        for _, cat in ipairs({ "new", "changed", "fixed" }) do
+            local en, de = e.en[cat] or {}, e.de[cat] or {}
+            eq(#de, #en, e.version .. ": " .. cat .. ": as many German points as English ones")
+            total = total + #en
+            for i, item in ipairs(en) do
+                truthy(type(item[1]) == "string" and #item[1] > 2 and #item[1] <= 30, e.version .. ": " .. cat .. " English title " .. i)
+                truthy(type(item[2]) == "string" and #item[2] > 10 and #item[2] <= 90, e.version .. ": " .. cat .. " English sentence " .. i .. " (short)")
+                local d = de[i]
+                truthy(d and type(d[1]) == "string" and #d[1] > 2 and #d[1] <= 30, e.version .. ": " .. cat .. " German title " .. i)
+                truthy(d and type(d[2]) == "string" and #d[2] > 10 and #d[2] <= 90, e.version .. ": " .. cat .. " German sentence " .. i .. " (short)")
+            end
         end
+        truthy(total >= 1 and total <= 14, e.version .. ": few points in all (it should be read), not " .. total)
         if last then truthy(LP.VersionNumber(e.version) < last, "newest first: " .. e.version) end
         last = LP.VersionNumber(e.version)
     end
@@ -3426,14 +3450,29 @@ T("news: version numbers and the lines in the language of the game", function()
     local e = LP.NEWS[1]
     eq(LP.NewsEntry(e.version), e, "found by version")
     eq(LP.NewsEntry("0.0.1"), nil, "unknown version")
+    eq(LP.NewsEntryToShow(e.version), e, "this version has an entry")
+    eq(LP.NewsEntryToShow("0.0.1"), e, "a build older than the newest entry shows the newest one (the entry is written before the number is raised)")
+    eq(LP.NewsEntryToShow("99.0.0"), nil, "a version that is newer than every entry: nothing")
+    eq(LP.NewsEntryToShow("?"), e, "no version number: the newest entry")
     eq(#LP.NewsLines(nil), 0, "no entry: no lines")
     local keep = LP.db.lang
     LP.SetLanguage("de")
-    eq(LP.NewsLines(e)[1], e.de[1], "German")
-    truthy(LP.NewsText():find(e.de[1], 1, true), "the window text has the German line")
+    eq(LP.NewsLines(e), e.de, "German")
+    truthy(LP.NewsText():find(e.de.fixed[1][1], 1, true), "the window text has the German title")
+    truthy(LP.NewsText():find(e.de.fixed[1][2], 1, true), "and the German sentence")
+    truthy(LP.NewsText():find(LP.L["Fixed"], 1, true), "and the heading of the list")
     LP.SetLanguage("en")
-    eq(LP.NewsLines(e)[1], e.en[1], "English")
-    truthy(LP.NewsText():find(e.en[1], 1, true), "the window text has the English line")
+    eq(LP.NewsLines(e), e.en, "English")
+    truthy(LP.NewsText():find(e.en.fixed[1][1], 1, true), "the window text has the English title")
+    truthy(LP.NewsText():find(e.en.fixed[1][2], 1, true), "and the English sentence")
+    local text = LP.NewsText()
+    truthy(text:find("Neu", 1, true) == nil, "English: no German heading")
+    local noFixed = { version = "9.0.0", en = { new = { { "Title", "A sentence that is long enough." } }, changed = {}, fixed = {} }, de = {} }
+    table.insert(LP.NEWS, 1, noFixed)
+    local text2 = LP.NewsText()
+    table.remove(LP.NEWS, 1)
+    truthy(text2:find("9.0.0", 1, true) and text2:find("A sentence that is long enough.", 1, true), "a version with only one list")
+    truthy(select(2, text2:gsub(LP.L["Changed"], "")) == select(2, text:gsub(LP.L["Changed"], "")), "an empty list has no heading")
     truthy(LP.NewsText():find(e.version, 1, true), "and the version")
     LP.SetLanguage(keep)
 end)
@@ -3453,6 +3492,14 @@ T("news: the window opens once after an update, not in a fight, not on a new ins
         falsy(f:IsShown(), "closed")
         LP.ShowNewsOnce()
         falsy(f:IsShown(), "the second time: not shown")
+        -- a development build (older than the newest entry) shows the newest entry
+        LP.HideNews()
+        LP.version = "1.0.0"
+        db.newsSeen = "0.0.1"
+        LP.ShowNewsOnce()
+        truthy(f:IsShown(), "a build older than the newest entry: the newest entry is shown")
+        LP.HideNews()
+        LP.version = LP.NEWS[1].version
         -- a fight: it stays for the next time
         db.newsSeen = "0.0.1"
         LP.SleepsNow = function() return true end
@@ -3465,12 +3512,12 @@ T("news: the window opens once after an update, not in a fight, not on a new ins
         LP.ShowNewsOnce()
         falsy(f:IsShown(), "while the self tests run: not shown")
         LP.selfTesting = false
-        -- a version without an entry: remembered, nothing to show
-        LP.version = "9.9.9"
+        -- a version without an entry (and newer than all of them): remembered, nothing to show
+        LP.version = "99.9.9"
         db.newsSeen = "0.0.1"
         LP.ShowNewsOnce()
         falsy(f:IsShown(), "no entry for this version: nothing shown")
-        eq(db.newsSeen, "9.9.9", "but remembered")
+        eq(db.newsSeen, "99.9.9", "but remembered")
         -- a new installation: the current version counts as seen
         local fresh = {}
         LP.InitNews(fresh, true)

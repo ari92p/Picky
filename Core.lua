@@ -318,7 +318,10 @@ function LP.Print(msg)
 end
 
 -- A timer came due: in combat it waits until the fight is over (combat sleep), otherwise it runs
-function LP.TimerDue(fn)
+-- fromTest: the timer was started while the self tests ran. When it comes due after the run, it does nothing: the state of the test is
+-- gone (the dry run is over), and a thank-you or a leave of a test would otherwise be sent for real.
+function LP.TimerDue(fn, fromTest)
+    if fromTest and not LP.selfTesting then return end
     if LP.Game.InCombat() then
         if #LP.deferred < 200 then LP.deferred[#LP.deferred + 1] = fn end
         return
@@ -326,7 +329,8 @@ function LP.TimerDue(fn)
     fn()
 end
 function LP.After(sec, fn)
-    C_Timer.After(sec, function() LP.TimerDue(fn) end)
+    local fromTest = LP.selfTesting and true or false
+    C_Timer.After(sec, function() LP.TimerDue(fn, fromTest) end)
 end
 
 -- Debug mode ----------------------------------------------------------------------

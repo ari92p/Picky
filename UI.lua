@@ -830,7 +830,7 @@ local function BuildSettings(p)
     do   -- "What's new" at the right edge, on the row of the heading "Duty"
         local b = CreateFrame("Button", nil, child, "UIPanelButtonTemplate")
         b:SetSize(130, 22)
-        b:SetPoint("TOPRIGHT", child, "TOPRIGHT", -4, y + 24 - 2)
+        b:SetPoint("TOPRIGHT", child, "TOPRIGHT", -4, y + 24 + 5)
         b:SetText(L["What's new"])
         b:SetScript("OnClick", function() LP.ShowNews() end)
     end
@@ -1381,6 +1381,10 @@ local function BuildDev(p)
     Btn("Skill diagnostics", 120, 248, -46, function() Capture(function() LP.SkillDiagnostics() end) end)
     Btn("Dump state", 110, 0, -74, function() Capture(DumpState) end)
     Btn("Client info", 110, 114, -74, function() Capture(ClientInfo) end)
+    Btn("News after update", 130, 248, -74, function()   -- the "What's new" window opens once, the next time the Picky window is opened (also after /reload)
+        LP.db.newsSeen = nil
+        Out("news: the window \"What's new\" opens once when you open the Picky window next time (works after /reload too)")
+    end)
     -- Output header row directly above the field (same place and size as in the Test tab): title, Copy, Clear
     local oh = FS(p, "GameFontNormalSmall", "Output")
     oh:SetPoint("TOPLEFT", 2, -326)
