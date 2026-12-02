@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.6
+- Changed: own words need only 2 letters (before: 3), for city names like UC and TB. A word of two letters is only found as a whole word, never at the start of a longer one ("tbc", "ucky").
+- Fixed: in the Words window the sentence test did not update when an own word was removed or a built-in word switched off.
+
 ## 1.5.5
 - Fixed: when you are invited into someone else's group, the greeting is no longer whispered to everyone in it. It only goes out in your own group (you are the leader); in a group you were invited into nobody is greeted except the one who invited you.
 - Fixed: a box picked for a group member who is not your customer is no longer counted for your customer, does not mark him as served, and does not make Picky leave the group. He no longer gets a thank-you without a tip for it.

@@ -5,6 +5,26 @@ local ADDON, LP = ...
 
 -- Per version, per language: three lists, "new", "changed", "fixed"; every point is one sentence for the player.
 LP.NEWS = {
+    { version = "1.5.6",
+      en = {
+        new = {
+          "Your own words in the Words window can have two letters (for example \"uc\" or \"tb\"). A two-letter word only counts as a whole word, so \"tb\" does not match \"tbc\".",
+        },
+        changed = {},
+        fixed = {
+          "In the Words window, the sentence test is tried again when you remove a word or switch a built-in word off.",
+        },
+      },
+      de = {
+        new = {
+          "Eigene Wörter im Wörter-Fenster dürfen zwei Buchstaben haben (zum Beispiel \"uc\" oder \"tb\"). Ein Wort mit zwei Buchstaben zählt nur als ganzes Wort, \"tb\" trifft also nicht \"tbc\".",
+        },
+        changed = {},
+        fixed = {
+          "Im Wörter-Fenster wird der Testsatz neu bewertet, wenn du ein Wort entfernst oder ein eingebautes Wort ausschaltest.",
+        },
+      },
+    },
     { version = "1.5.5",
       en = {
         new = {},
