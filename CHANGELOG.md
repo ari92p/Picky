@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- New: the Test tab has a button "No tip" (a trade with the customer ends without a tip: the leave is planned), next to "Tip".
+- Changed: the Test tab no longer has the button "Pick succeeded": a right-click on the practice box does the same.
+- New: the Test tab has a button "Other joins" (a simulated player joins the group and is greeted like a real one, the log says why not when the option is off).
 - New: option "Also greet everyone else who joins" (Settings, below the greeting, off by default, greyed out while the greeting is off; needs duty mode). Everyone who joins gets the greeting once, not only the customer of an order. The customer of an order is still greeted by the order and not twice.
 - Changed: the box button in the window now only picks the boxes in your bags, it no longer opens (loots) them. Reason: people trade you boxes to pick and want them back closed. The old behavior is a setting: Settings > "Box button also opens picked boxes" (off by default). The count on the button and in the tooltip then counts only boxes still to pick.
 - Changed: the announcement placeholder is now `{zone}` (it was `{city}` before 1.4.0 and `{area}` in 1.4.0 and 1.4.1). Saved texts with the old names are changed once at load; a typed `{city}` or `{area}` still works.

@@ -630,23 +630,31 @@ end
 -- Option "greet everyone who joins" (duty mode): every new group member gets the greeting once. The customer of an order is greeted
 -- by HandleJoin (and marked), so he is skipped here; the list is emptied when the group is gone, so a later return is greeted again.
 LP.greeted = {}
-function LP.GreetNewMembers()
+-- Why the greeting for everyone would not be sent right now (nil = it would): shown by the simulation
+function LP.GreetBlocker()
     local f = LP.db and LP.db.finder
-    if not LP.InGroup() then LP.greeted = {} return end
-    if not (f and f.enabled and f.welcome and f.welcomeAll) then return end
-    local fresh = {}
-    for _, full in ipairs(LP.GroupMembers()) do
+    if not f then return "no settings" end
+    if not f.enabled then return "duty mode is off" end
+    if not f.welcome then return "the greeting is off" end
+    if not f.welcomeAll then return "'also greet everyone else who joins' is off" end
+end
+-- Greet these players once each (not the customer of an order: he is greeted by the order)
+function LP.GreetMembers(members)
+    local f = LP.db.finder
+    for _, full in ipairs(members) do
         local key = LP.Short(full):lower()
         local isCustomer = (LP.partner and LP.SameName(full, LP.partner)) or (LP.pending and LP.pending.status == "invited" and LP.SameName(full, LP.pending.name))
         if not LP.greeted[key] and not isCustomer then
             LP.greeted[key] = true
-            fresh[#fresh + 1] = full
+            LP.Debug("group", "greeting %s (joined the group)", full)
+            LP.Whisper(full, f.welcomeText)
         end
     end
-    for _, full in ipairs(fresh) do
-        LP.Debug("group", "greeting %s (joined the group)", full)
-        LP.Whisper(full, f.welcomeText)
-    end
+end
+function LP.GreetNewMembers()
+    if not LP.InGroup() then LP.greeted = {} return end
+    if LP.GreetBlocker() then return end
+    LP.GreetMembers(LP.GroupMembers())
 end
 
 LP.On("GROUP_ROSTER_UPDATE", function()
@@ -1026,10 +1034,29 @@ function LP.SimulateJoin()
     end)
 end
 
+-- The trade with the customer ends without a tip (the other way next to SimulateTip): trade complete, then the leave is planned
+function LP.SimulateNoTip()
+    Dry(function()
+        if not LP.partner then LP.Debug("sim", "no customer in the group: simulate 'customer joins' first") return end
+        LP.HandleTradeComplete(LP.partner)
+    end)
+end
+
 function LP.SimulateTip(copper)
     Dry(function()
         if not LP.partner then LP.Debug("sim", "no customer in the group: simulate 'customer joins' first") return end
         LP.HandleTip(LP.partner, copper or 12500, true)
+    end)
+end
+
+-- Another player joins the group (not a customer of an order): goes through the same greeting as a real one
+local simJoins = 0
+function LP.SimulateOtherJoin()
+    Dry(function()
+        local why = LP.GreetBlocker()
+        if why then LP.Debug("sim", "another player joins: no greeting, %s", why) return end
+        simJoins = simJoins + 1
+        LP.GreetMembers({ "Testplayer" .. simJoins })
     end)
 end
 

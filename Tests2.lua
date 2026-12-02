@@ -2903,6 +2903,43 @@ T("greeting: a roster change checks for new members two seconds later", function
         truthy(seen, "new members are looked for two seconds after a roster change")
     end)
 end)
+T("simulation: another player joins -> greeted like a real one, with the reason when not", function()
+    local keepGreeted, keepWhisper, keepDebug = LP.greeted, LP.Whisper, LP.Debug
+    Sandbox(nil, function(db)
+        local whispers, notes = {}, {}
+        LP.Whisper = function(n, tx) whispers[#whispers + 1] = { n, tx } end
+        LP.Debug = function(cat, fmt, ...) if cat == "sim" then notes[#notes + 1] = fmt:format(...) end end
+        LP.greeted = {}
+        local dryBefore = LP.forceDry
+        db.finder.welcomeAll = false
+        LP.SimulateOtherJoin()
+        eq(#whispers, 0, "option off: nobody is greeted")
+        truthy(notes[1] and notes[1]:find("is off", 1, true), "and the log says why")
+        db.finder.welcomeAll = true
+        LP.SimulateOtherJoin()
+        LP.SimulateOtherJoin()
+        eq(#whispers, 2, "option on: each simulated player is greeted")
+        eq(whispers[1][2], db.finder.welcomeText, "with the greeting text")
+        truthy(whispers[1][1] ~= whispers[2][1], "a new player each time")
+        db.finder.enabled = false
+        LP.SimulateOtherJoin()
+        eq(#whispers, 2, "duty off: nobody")
+        eq(LP.forceDry, dryBefore, "the simulation leaves the dry-run switch as it was")
+    end)
+    LP.greeted, LP.Whisper, LP.Debug = keepGreeted, keepWhisper, keepDebug
+end)
+T("simulation: a trade without a tip plans the leave, only with a customer in the group", function()
+    Sandbox(nil, function(db)
+        db.finder.autoLeave = true
+        LP.partner, LP.leaveAt = nil, nil
+        LP.SimulateNoTip()
+        eq(LP.leaveAt, nil, "nobody in the group: nothing planned")
+        LP.partner = "Anna"
+        LP.SimulateNoTip()
+        truthy(LP.leaveAt and LP.leaveAt > GetTime(), "the customer is in the group: the leave is planned")
+        LP.CancelLeave()
+    end)
+end)
 T("live checks: the result is handed back (one chat message with the test result)", function()
     local keepAfter = LP.After
     local function Fake(shown) return setmetatable({ Hide = function() end, IsShown = function() return shown end }, { __index = function() return function() end end }) end
