@@ -2997,6 +2997,24 @@ T("simulation: a trade without a tip plans the leave, only with a customer in th
         LP.CancelLeave()
     end)
 end)
+T("leaving: in the test mode you count as one, as outside of a group the game reports 0", function()
+    Sandbox(nil, function()
+        LP.InGroup = function() return false end
+        LP.GroupCount = function() return 0 end   -- the real client says 0 when you are not in a group
+        LP.simGroup = {}
+        falsy(LP.OthersInGroup(), "nobody")
+        LP.simGroup = { "Anna" }
+        falsy(LP.OthersInGroup(), "you and one simulated customer: nobody else")
+        LP.simGroup = { "Anna", "Bert" }
+        truthy(LP.OthersInGroup(), "you and two simulated customers: others are in the group")
+        LP.InGroup = function() return true end
+        LP.simGroup = {}
+        LP.GroupCount = function() return 2 end
+        falsy(LP.OthersInGroup(), "a real group of two")
+        LP.GroupCount = function() return 3 end
+        truthy(LP.OthersInGroup(), "a real group of three")
+    end)
+end)
 T("leaving: the planned leave happens only when nobody but the customer is in the group", function()
     Sandbox(nil, function(db)
         Real(function(sent)
@@ -3011,6 +3029,7 @@ T("leaving: the planned leave happens only when nobody but the customer is in th
             sent.leaves = 0
             sent.whispers = {}
             r.thanked = false
+            LP.InGroup = function() return true end
             LP.GroupCount = function() return 3 end
             truthy(LP.OthersInGroup(), "a third person")
             LP.leaveAt = GetTime() + 5

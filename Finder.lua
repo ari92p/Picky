@@ -620,7 +620,10 @@ function LP.ScheduleLeave(delay)
 end
 -- More than you and one customer in the group: leaving would take the others out with you
 function LP.OthersInGroup()
-    return LP.GroupCount() + #LP.simGroup > 2   -- (the players of the Test tab simulation count too)
+    -- in a real group the game counts you too; outside of one (the Test tab simulation) it says 0, so you count as 1.
+    -- The players of the Test tab simulation count as members.
+    local n = LP.InGroup() and LP.GroupCount() or 1
+    return n + #LP.simGroup > 2
 end
 -- The planned leave: only when nobody but the customer is in the group. Otherwise the customer is thanked and Picky stays.
 function LP.AutoLeave()
