@@ -828,7 +828,7 @@ local function BuildSettings(p)
 
     Section(L["Duty"])
     Check(L["Invite players automatically"], "finder", "autoInvite")
-    Check(L["Only one customer at a time (queue)"], "finder", "onlyWhenFree")
+    Check(L["Invite one customer, the others wait"], "finder", "onlyWhenFree")
     Check(L["Also invite when no box is mentioned"], "finder", "inviteUnknown")
     Check(L["Accept invites automatically"], "finder", "autoAccept")
     Check(L["Reply to whispers that need a higher skill"], "finder", "tooHighReply")
