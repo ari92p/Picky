@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.7
+- Added: a "Report a problem" button in the settings (section Troubleshooting) that opens the report, like `/picky report` (also `bug`, `debug`, `log`): one copyable text with version, client, settings (own texts only as "default" or "own text"), loaded addons, state, the last orders, the history and the black box. Names become P1, P2 ..., your own name ME.
+- Added: the black box: Picky always keeps the last 400 log lines (also with test mode and live log off), plus chat near misses and blocked actions. The last 150 survive a /reload or logout.
+- Fixed: the macro of the trade slot click area used `/run ClickTargetTradeButton(7)`; it is now `/click TradeRecipientItem7ItemButton`.
+- Changed: from this version on the changelog window has English texts only (also on a German client).
+- Tools: tests for the report, the black box and the macro; the test runner knows an addon list.
+
 ## 1.5.6
 - Changed: own words need only 2 letters (before: 3), for city names like UC and TB. A word of two letters is only found as a whole word, never at the start of a longer one ("tbc", "ucky").
 - Fixed: in the Words window the sentence test did not update when an own word was removed or a built-in word switched off.

@@ -1039,11 +1039,25 @@ local function BuildSettings(p)
 
     -- Reset: its own section at the very end. A click asks, a second click within 4 seconds does it.
     -- Each button is as wide as the longer of its two texts (the question is longer than the name in some languages).
+    Section(L["Troubleshooting"])
+    do   -- the bug report (the same as /picky report): the text above the button
+        local hint = FS(child, "GameFontHighlightSmall", L["Found a bug? Something broken? Click the button and send the report it shows to the author."])
+        hint:SetWidth(340)
+        hint:SetJustifyH("LEFT")
+        hint:SetPoint("TOPLEFT", 6, y)
+        local h = hint.GetStringHeight and hint:GetStringHeight()
+        y = y - (type(h) == "number" and h > 0 and h or 14) - 8
+        local rb = CreateFrame("Button", nil, child, "UIPanelButtonTemplate")
+        rb:SetSize(200, 24)
+        rb:SetPoint("TOPLEFT", 4, y)
+        rb:SetText(L["Report a problem"])
+        rb:SetScript("OnClick", function() if LP.ShowReport then LP.ShowReport() end end)
+        y = y - 26
+    end
     Section(L["Reset"])
     local function ResetButton(label, action)
         local b = CreateFrame("Button", nil, child, "UIPanelButtonTemplate")
         b:SetHeight(24)
-        b:SetPoint("TOPLEFT", 4, y)
         local ask = L["Really? Click again"]
         local fs = b.GetFontString and b:GetFontString()
         local w = 160
@@ -1068,11 +1082,20 @@ local function BuildSettings(p)
                 LP.After(4, function() if armed and GetTime() - armed >= 4 then armed = nil self:SetText(label) end end)
             end
         end)
-        y = y - 30
         return b
     end
-    ResetButton(L["Reset settings"], function() LP.ResetSettings() end)
-    ResetButton(L["Reset statistics"], function() LP.ResetStats() end)
+    -- the two buttons side by side (one below the other when they would not fit into the width)
+    local r1 = ResetButton(L["Reset settings"], function() LP.ResetSettings() end)
+    local r2 = ResetButton(L["Reset statistics"], function() LP.ResetStats() end)
+    r1:SetPoint("TOPLEFT", 4, y)
+    local w1, w2 = r1:GetWidth(), r2:GetWidth()
+    if type(w1) == "number" and type(w2) == "number" and w1 + w2 + 6 > 358 then
+        r2:SetPoint("TOPLEFT", 4, y - 30)
+        y = y - 60
+    else
+        r2:SetPoint("LEFT", r1, "RIGHT", 6, 0)
+        y = y - 30
+    end
 
     child:SetHeight(-y + 20)
 end
@@ -1380,7 +1403,13 @@ local function BuildDev(p)
             tostring(TooltipDataProcessor ~= nil), tostring(FlashClientIcon ~= nil))
     end
 
-    Btn("Run self tests", 110, 0, -46, function() Capture(function() LP.RunTests() end) end)
+    -- The result of the self tests comes late (the live checks need 3 seconds, long after Capture has given LP.Print back): the tests
+    -- hand it over through LP.OnTestsShown, so the output shows exactly what the chat shows.
+    LP.OnTestsShown = function(lines) for _, l in ipairs(lines) do Out(l) end end
+    Btn("Run self tests", 110, 0, -46, function()
+        local ok, err = pcall(LP.RunTests)
+        if not ok then Out("|cffff5959error:|r " .. tostring(err)) end
+    end)
     Btn("Inspect hover (3 s)", 130, 114, -46, function()
         Out("inspecting what is under the mouse in 3 s ...")
         LP.After(3, function() Capture(function() LP.InspectHover() end) end)

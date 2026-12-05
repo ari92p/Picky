@@ -2763,7 +2763,10 @@ T("blocked action report: after the fight the report is printed (nothing stays p
     end)
 end)
 T("blocked action report: the self tests leave no block record in the saved data", function()
-    eq(LP.db.lastBlock, nil, "a block record is left in the saved data (a test wrote it)")
+    -- (a real record of the player from a real fight may exist: only one that a test wrote counts)
+    local b = LP.db.lastBlock
+    local f = b and tostring(b.func) or ""
+    falsy(f == "CastSpellByName()" or f == "MainActionBar:SetPointBase()" or f == "SomeButton:SetAttribute()", "a block record is left in the saved data (a test wrote it): " .. f)
 end)
 T("diagnosis output: goes to the chat and, on request out of combat, into a copyable box; in combat only to the chat", function()
     local keepShow, keepReport, keepPrint = LP.ShowCopy, LP.lastReport, LP.Print
@@ -3525,12 +3528,12 @@ T("news: the texts are complete and the newest entry is not older than the versi
         truthy(LP.VersionNumber(e.version), "a version: " .. tostring(e.version))
         local total = 0
         for _, cat in ipairs({ "new", "changed", "fixed" }) do
-            local en, de = e.en[cat] or {}, e.de[cat] or {}
-            eq(#de, #en, e.version .. ": " .. cat .. ": as many German points as English ones")
+            local en, de = e.en[cat] or {}, e.de and (e.de[cat] or {}) or nil   -- (from 1.5.7 on an entry has English only)
+            if de then eq(#de, #en, e.version .. ": " .. cat .. ": as many German points as English ones") end
             total = total + #en
             for i, item in ipairs(en) do
                 truthy(type(item) == "string" and #item > 10 and #item <= 240, e.version .. ": " .. cat .. " English point " .. i)
-                truthy(type(de[i]) == "string" and #de[i] > 10 and #de[i] <= 260, e.version .. ": " .. cat .. " German point " .. i)
+                if de then truthy(type(de[i]) == "string" and #de[i] > 10 and #de[i] <= 260, e.version .. ": " .. cat .. " German point " .. i) end
             end
         end
         truthy(total >= 1 and total <= 14, e.version .. ": not too many points in all (it should be read), not " .. total)
@@ -3549,7 +3552,7 @@ T("news: version numbers and the lines in the language of the game", function()
     eq(LP.VersionNumber(nil), nil, "nothing")
     local e = LP.NEWS[1]
     local withFixed = e   -- the newest entry that has a "Fixed" list (the newest one may have none)
-    for _, x in ipairs(LP.NEWS) do if #(x.en.fixed or {}) > 0 then withFixed = x break end end
+    for _, x in ipairs(LP.NEWS) do if x.de and #(x.en.fixed or {}) > 0 then withFixed = x break end end   -- (one with both languages)
     eq(LP.NewsEntry(e.version), e, "found by version")
     eq(LP.NewsEntry("0.0.1"), nil, "unknown version")
     eq(LP.NewsEntryToShow(e.version), e, "this version has an entry")
@@ -3559,13 +3562,19 @@ T("news: version numbers and the lines in the language of the game", function()
     eq(#LP.NewsLines(nil), 0, "no entry: no lines")
     local keep = LP.db.lang
     LP.SetLanguage("de")
-    eq(LP.NewsLines(e), e.de, "German")
+    eq(LP.NewsLines(withFixed), withFixed.de, "German")
+    eq(LP.NewsLines(e), e.de or e.en, "an entry without German texts shows the English ones")
+    table.insert(LP.NEWS, 1, { version = "9.0.1", en = { new = { "English only point that is long enough." }, changed = {}, fixed = {} } })
+    truthy(LP.NewsText():find("English only point that is long enough.", 1, true), "an English-only entry in the German window")
+    table.remove(LP.NEWS, 1)
+    table.insert(LP.NEWS, 1, withFixed)
     truthy(LP.NewsText():find(withFixed.de.fixed[1], 1, true), "the window text has the German point")
+    table.remove(LP.NEWS, 1)
     truthy(LP.NewsText():find(LP.L["Fixed"], 1, true), "and the heading of the list")
     LP.SetLanguage("en")
     eq(LP.NewsLines(e), e.en, "English")
-    truthy(LP.NewsText():find(withFixed.en.fixed[1], 1, true), "the window text has the English point")
-    truthy(LP.NewsText():find(withFixed.en.fixed[1] .. "\n\n", 1, true), "with a blank line after it")
+    truthy(LP.NewsText():find(e.en.new[1] or e.en.fixed[1], 1, true), "the window text has the English point")
+    truthy(LP.NewsText():find(e.en.fixed[1] .. "\n\n", 1, true), "with a blank line after it")
     local text = LP.NewsText()
     truthy(text:find("Neu", 1, true) == nil, "English: no German heading")
     local noFixed = { version = "9.0.0", en = { new = { "A sentence that is long enough." }, changed = {}, fixed = {} }, de = {} }
@@ -4739,6 +4748,12 @@ T("black box: developer lines stay out, except the chat near misses and the bloc
         eq(#LP.blackbox, 2, "the chat near miss and the block are wanted")
     end)
 end)
+T("black box: the lines of the self tests themselves stay out (they are no events of real use)", function()
+    WithBox(function()
+        LP.Debug("test", "%d/%d tests passed", 580, 580)
+        eq(#LP.blackbox, 0, "a self test line was kept")
+    end)
+end)
 T("black box: keeps the last 400 lines only", function()
     WithBox(function()
         for i = 1, 450 do LP.Debug("group", "line number %d", i) end
@@ -4771,7 +4786,7 @@ T("black box: the end of it is saved on logout and starts the next session behin
 end)
 T("report: names become P1, P2 (the same player the same one), whole words only, your own name ME", function()
     local names = { { text = "Bobby", key = "bobby" }, { text = "Bobby-Mirage", key = "bobby" }, { text = "Alice", key = "alice" }, { text = "Bob", key = "bob" } }
-    local out = LP.Anonymize("Bobby-Mirage wrote, Bobby asked, Alice and Bob, Bobsled, Tester, xAlice", names)
+    local out = LP.Anonymize("Bobby-Mirage wrote, Bobby asked, Alice and Bob, Bobsled, " .. UnitName("player") .. ", xAlice", names)
     local a, b = out:match("^(P%d+) wrote, (P%d+) asked")
     truthy(a and a == b, "the same player has two labels: " .. out)
     truthy(out:find("and P%d+, Bobsled, ME, xAlice"), "whole words only, own name: " .. out)
@@ -4836,7 +4851,10 @@ T("report: lists the loaded addons, rounds decimals, says how old the last block
             truthy(text:find("angle=-28.2", 1, true), "the rounded number")
             truthy(text:find("(3 day(s) ago)", 1, true), "the age of the block")
             truthy(text:find("estimated no)", 1, true), "estimated is yes/no")
-            truthy(LP.BuildReport():find("loaded addons: 2 | Alpha, Beta", 1, true), "the real list: sorted, only the loaded ones")
+            truthy(LP.BuildReport():find("loaded addons: %d+ | .*Picky"), "the real list names the loaded addons (Picky itself is one)")
+            if C_AddOns.GetAddOnInfo(1) == "Zeta" then   -- (the test runner's addon list: Zeta is not loaded, Picky and Beta are)
+                truthy(LP.BuildReport():find("loaded addons: 2 | Beta, Picky", 1, true), "sorted, and only the loaded ones")
+            end
             WithGame({ LoadedAddons = function() return nil end }, function() text = LP.BuildReport() end)
             truthy(text:find("loaded addons: unknown", 1, true), "an unknown list")
         end)
@@ -4848,4 +4866,19 @@ T("trade slot click area: the macro has no /run or /script (the game warns about
     local m = LP.TradePickMacro()
     falsy(m:find("/run", 1, true) or m:find("/script", 1, true), "a script command in the macro: " .. m)
     truthy(m:find("^/cast " .. LP.PickName():gsub("%p", "%%%0") .. "\n/click TradeRecipientItem7ItemButton$"), "the macro: " .. m)
+end)
+T("default texts: they follow the language when it changes (the language override of the Developer tab)", function()
+    local keep = LP.db.lang
+    local ok, err = pcall(function()
+        LP.SetLanguage("en")
+        eq(LP.defaults.finder.thanksNoTipText, "Enjoy the contents! :)", "English")
+        eq(LP.defaults.finder.welcomeText, LP.L["default.welcome"], "the greeting")
+        LP.SetLanguage("de")
+        eq(LP.defaults.finder.thanksNoTipText, "Viel Spaß mit dem Inhalt! :)", "German")
+        eq(LP.defaults.finder.thanksText, LP.L["default.thanks"], "the thank-you")
+        eq(LP.defaults.finder.tooHighText, LP.L["default.toohigh"], "the reply for a box that is too high")
+        eq(LP.defaults.ad.text, LP.L["default.ad"], "the announcement")
+    end)
+    LP.SetLanguage(keep)
+    if not ok then error(err, 0) end
 end)

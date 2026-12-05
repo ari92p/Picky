@@ -5,6 +5,17 @@ local ADDON, LP = ...
 
 -- Per version, per language: three lists, "new", "changed", "fixed"; every point is one sentence for the player.
 LP.NEWS = {
+    { version = "1.5.7",   -- (from here on only English: the window shows it on a German client too)
+      en = {
+        new = {
+          "New \"Report a problem\" button in the settings (or /picky report): a text to copy and send to the author when something goes wrong. Player names become P1, P2 ... and your own message texts are left out.",
+        },
+        changed = {},
+        fixed = {
+          "Picking a box in the trade window no longer uses a script command (/run). The game can warn \"attempting to run a custom script\" about those.",
+        },
+      },
+    },
     { version = "1.5.6",
       en = {
         new = {

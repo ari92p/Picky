@@ -1271,12 +1271,15 @@ function LP.RunTests(opts)
         local live = ""
         if liveBad then live = #liveBad == 0 and ", live checks passed" or (", " .. #liveBad .. " live check(s) failed") end
         local bad = failed > 0 or (liveBad and #liveBad > 0)
-        LP.Print((bad and "|cffff5959" or "|cff4de88a") .. head .. live .. "|r")
+        local lines = { (bad and "|cffff5959" or "|cff4de88a") .. head .. live .. "|r" }
         for _, o in ipairs(out) do
             local color = o[1] == "fail" and "|cffff5959FAIL|r" or "|cffffd100WARN|r"
-            LP.Print(("%s %s - %s"):format(color, o[2], o[3]))
+            lines[#lines + 1] = ("%s %s - %s"):format(color, o[2], o[3])
         end
-        for _, m in ipairs(liveBad or {}) do LP.Print("|cffff5959FAIL|r live check - " .. m) end
+        for _, m in ipairs(liveBad or {}) do lines[#lines + 1] = "|cffff5959FAIL|r live check - " .. m end
+        for _, l in ipairs(lines) do LP.Print(l) end
+        -- The result comes late (live checks): the Developer output cannot rely on catching LP.Print during the call, so it listens here
+        if LP.OnTestsShown then LP.OnTestsShown(lines) end
     end
     if LP.LiveChecks then LP.LiveChecks(Show) else Show(nil) end
     return LP.lastTests

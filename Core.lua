@@ -172,6 +172,13 @@ LP.defaults = {
     off = {},            -- test switches (Developer tab): parts of Picky that are switched off to find the cause of blocked actions (tooltip, area, count, box)
 }
 
+-- The default texts are made when the file loads; the language override of the Developer tab changes the language later: they follow it
+LP.OnLanguage(function()
+    local f, ad = LP.defaults.finder, LP.defaults.ad
+    f.welcomeText, f.thanksText, f.thanksNoTipText, f.tooHighText = L["default.welcome"], L["default.thanks"], L["default.thanksNoTip"], L["default.toohigh"]
+    ad.text = L["default.ad"]
+end)
+
 local function Merge(dst, src)
     for k, v in pairs(src) do
         if type(v) == "table" then
@@ -375,7 +382,7 @@ function LP.SeedBlackbox(db)
     LP.blackbox[#LP.blackbox + 1] = "-------- reload or new login --------"
 end
 local function Log(dev, cat, fmt, ...)
-    local keep = not LP.selfTesting and (not dev or BOX_DEV_CATS[cat])
+    local keep = not LP.selfTesting and cat ~= "test" and (not dev or BOX_DEV_CATS[cat])
     local wanted
     if dev then wanted = LP.db and LP.db.dev else wanted = LP.db and (LP.db.debug or LP.db.logLive) end
     if not wanted and not keep then return end
