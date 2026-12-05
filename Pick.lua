@@ -299,6 +299,12 @@ local function RightClickBusy()
     return false
 end
 
+-- The macro for the trade slot: pick, then click the slot's button. It must NOT use /run or /script: the game asks the player "attempting to run
+-- a custom script" for those (a 1.5.6 player reported that). /click is a normal macro command and presses the same button.
+function LP.TradePickMacro()
+    return "/cast " .. LP.PickName() .. "\n/click TradeRecipientItem7ItemButton"
+end
+
 local function CheckOverlayRaw(focus)
     if LP.Game.InCombat() or not LP.db or not LP.IsRogue() then return end
     if LP.Off("area") then HideOverlay() return end
@@ -323,7 +329,7 @@ local function CheckOverlayRaw(focus)
             if not PlaceOverlay(focus) then HideOverlay() return end
             overlay:SetFrameLevel(focus:GetFrameLevel() + 5)
             overlay:SetAttribute("type", "macro")
-            overlay:SetAttribute("macrotext", "/cast " .. LP.PickName() .. "\n/run ClickTargetTradeButton(7)")
+            overlay:SetAttribute("macrotext", LP.TradePickMacro())
             overlay:SetAttribute("spell", nil)
             overlay:SetAttribute("target-bag", nil)
             overlay:SetAttribute("target-slot", nil)

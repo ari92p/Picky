@@ -18,6 +18,7 @@ Words.lua
 Pick.lua
 Finder.lua
 State.lua
+Report.lua
 Toast.lua
 UI.lua
 WordsUI.lua

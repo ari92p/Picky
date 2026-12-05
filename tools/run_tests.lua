@@ -178,7 +178,8 @@ C_ChatInfo = { SendChatMessage = function() end }
 C_Container = { GetContainerNumSlots = function() return 16 end, GetContainerItemID = function() return nil end, GetContainerItemLink = function() return nil end,
     GetContainerItemInfo = function() return nil end, UseContainerItem = function() end }
 C_PartyInfo = { InviteUnit = function() end, LeaveParty = function() end }
-C_AddOns = { GetAddOnMetadata = function(_, field) if field == "Version" then return "test" end end, IsAddOnLoaded = function() return false end }
+C_AddOns = { GetAddOnMetadata = function(_, field) if field == "Version" then return "test" end end, IsAddOnLoaded = function(a) return a == 2 or a == 3 end,
+    GetNumAddOns = function() return 3 end, GetAddOnInfo = function(i) return ({ "Zeta", "Alpha", "Beta" })[i] end }   -- (loaded: Alpha, Beta)
 C_Item = { RequestLoadItemDataByID = function() end }
 C_Spell = nil
 C_TooltipInfo = nil

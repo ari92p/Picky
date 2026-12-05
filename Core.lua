@@ -17,6 +17,20 @@ LP.Game = {
     -- The client hands out "secret" values (chat texts, numbers) in some situations; code that is tainted cannot read them
     -- ("attempt to index local 'msg' (a secret string value ...)"). Everything that reads event texts asks this first and skips a secret one.
     IsSecret = function(v) return issecretvalue and issecretvalue(v) and true or false end,
+    LoadedAddons = function()   -- the names of the loaded addons (for /picky report); nil when the client cannot tell
+        local num = (C_AddOns and C_AddOns.GetNumAddOns) or GetNumAddOns
+        local info = (C_AddOns and C_AddOns.GetAddOnInfo) or GetAddOnInfo
+        local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+        if not (num and info and loaded) then return nil end
+        local list = {}
+        for i = 1, num() do
+            local name = info(i)
+            if type(name) == "table" then name = name.name end
+            if name and loaded(i) then list[#list + 1] = tostring(name) end
+        end
+        table.sort(list)
+        return list
+    end,
     Stealthed = function() return IsStealthed and IsStealthed() and true or false end,   -- (only for the diagnosis of blocked actions)
     InLockdown = function() return InCombatLockdown and InCombatLockdown() and true or false end,   -- protected frames are locked
     Fighting = function() return UnitAffectingCombat and UnitAffectingCombat("player") and true or false end,   -- simply "in a fight"
@@ -339,12 +353,32 @@ local DEBUG_MAX = 3000   -- a full self test writes several hundred lines
 --    Written only while the Developer tab is on (/picky dev), and never shown in the Test tab.
 LP.devLog = {}
 local DEV_CATS = { skill = true, ui = true, blocked = true }
+-- The black box: the last BOX_MAX lines are ALWAYS kept (also with test mode and the live log off), so that "/picky report" has something to show
+-- when a player reports a problem afterwards. Plain text without colour codes. Developer-only categories stay out, except the chat near misses
+-- and the blocked actions. Not written while the self tests run. The tail is saved on /reload and logout (PickyDB.savedBlackbox).
+LP.blackbox = {}
+local BOX_MAX = 400
+local BOX_DEV_CATS = { chat = true, blocked = true }
+-- Names the player met (chat senders): "/picky report" replaces them with P1, P2 ... (short names, bounded)
+LP.reportNames = {}
+local reportNameCount = 0
+function LP.NoteName(name)
+    if type(name) ~= "string" or name == "" or LP.reportNames[name] then return end
+    if reportNameCount >= 500 then LP.reportNames, reportNameCount = {}, 0 end
+    LP.reportNames[name] = true
+    reportNameCount = reportNameCount + 1
+end
+-- The black box of the session before (saved on reload or logout) starts the new one, with a marker line between the two
+function LP.SeedBlackbox(db)
+    if type(db.savedBlackbox) ~= "table" or #db.savedBlackbox == 0 then return end
+    for _, l in ipairs(db.savedBlackbox) do LP.blackbox[#LP.blackbox + 1] = tostring(l) end
+    LP.blackbox[#LP.blackbox + 1] = "-------- reload or new login --------"
+end
 local function Log(dev, cat, fmt, ...)
-    if dev then
-        if not (LP.db and LP.db.dev) then return end
-    elseif not (LP.db and (LP.db.debug or LP.db.logLive)) then
-        return
-    end
+    local keep = not LP.selfTesting and (not dev or BOX_DEV_CATS[cat])
+    local wanted
+    if dev then wanted = LP.db and LP.db.dev else wanted = LP.db and (LP.db.debug or LP.db.logLive) end
+    if not wanted and not keep then return end
     local n = select("#", ...)
     local args = { ... }
     for i = 1, n do
@@ -357,6 +391,12 @@ local function Log(dev, cat, fmt, ...)
     local nowT = GetTime()
     if key == LP.lastDebugKey and nowT - (LP.lastDebugT or 0) < 1 then return end
     LP.lastDebugKey, LP.lastDebugT = key, nowT
+    if keep then
+        local box = LP.blackbox
+        box[#box + 1] = ("%s [%s] %s"):format(date("%H:%M:%S"), cat, (msg:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
+        if #box > BOX_MAX then table.remove(box, 1) end
+    end
+    if not wanted then return end
     local line = ("%s |cff9aa0ad[%s]|r %s"):format(date("%H:%M:%S"), cat, msg)
     local log = dev and LP.devLog or LP.debugLog
     log[#log + 1] = line
@@ -926,6 +966,7 @@ LP.On("ADDON_LOADED", function(_, name)
         if PickyDB.finder.leaveDelay == 10 then PickyDB.finder.leaveDelay = 5 end
     end
     LP.db = PickyDB
+    LP.SeedBlackbox(PickyDB)
     LP.MergeChars()   -- 1.0.17 stored data per character: merge it back
     if LP.LoadOrders then LP.LoadOrders() end   -- load the saved orders (Finder.lua)
     if LP.RebuildWords then LP.RebuildWords() end   -- own chat words (Words.lua; the language hook above has done it already, this does not depend on that)
@@ -989,6 +1030,9 @@ LP.On("PLAYER_LOGOUT", function()
     local feed = {}
     for i, e in ipairs(LP.feed or {}) do feed[i] = Clean(e.clock .. " [" .. e.kind .. "] " .. e.text) end
     LP.db.savedFeed = feed
+    local box, from = {}, math.max(1, #LP.blackbox - 149)
+    for i = from, #LP.blackbox do box[#box + 1] = LP.blackbox[i] end
+    LP.db.savedBlackbox = box
 end)
 -- Slash ---------------------------------------------------------------------------
 -- Skill diagnostics (Developer tab button)
@@ -1121,11 +1165,13 @@ SlashCmdList["PICKY"] = function(msg)
     elseif cmd == "filter" or cmd == "words" or cmd == "wörter" then   -- the words the chat detection looks for
         if LP.SleepsNow() then return end
         if LP.ShowWords then LP.ShowWords() end
+    elseif cmd == "report" or cmd == "bug" or cmd == "debug" or cmd == "log" then   -- for players with a problem: one text to copy and send
+        if LP.ShowReport then LP.ShowReport() end
     elseif cmd == "dev" then
         LP.db.dev = not LP.db.dev
         LP.Print("Developer tab: " .. (LP.db.dev and "ON" or "OFF"))
         if LP.RefreshDevTab then LP.RefreshDevTab() end
     else
-        LP.Print("/picky | /picky duty | /picky stats | /picky filter")
+        LP.Print("/picky | /picky duty | /picky stats | /picky filter | /picky report")
     end
 end

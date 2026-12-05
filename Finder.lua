@@ -359,6 +359,7 @@ function LP.OnChat(event, msg, sender, sim, chanString, baseName)
         return
     end
     if not name then return end
+    LP.NoteName(name)
     if LP.IsIgnored(name) then
         LP.Debug("chat", "ignored sender %s", name)
         return

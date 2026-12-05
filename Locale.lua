@@ -344,6 +344,7 @@ local DE = {
     ["Request words"] = "Anfrage-Wörter",
     ["Ignore: Words"] = "Ignor.: Wörter",
     ["Ignore: Ads"] = "Ignor.: Werbung",
+    ["The report is in the box. Press Ctrl+C to copy it."] = "Der Bericht steht im Fenster. Mit Strg+C kopieren.",
     ["Boxes"] = "Kisten",
     ["Words for the rogue you are looking for: rogue, rogues ..."] = "Wörter für den gesuchten Schurken: rogue, schurke ...",
     ["Words for the box or the lock: chest, lockbox, junkbox ..."] = "Wörter für die Kiste oder das Schloss: chest, lockbox, kiste, truhe ...",

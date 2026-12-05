@@ -1092,7 +1092,7 @@ T("live: bag scan works", function()
 end)
 
 -- Leak detector: a test must leave everything as it found it (saved data, shared state, replaced globals) ------------------------------------
-local VOLATILE_DB = { savedLog = true, savedFeed = true, itemNames = true }   -- the addon changes these by itself
+local VOLATILE_DB = { savedLog = true, savedFeed = true, savedDevLog = true, savedBlackbox = true, itemNames = true }   -- the addon changes these by itself
 local LP_FIELDS = { "requests", "pending", "partner", "partnerSim", "pickedForPartner", "waitTradeClose", "forceDry", "InGroup", "GroupCount",
     "IsRogue", "PickLockKnown", "ReadSkillList", "skill", "skillEstimated", "skillNotLearned", "skillBase", "skillBonus", "skillMax",
     "skillSource", "feed", "recentMsgs", "lastAd", "lastAdSeen", "leaveAt", "leaveToken", "lastInviter", "quoteIndex",

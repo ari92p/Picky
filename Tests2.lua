@@ -4701,3 +4701,151 @@ T("blocked action report: a long list of tainted values is cut after 12 names", 
         if not ok then error(err, 0) end
     end)
 end)
+
+-- /picky report: the black box, the anonymised text -----------------------------------------------------------------------------------------
+local function WithBox(fn)   -- a fresh black box that the test may fill; the real one and the flags come back afterwards
+    local keepBox, keepSelf, keepNames = LP.blackbox, LP.selfTesting, LP.reportNames
+    local keepKey, keepT = LP.lastDebugKey, LP.lastDebugT
+    LP.blackbox, LP.reportNames, LP.selfTesting = {}, {}, false
+    local ok, err = pcall(fn)
+    LP.blackbox, LP.reportNames, LP.selfTesting = keepBox, keepNames, keepSelf
+    LP.lastDebugKey, LP.lastDebugT = keepKey, keepT
+    if not ok then error(err, 0) end
+end
+T("black box: Picky always remembers its log lines (test mode and live log off), without colour codes", function()
+    WithBox(function()
+        local d1, d2 = LP.db.debug, LP.db.logLive
+        LP.db.debug, LP.db.logLive = false, false
+        LP.Debug("chat", "request from %s: |cff00ff00need|r", "Bobby")
+        LP.db.debug, LP.db.logLive = d1, d2
+        eq(#LP.blackbox, 1, "the line was not kept")
+        truthy(LP.blackbox[1]:find("[chat] request from Bobby: need", 1, true), "the line: " .. tostring(LP.blackbox[1]))
+        truthy(LP.blackbox[1]:match("^%d%d:%d%d:%d%d "), "the time is missing")
+    end)
+end)
+T("black box: nothing is written while the self tests run", function()
+    WithBox(function()
+        LP.selfTesting = true
+        LP.Debug("chat", "request from %s", "Bobby")
+        eq(#LP.blackbox, 0, "a line was kept during a self test")
+    end)
+end)
+T("black box: developer lines stay out, except the chat near misses and the blocked actions", function()
+    WithBox(function()
+        LP.DevDebug("skill", "gear scan %d", 1)
+        eq(#LP.blackbox, 0, "a developer-only line was kept")
+        LP.DevDebug("chat", "no request from %s", "Bobby")
+        LP.DevDebug("blocked", "something %d", 2)
+        eq(#LP.blackbox, 2, "the chat near miss and the block are wanted")
+    end)
+end)
+T("black box: keeps the last 400 lines only", function()
+    WithBox(function()
+        for i = 1, 450 do LP.Debug("group", "line number %d", i) end
+        eq(#LP.blackbox, 400, "the size")
+        truthy(LP.blackbox[1]:find("line number 51", 1, true), "the oldest lines are not dropped: " .. LP.blackbox[1])
+        truthy(LP.blackbox[400]:find("line number 450", 1, true), "the newest line is missing")
+    end)
+end)
+T("black box: the end of it is saved on logout and starts the next session behind a marker", function()
+    WithBox(function()
+        local keepSaved = LP.db.savedBlackbox
+        for i = 1, 200 do LP.blackbox[i] = "line " .. i end
+        LP.Dispatch("PLAYER_LOGOUT")
+        eq(#LP.db.savedBlackbox, 150, "the last 150 lines are saved")
+        eq(LP.db.savedBlackbox[150], "line 200", "the newest line")
+        eq(LP.db.savedBlackbox[1], "line 51", "the oldest saved line")
+        LP.blackbox = {}
+        LP.SeedBlackbox(LP.db)
+        eq(#LP.blackbox, 151, "150 lines and a marker")
+        truthy(LP.blackbox[151]:find("reload or new login", 1, true), "the marker")
+        LP.blackbox = {}
+        LP.db.savedBlackbox = nil
+        LP.SeedBlackbox(LP.db)
+        eq(#LP.blackbox, 0, "nothing saved, nothing seeded")
+        LP.db.savedBlackbox = {}
+        LP.SeedBlackbox(LP.db)
+        eq(#LP.blackbox, 0, "an empty saved list gives no marker")
+        LP.db.savedBlackbox = keepSaved
+    end)
+end)
+T("report: names become P1, P2 (the same player the same one), whole words only, your own name ME", function()
+    local names = { { text = "Bobby", key = "bobby" }, { text = "Bobby-Mirage", key = "bobby" }, { text = "Alice", key = "alice" }, { text = "Bob", key = "bob" } }
+    local out = LP.Anonymize("Bobby-Mirage wrote, Bobby asked, Alice and Bob, Bobsled, Tester, xAlice", names)
+    local a, b = out:match("^(P%d+) wrote, (P%d+) asked")
+    truthy(a and a == b, "the same player has two labels: " .. out)
+    truthy(out:find("and P%d+, Bobsled, ME, xAlice"), "whole words only, own name: " .. out)
+    local alice, bob = out:match("(P%d+) and (P%d+),")
+    truthy(alice ~= bob and alice ~= a and bob ~= a, "different players must have different labels: " .. out)
+    falsy(out:find("Bobby", 1, true), "a name is left: " .. out)
+end)
+T("report: the text has version, settings, state, orders, history and the black box; no names, no own message texts", function()
+    WithBox(function()
+        local keepOrders, keepRequests, keepWelcome = LP.db.orders, LP.requests, LP.db.finder.welcomeText
+        LP.db.finder.welcomeText = "SECRETWELCOME"
+        LP.requests = {}
+        LP.db.orders = { { name = "Zelda", status = "done", req = 50, label = "Box", stamp = 1700000000 } }
+        LP.Debug("chat", "request from %s (%s): need=%s", "Zelda", "CHAT_MSG_SAY", 50)
+        LP.NoteName("Yorick")
+        LP.Debug("chat", "ignored sender %s", "Yorick")
+        local ok, text = pcall(LP.BuildReport)
+        LP.db.finder.welcomeText, LP.db.orders, LP.requests = keepWelcome, keepOrders, keepRequests
+        if not ok then error(text, 0) end
+        for _, part in ipairs({ "Picky " .. tostring(LP.version), "-- settings", "finder:", "-- state", "-- last orders", "-- history", "-- black box",
+                "request from P", "ignored sender P", "welcomeText=own text" }) do
+            truthy(text:find(part, 1, true), "the report lacks '" .. part .. "'")
+        end
+        falsy(text:find("Zelda", 1, true), "a name from the orders is in it")
+        falsy(text:find("Yorick", 1, true), "a name from the chat is in it")
+        falsy(text:find("SECRETWELCOME", 1, true), "an own message text is in it")
+    end)
+end)
+T("report: an empty black box says what to do", function()
+    WithBox(function()
+        truthy(LP.BuildReport():find("repeat the problem", 1, true) or LP.BuildReport():find("Repeat the problem", 1, true), "no hint")
+    end)
+end)
+T("report: /picky report opens the copy box out of combat, and only tells in combat", function()
+    local keepShow, keepReport, keepPrint = LP.ShowCopy, LP.lastReport, LP.Print
+    local shown, printed = {}, {}
+    LP.ShowCopy = function(text) shown[#shown + 1] = text end
+    LP.Print = function(text) printed[#printed + 1] = text end
+    local ok, err = pcall(function()
+        SlashCmdList["PICKY"]("report")
+        eq(#shown, 1, "the copy box was not opened")
+        truthy(shown[1]:find("Picky report", 1, true), "the text")
+        eq(LP.lastReport, shown[1], "/picky copy shows the same text again")
+        InFight(function() SlashCmdList["PICKY"]("report") end)
+        eq(#shown, 1, "the box opened in combat")
+        truthy(printed[#printed]:find("in combat", 1, true), "no hint in combat")
+    end)
+    LP.ShowCopy, LP.lastReport, LP.Print = keepShow, keepReport, keepPrint
+    if not ok then error(err, 0) end
+end)
+T("report: lists the loaded addons, rounds decimals, says how old the last block is, estimated is yes/no", function()
+    WithBox(function()
+        local keepBlock, keepAngle, keepEst = LP.db.lastBlock, LP.db.ui.angle, LP.skillEstimated
+        LP.db.ui.angle = -28.159373744957
+        LP.skillEstimated = nil
+        LP.db.lastBlock = { at = date("%Y-%m-%d %H:%M:%S", time() - 3 * 86400 - 60), event = "EV", func = "FN", recent = {} }
+        local text
+        local ok, err = pcall(function()
+            WithGame({ LoadedAddons = function() return { "Bagnon", "Picky" } end }, function() text = LP.BuildReport() end)
+            truthy(text:find("loaded addons: 2 | Bagnon, Picky", 1, true), "the addon list")
+            falsy(text:find("-28.159", 1, true), "decimals are not rounded")
+            truthy(text:find("angle=-28.2", 1, true), "the rounded number")
+            truthy(text:find("(3 day(s) ago)", 1, true), "the age of the block")
+            truthy(text:find("estimated no)", 1, true), "estimated is yes/no")
+            truthy(LP.BuildReport():find("loaded addons: 2 | Alpha, Beta", 1, true), "the real list: sorted, only the loaded ones")
+            WithGame({ LoadedAddons = function() return nil end }, function() text = LP.BuildReport() end)
+            truthy(text:find("loaded addons: unknown", 1, true), "an unknown list")
+        end)
+        LP.db.lastBlock, LP.db.ui.angle, LP.skillEstimated = keepBlock, keepAngle, keepEst
+        if not ok then error(err, 0) end
+    end)
+end)
+T("trade slot click area: the macro has no /run or /script (the game warns about a custom script), it clicks the slot button", function()
+    local m = LP.TradePickMacro()
+    falsy(m:find("/run", 1, true) or m:find("/script", 1, true), "a script command in the macro: " .. m)
+    truthy(m:find("^/cast " .. LP.PickName():gsub("%p", "%%%0") .. "\n/click TradeRecipientItem7ItemButton$"), "the macro: " .. m)
+end)
