@@ -333,7 +333,7 @@ LP.RegisterLocale("es", {
     ["The chat languages are set in the chat filter window."] = "Los idiomas del chat se eligen en la ventana del filtro del chat.",
     ["Language"] = "Idioma",
     ["Automatic"] = "Automático",
-    ["Addon language: %s"] = "Idioma del addon: %s",
+    ["Addon language"] = "Idioma del addon",
     ["Chat languages (%d/%d)"] = "Idiomas del chat (%d/%d)",
     ["At least one language must stay on."] = "Al menos un idioma debe quedar activado.",
     ["Found a bug? Something broken? Click the button and send the report it shows to the author."] = "¿Has encontrado un error? ¿Algo no funciona? Pulsa el botón y envía al autor el informe que muestra.",

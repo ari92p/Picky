@@ -826,20 +826,6 @@ local function BuildSettings(p)
         y = y - 28
     end
 
-    Section(L["Duty"])
-    do   -- "Changelog" at the right edge, on the row of the heading "Duty"
-        local b = CreateFrame("Button", nil, child, "UIPanelButtonTemplate")
-        b:SetSize(130, 22)
-        b:SetPoint("TOPRIGHT", child, "TOPRIGHT", -4, y + 24 + 5)
-        b:SetText(L["Changelog"])
-        b:SetScript("OnClick", function() LP.ShowNews() end)
-    end
-    Check(L["Invite players automatically"], "finder", "autoInvite")
-    Check(L["Also invite when no box is mentioned"], "finder", "inviteUnknown")
-    Check(L["Accept invites automatically"], "finder", "autoAccept")
-    Check(L["Reply to whispers that need a higher skill"], "finder", "tooHighReply")
-    Check(L["Invite one customer, the others wait"], "finder", "onlyWhenFree")
-
     local rowY = 0   -- the row of the two menu buttons (set before each pair)
     -- Generic tick menu (channels, languages): one button, a list with a tick per source. isOn/setOn decide what a tick means.
     -- btnText: a text with (%d/%d) for the ticked and all entries, or a function that gives the text.
@@ -964,6 +950,37 @@ local function BuildSettings(p)
         end)
     end
 
+    Section(L["Duty"])
+    do   -- "Changelog" at the right edge, on the row of the heading "Duty"
+        local b = CreateFrame("Button", nil, child, "UIPanelButtonTemplate")
+        b:SetSize(130, 22)
+        b:SetPoint("TOPRIGHT", child, "TOPRIGHT", -4, y + 24 + 5)
+        b:SetText(L["Changelog"])
+        b:SetScript("OnClick", function() LP.ShowNews() end)
+        -- the language of Picky's texts: between the heading and the Changelog button
+        rowY = y + 24 + 6
+        local function UiLang() return LP.db.lang or "auto" end
+        TickMenu(84,
+            LP.UiLangSources,
+            function(k) return UiLang() == k end,
+            nil,
+            L["Addon language"],
+            { single = true, apply = function(choice)   -- the texts are built once: a new language reloads the UI
+                local pick
+                for k, v in pairs(choice) do if v then pick = k end end
+                if pick and pick ~= UiLang() then
+                    LP.db.lang = (pick ~= "auto") and pick or nil
+                    if ReloadUI then ReloadUI() end
+                end
+                return true
+            end })
+    end
+    Check(L["Invite players automatically"], "finder", "autoInvite")
+    Check(L["Also invite when no box is mentioned"], "finder", "inviteUnknown")
+    Check(L["Accept invites automatically"], "finder", "autoAccept")
+    Check(L["Reply to whispers that need a higher skill"], "finder", "tooHighReply")
+    Check(L["Invite one customer, the others wait"], "finder", "onlyWhenFree")
+
     Section(L["Chat filter"])
     do
         local hint = FS(child, "GameFontHighlightSmall", L["The words Picky looks for in chat. Look at them, add words of your language and try a sentence."])
@@ -976,31 +993,6 @@ local function BuildSettings(p)
         b:SetText(L["Chat filter..."])
         b:SetScript("OnClick", NoCombat(function() if LP.ShowWords then LP.ShowWords() end end))
         y = y - 32
-    end
-
-    Section(L["Language"])
-    do
-        local hint = FS(child, "GameFontHighlightSmall", L["Addon language: the texts of Picky. A change reloads the UI."] .. "\n" .. L["The chat languages are set in the chat filter window."])
-        hint:SetPoint("TOPLEFT", 4, y)
-        hint:SetWidth(360)
-        y = y - 40
-        rowY = y
-        local function UiLang() return LP.db.lang or "auto" end
-        TickMenu(10,
-            LP.UiLangSources,
-            function(k) return UiLang() == k end,
-            nil,
-            function() return L["Addon language: %s"]:format(LP.UiLangName(UiLang())) end,
-            { single = true, apply = function(choice)   -- the texts are built once: a new language reloads the UI
-                local pick
-                for k, v in pairs(choice) do if v then pick = k end end
-                if pick and pick ~= UiLang() then
-                    LP.db.lang = (pick ~= "auto") and pick or nil
-                    if ReloadUI then ReloadUI() end
-                end
-                return true
-            end })
-        y = y - 34
     end
 
     Section(L["Channels"])

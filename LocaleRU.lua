@@ -333,7 +333,7 @@ LP.RegisterLocale("ru", {
     ["The chat languages are set in the chat filter window."] = "Языки чата настраиваются в окне фильтра чата.",
     ["Language"] = "Язык",
     ["Automatic"] = "Автоматически",
-    ["Addon language: %s"] = "Язык аддона: %s",
+    ["Addon language"] = "Язык аддона",
     ["Chat languages (%d/%d)"] = "Языки чата (%d/%d)",
     ["At least one language must stay on."] = "Хотя бы один язык должен остаться включённым.",
     ["Found a bug? Something broken? Click the button and send the report it shows to the author."] = "Нашёл ошибку? Что-то сломалось? Нажми кнопку и отправь автору показанный отчёт.",
