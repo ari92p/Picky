@@ -326,13 +326,13 @@ local function Build()
     -- Chat languages: which languages of built-in words Picky uses (and this window lists). The ticks are a choice until "Apply".
     -- The list hangs on UIParent, so nothing of this window cuts it off.
     local langBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-    langBtn:SetSize(396, 22)
-    langBtn:SetPoint("TOPLEFT", 16, -134)   -- under the group buttons, in plain sight
+    langBtn:SetSize(260, 22)
+    langBtn:SetPoint("TOPLEFT", 16 + 132, -84 - 2 * 24)   -- the free place beside the last group button (third row)
     local langMenu = CreateFrame("Frame", nil, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     langMenu:SetClampedToScreen(true)
     langMenu:SetFrameStrata("FULLSCREEN_DIALOG")
     langMenu:SetPoint("TOPLEFT", langBtn, "BOTTOMLEFT", 0, -2)
-    langMenu:SetSize(396, 12 + #LP.WORD_LANGS * 22 + 32)
+    langMenu:SetSize(260, 12 + #LP.WORD_LANGS * 22 + 32)
     langMenu:EnableMouse(true)
     langMenu:Hide()
     if langMenu.SetBackdrop then
@@ -348,7 +348,7 @@ local function Build()
             if not row then
                 row = CreateFrame("CheckButton", nil, langMenu, "UICheckButtonTemplate")
                 row:SetSize(22, 22)
-                row:SetHitRectInsets(0, -300, 0, 0)
+                row:SetHitRectInsets(0, -200, 0, 0)
                 row:SetPoint("TOPLEFT", 6, -6 - (i - 1) * 22)
                 row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
                 row.text:SetPoint("LEFT", row, "RIGHT", 2, 0)
