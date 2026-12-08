@@ -951,21 +951,20 @@ local function BuildSettings(p)
     end
 
     Section(L["Duty"])
-    do   -- "Changelog" at the right edge, on the row of the heading "Duty"
+    do   -- a row of two buttons under the heading, in the same two columns as the other button rows: addon language, Changelog
         local b = CreateFrame("Button", nil, child, "UIPanelButtonTemplate")
-        b:SetSize(130, 22)
-        b:SetPoint("TOPRIGHT", child, "TOPRIGHT", -4, y + 24 + 5)
+        b:SetSize(178, 24)
+        b:SetPoint("TOPLEFT", 196, y)
         b:SetText(L["Changelog"])
         b:SetScript("OnClick", function() LP.ShowNews() end)
-        -- the language of Picky's texts: between the heading and the Changelog button
-        rowY = y + 24 + 6
+        rowY = y
         local function UiLang() return LP.db.lang or "auto" end
         TickMenu(84,
             LP.UiLangSources,
             function(k) return UiLang() == k end,
             nil,
             L["Addon language"],
-            { single = true, width = 140, apply = function(choice)   -- the texts are built once: a new language reloads the UI
+            { single = true, apply = function(choice)   -- the texts are built once: a new language reloads the UI
                 local pick
                 for k, v in pairs(choice) do if v then pick = k end end
                 if pick and pick ~= UiLang() then
@@ -974,6 +973,7 @@ local function BuildSettings(p)
                 end
                 return true
             end })
+        y = y - 34
     end
     Check(L["Invite players automatically"], "finder", "autoInvite")
     Check(L["Also invite when no box is mentioned"], "finder", "inviteUnknown")
