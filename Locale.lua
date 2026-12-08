@@ -368,6 +368,7 @@ local DE = {
     ["Spanish"] = "Spanisch",
     ["French"] = "Französisch",
     ["Russian"] = "Russisch",
+    ["Apply"] = "Übernehmen",
     ["Addon language: the texts of Picky. A change reloads the UI."] = "Addon-Sprache: die Texte von Picky. Eine Änderung lädt die Oberfläche neu.",
     ["Chat languages: the languages Picky understands in chat messages."] = "Chat-Sprachen: die Sprachen, die Picky in Chat-Nachrichten versteht.",
     ["Language"] = "Sprache",

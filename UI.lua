@@ -843,7 +843,7 @@ local function BuildSettings(p)
     local rowY = 0   -- the row of the two menu buttons (set before each pair)
     -- Generic tick menu (channels, languages): one button, a list with a tick per source. isOn/setOn decide what a tick means.
     -- btnText: a text with (%d/%d) for the ticked and all entries, or a function that gives the text.
-    local function TickMenu(x, sources, isOn, setOn, btnText)
+    local function TickMenu(x, sources, isOn, setOn, btnText, opts)
         local btn = CreateFrame("Button", nil, child, "UIPanelButtonTemplate")
         btn:SetSize(178, 24)
         btn:SetPoint("TOPLEFT", x, rowY)
@@ -868,7 +868,24 @@ local function BuildSettings(p)
         menu.empty = menu:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
         menu.empty:SetPoint("TOPLEFT", 8, -8)
         menu.empty:SetText(L["You have not joined any channels yet."])
-        local function Fill()
+        -- opts (language menus): the ticks are only a choice until the button "Apply" is clicked. opts.single: one choice (a tick on another entry
+        -- replaces the old one), opts.apply(choice) puts the choice into effect and returns true (the menu closes) or false (it stays open).
+        local pending
+        local function Checked(key)
+            if pending then return pending[key] and true or false end
+            return isOn(key)
+        end
+        local Fill
+        local function Choose(key, on)
+            if opts.single then
+                for k in pairs(pending) do pending[k] = false end
+                pending[key] = true
+            else
+                pending[key] = on and true or false
+            end
+            Fill()
+        end
+        Fill = function()
             local list = sources()
             for i, src in ipairs(list) do
                 local row = menu.rows[i]
@@ -879,19 +896,47 @@ local function BuildSettings(p)
                     row:SetPoint("TOPLEFT", 6, -6 - (i - 1) * 22)
                     row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
                     row.text:SetPoint("LEFT", row, "RIGHT", 2, 0)
-                    row:SetScript("OnClick", function(self) setOn(self.key, self:GetChecked() and true or false) LP.RefreshAll() end)
+                    row:SetScript("OnClick", function(self)
+                        if opts then Choose(self.key, self:GetChecked() and true or false) return end
+                        setOn(self.key, self:GetChecked() and true or false)
+                        LP.RefreshAll()
+                    end)
                     menu.rows[i] = row
                 end
                 row.key = src.key
                 row.text:SetText(src.label)
-                row:SetChecked(isOn(src.key))
+                row:SetChecked(Checked(src.key))
                 row:Show()
             end
             for i = #list + 1, #menu.rows do menu.rows[i]:Hide() end
             menu.empty:SetShown(#list == 0)
-            menu:SetHeight(12 + math.max(1, #list) * 22)
+            menu:SetHeight(12 + math.max(1, #list) * 22 + (opts and 32 or 0))
+            if opts then
+                if not menu.apply then
+                    menu.apply = CreateFrame("Button", nil, menu, "UIPanelButtonTemplate")
+                    menu.apply:SetSize(110, 22)
+                    menu.apply:SetPoint("BOTTOMLEFT", 8, 6)
+                    menu.apply:SetText(L["Apply"])
+                    menu.apply:SetScript("OnClick", function()
+                        if pending and opts.apply(pending) then
+                            pending = nil
+                            menu:Hide()
+                            LP.RefreshAll()
+                        end
+                    end)
+                end
+            end
         end
-        btn:SetScript("OnClick", function() if menu:IsShown() then menu:Hide() else Fill() menu:Show() end end)
+        btn:SetScript("OnClick", function()
+            if menu:IsShown() then menu:Hide() return end
+            if opts then   -- the choice starts as what is in effect now
+                pending = {}
+                for _, src in ipairs(sources()) do pending[src.key] = isOn(src.key) and true or false end
+            end
+            Fill()
+            menu:Show()
+        end)
+        menu:HookScript("OnHide", function() pending = nil end)   -- closed without "Apply": the choice is dropped
         p:HookScript("OnHide", function() menu:Hide() end)
         -- Always current: button text and (if open) the list are rebuilt on every refresh, on every channel event and once a second while the menu is open
         local function Update()
@@ -927,18 +972,6 @@ local function BuildSettings(p)
         b:SetText(L["Chat filter..."])
         b:SetScript("OnClick", NoCombat(function() if LP.ShowWords then LP.ShowWords() end end))
         y = y - 32
-        local lh = FS(child, "GameFontHighlightSmall", L["Chat languages: the languages Picky understands in chat messages."])
-        lh:SetPoint("TOPLEFT", 4, y)
-        lh:SetWidth(360)
-        y = y - 30
-        rowY = y
-        TickMenu(10, LP.LangSources, LP.LangOn,
-            function(k, on)
-                local ok, why = LP.SetLang(k, on)
-                if not ok and why then LP.Print("|cffff5959" .. why .. "|r") end
-                if LP.WordsFrame and LP.WordsFrame() and LP.WordsFrame():IsShown() and LP.WordsRefresh then LP.WordsRefresh() end
-            end, L["Chat languages (%d/%d)"])
-        y = y - 34
     end
 
     Section(L["Channels"])
@@ -1052,22 +1085,33 @@ local function BuildSettings(p)
 
     Section(L["Language"])
     do
-        local hint = FS(child, "GameFontHighlightSmall", L["Addon language: the texts of Picky. A change reloads the UI."])
+        local hint = FS(child, "GameFontHighlightSmall", L["Addon language: the texts of Picky. A change reloads the UI."] .. "\n" .. L["Chat languages: the languages Picky understands in chat messages."])
         hint:SetPoint("TOPLEFT", 4, y)
         hint:SetWidth(360)
-        y = y - 30
+        y = y - 40
         rowY = y
         local function UiLang() return LP.db.lang or "auto" end
         TickMenu(10,
             LP.UiLangSources,
             function(k) return UiLang() == k end,
-            function(k, on)   -- one choice: a tick on another entry changes it, the UI is reloaded for the new texts
-                if on and k ~= UiLang() then
-                    LP.db.lang = (k ~= "auto") and k or nil
+            nil,
+            function() return L["Addon language: %s"]:format(LP.UiLangName(UiLang())) end,
+            { single = true, apply = function(choice)   -- the texts are built once: a new language reloads the UI
+                local pick
+                for k, v in pairs(choice) do if v then pick = k end end
+                if pick and pick ~= UiLang() then
+                    LP.db.lang = (pick ~= "auto") and pick or nil
                     if ReloadUI then ReloadUI() end
                 end
-            end,
-            function() return L["Addon language: %s"]:format(LP.UiLangName(UiLang())) end)
+                return true
+            end })
+        TickMenu(196, LP.LangSources, LP.LangOn, nil, L["Chat languages (%d/%d)"],
+            { apply = function(choice)
+                local ok, why = LP.ApplyLangs(choice)
+                if not ok then LP.Print("|cffff5959" .. why .. "|r") return false end
+                if LP.WordsFrame and LP.WordsFrame() and LP.WordsFrame():IsShown() and LP.WordsRefresh then LP.WordsRefresh() end
+                return true
+            end })
         y = y - 34
     end
 

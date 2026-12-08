@@ -76,6 +76,15 @@ function LP.LangOn(code)
     local off = LP.db and LP.db.finder and LP.db.finder.langOff
     return not (off and off[code])
 end
+-- Puts a whole choice into effect ({ code = true/false }, the menu "Apply"). At least one language must be on. Returns true, or false and why.
+function LP.ApplyLangs(choice)
+    local on = 0
+    for _, c in ipairs(LP.WORD_LANGS) do if choice[c] then on = on + 1 end end
+    if on == 0 then return false, L["At least one language must stay on."] end
+    for _, c in ipairs(LP.WORD_LANGS) do if choice[c] then LP.SetLang(c, true) end end    -- (first on, then off: the last one that is on stays)
+    for _, c in ipairs(LP.WORD_LANGS) do if not choice[c] then LP.SetLang(c, false) end end
+    return true
+end
 -- The entries of the language menu in the settings
 function LP.LangSources()
     local names = { en = L["English"], de = L["German"], es = L["Spanish"], fr = L["French"], ru = L["Russian"] }

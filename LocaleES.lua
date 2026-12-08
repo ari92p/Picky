@@ -328,6 +328,7 @@ LP.RegisterLocale("es", {
     ["Spanish"] = "Español",
     ["French"] = "Francés",
     ["Russian"] = "Ruso",
+    ["Apply"] = "Aplicar",
     ["Addon language: the texts of Picky. A change reloads the UI."] = "Idioma del addon: los textos de Picky. Un cambio recarga la interfaz.",
     ["Chat languages: the languages Picky understands in chat messages."] = "Idiomas del chat: los idiomas que Picky entiende en los mensajes del chat.",
     ["Language"] = "Idioma",
