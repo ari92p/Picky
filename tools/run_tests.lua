@@ -280,6 +280,12 @@ if inspect then   -- print what the addon made of the loaded data (used by tools
     table.sort(ch)
     P("ad_channels", table.concat(ch, ","))
     P("welcomeText", db.finder and db.finder.welcomeText ~= nil and db.finder.welcomeText ~= "")
+    do   -- the probes below use German and Russian sentences: every chat language on (the default is English and the own language only)
+        local all = {}
+        for _, c in ipairs(LP.WORD_LANGS) do all[c] = true end
+        db.finder.langOn = all
+        LP.RebuildWords()
+    end
     local okR = LP.Analyze("Ищу ВЗЛОМЩИКА сундук?", false)
     local okRog = LP.Analyze("rog kiste", false)
     local _, zinn = LP.Analyze("suche schurke zinnkiste", false)
