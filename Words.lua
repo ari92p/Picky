@@ -70,11 +70,14 @@ function LP.WordsOfLang(code) local t = {} for w, c in pairs(wordLang) do if c =
 local UI_WORD_LANG = { es = "es", fr = "fr", ru = "ru" }
 function LP.ClientLang() return LP.isGerman and "de" or UI_WORD_LANG[LP.lang] or "en" end
 -- The window lists the English words and those of the client's language, nothing else (the detection still uses all of them)
--- The languages of the chat detection (the player can switch each one off: finder.langOff[code] = true; a new language is on by itself)
+-- The languages of the chat detection. By default English and the language of Picky's texts (the player's own) are on; once the player
+-- chooses, finder.langOn = { code = true, ... } says which are on (nothing saved = the default).
 LP.WORD_LANGS = { "en", "de", "es", "fr", "ru" }
 function LP.LangOn(code)
-    local off = LP.db and LP.db.finder and LP.db.finder.langOff
-    return not (off and off[code])
+    local f = LP.db and LP.db.finder
+    if not f then return true end
+    if type(f.langOn) == "table" then return f.langOn[code] and true or false end
+    return code == "en" or code == LP.lang
 end
 -- Puts a whole choice into effect ({ code = true/false }, the menu "Apply"). At least one language must be on. Returns true, or false and why.
 function LP.ApplyLangs(choice)
@@ -104,9 +107,10 @@ function LP.SetLang(code, on)
         for _, c in ipairs(LP.WORD_LANGS) do if c ~= code and LP.LangOn(c) then others = others + 1 end end
         if others == 0 then return false, L["At least one language must stay on."] end
     end
-    f.langOff = f.langOff or {}
-    f.langOff[code] = (not on) and true or nil
-    if next(f.langOff) == nil then f.langOff = nil end
+    local set = {}
+    for _, c in ipairs(LP.WORD_LANGS) do if LP.LangOn(c) then set[c] = true end end
+    set[code] = on and true or nil
+    f.langOn = set
     LP.RebuildWords()
     return true
 end

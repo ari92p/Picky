@@ -196,7 +196,7 @@ end
 local RESET_KEYS = {
     pick = { "hint", "openBoxes" },
     finder = { "autoInvite", "onlyWhenFree", "inviteUnknown", "autoAccept", "tooHighReply", "welcome", "thanks", "thanksDelay", "autoLeave", "leaveDelay",
-        "sound", "readOff", "langOff", "welcomeText", "thanksText", "thanksNoTipText", "tooHighText" },
+        "sound", "readOff", "langOn", "welcomeText", "thanksText", "thanksNoTipText", "tooHighText" },
     ad = { "text", "channels", "channelMatch", "channelsSeeded" },
     ui = { "toast", "chatLine", "flash", "minimap", "scale", "alertSound" },
 }

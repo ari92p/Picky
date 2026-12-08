@@ -1254,6 +1254,13 @@ function LP.RunTests(opts)
     for i, line in ipairs(LP.debugLog) do logBefore[i] = line end
     local keepOff = LP.db.off   -- the test switches (Developer tab) are all off while the tests run: the tests expect the normal behaviour
     LP.db.off = {}
+    local keepLangs = LP.db.finder.langOn   -- all chat languages are on while the tests run (they test every language); put back at the end
+    do
+        local all = {}
+        for _, c in ipairs(LP.WORD_LANGS) do all[c] = true end
+        LP.db.finder.langOn = all
+        LP.RebuildWords()
+    end
     for _, idx in ipairs(order) do
         local t = tests[idx]
         local snap = Snapshot()
@@ -1273,6 +1280,8 @@ function LP.RunTests(opts)
         end
     end
     LP.db.off = keepOff
+    LP.db.finder.langOn = keepLangs
+    LP.RebuildWords()
     LP.selfTesting = false
     for i = #LP.debugLog, 1, -1 do LP.debugLog[i] = nil end
     for i, line in ipairs(logBefore) do LP.debugLog[i] = line end

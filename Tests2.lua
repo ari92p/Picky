@@ -508,11 +508,13 @@ end)
 -- Runs fn with the chat languages as they are and puts them back afterwards
 local function WithLangs(fn)
     local f = LP.db.finder
-    local was = f.langOff
-    f.langOff = nil
+    local was = f.langOn
+    local all = {}
+    for _, c in ipairs(LP.WORD_LANGS) do all[c] = true end
+    f.langOn = all   -- every language on (the default is only English and the own language)
     LP.RebuildWords()
     local ok, err = pcall(fn)
-    f.langOff = was
+    f.langOn = was
     LP.RebuildWords()
     if not ok then error(err, 0) end
 end
@@ -584,7 +586,22 @@ T("addon language: the menu lists Automatic and the languages in their own names
     LP.db.lang = keep
     if not ok then error(err, 0) end
 end)
-T("chat languages: all are on by default and each one can be switched off", function()
+T("chat languages: by default English and the own language are on, the others are off", function()
+    local f = LP.db.finder
+    local was = f.langOn
+    f.langOn = nil
+    LP.RebuildWords()
+    local ok, err = pcall(function()
+        for _, c in ipairs(LP.WORD_LANGS) do
+            eq(LP.LangOn(c), c == "en" or c == LP.lang, c .. ": on only for English and the language of Picky")
+            eq(LP.Analyze(SENT[c], false) and true or false, c == "en" or c == LP.lang, c .. ": the sentence is found only then")
+        end
+    end)
+    f.langOn = was
+    LP.RebuildWords()
+    if not ok then error(err, 0) end
+end)
+T("chat languages: each one can be switched off and on", function()
     WithLangs(function()
         for _, c in ipairs(LP.WORD_LANGS) do
             truthy(LP.LangOn(c), c .. " is on")
@@ -599,7 +616,7 @@ T("chat languages: all are on by default and each one can be switched off", func
             truthy(LP.SetLang(off, true), off .. " switched on")
             truthy(LP.Analyze(SENT[off], false), off .. " is found again")
         end
-        eq(LP.db.finder.langOff, nil, "nothing is saved when all are on")
+        eq(type(LP.db.finder.langOn), "table", "the choice is saved")
     end)
 end)
 T("chat languages: the menu lists every language with a name", function()
@@ -624,7 +641,7 @@ T("chat languages: a whole choice is applied at once (the Apply button of the me
         eq(why, LP.L["At least one language must stay on."], "says why")
         truthy(LP.LangOn("ru"), "and nothing changed")
         truthy(LP.ApplyLangs({ en = true, de = true, es = true, fr = true, ru = true }), "all")
-        eq(LP.db.finder.langOff, nil, "nothing is saved when all are on")
+        eq(type(LP.db.finder.langOn), "table", "the choice is saved")
     end)
 end)
 T("chat languages: the last language that is on cannot be switched off", function()
@@ -659,8 +676,8 @@ T("chat languages: the settings reset switches them all on, the report names the
         for _, g in ipairs({ "pick", "finder", "ad", "ui" }) do keep[g] = Copy(LP.db[g]) end   -- the reset changes all settings: put them back
         local ok, err = pcall(function()
             LP.ResetSettings()
-            truthy(LP.LangOn("fr") and LP.LangOn("de"), "back on")
-            truthy(LP.Analyze(SENT.fr, false), "French is found again after the reset")
+            eq(LP.db.finder.langOn, nil, "back to the default: nothing saved")
+            for _, c in ipairs(LP.WORD_LANGS) do eq(LP.LangOn(c), c == "en" or c == LP.lang, c .. ": the default") end
         end)
         for g, v in pairs(keep) do
             for k in pairs(LP.db[g]) do LP.db[g][k] = nil end
@@ -3713,7 +3730,7 @@ T("reset: the settings of the settings window go back to the defaults, everythin
             pick = { hint = false, openBoxes = true },
             finder = { autoInvite = true, onlyWhenFree = true, inviteUnknown = true, autoAccept = false, tooHighReply = false, welcome = false,
                 thanks = false, autoLeave = true, leaveDelay = 9, sound = false, readOff = { say = true }, welcomeText = "A", thanksText = "B",
-                thanksNoTipText = "C", tooHighText = "D" },
+                thanksNoTipText = "C", tooHighText = "D", langOn = { en = true } },
             ad = { text = "E", channels = { trade = true }, channelMatch = "x", channelsSeeded = true },
             ui = { toast = false, chatLine = true, flash = false, minimap = false, scale = 80, alertSound = "S" },
         }
@@ -3748,6 +3765,7 @@ T("reset: the settings of the settings window go back to the defaults, everythin
         eq(db.ad.text, "Z", "the settings stay")
     end)
     db.pick, db.finder, db.ad, db.ui, db.stats = keep.pick, keep.finder, keep.ad, keep.ui, keep.stats
+    LP.RebuildWords()   -- (the chat languages are part of the settings)
     if not ok then error(err, 0) end
 end)
 T("greeting text: a saved old default becomes the new default, an own text stays", function()
