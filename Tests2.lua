@@ -403,6 +403,121 @@ for i, c in ipairs(REQ2) do
         eq(req, c[3], "required skill")
     end)
 end
+-- Spanish, French and Russian (the chat words of those languages are built in): { text, whisper, is a request }
+local CHAT_LANG = {
+    -- Spanish requests
+    { "Busco pícaro para abrir un cofre", false, true },
+    { "alguien me abre esta caja?", false, true },
+    { "Necesito un picaro, tengo un cofre", false, true },
+    { "¿Algún pícaro puede abrirme este cofre?", false, true },
+    { "PÍCARO POR FAVOR, COFRE DE HIERRO", false, true },
+    { "Busco pícaro, ofrezco propina por abrir mi cofre", false, true },
+    { "¿Pícaro en Orgrimmar que me abra un cofre?", false, true },
+    { "hola, puedes abrirme este cofre?", true, true },
+    -- Spanish: not requests
+    { "Pícaro aquí, abro cofres por propina", false, false },
+    { "Pícaro disponible para abrir cofres", false, false },
+    { "Pícaro en Orgrimmar, abro cofres", false, false },
+    { "Pícaro, abro cofres, invítame", false, false },
+    { "Vendo cofre de hierro", false, false },
+    { "Busco grupo para mazmorra, tengo cofre", false, false },
+    { "buenas tardes", true, false },
+    -- French requests
+    { "Cherche voleur pour ouvrir un coffre", false, true },
+    { "Quelqu'un peut ouvrir mon coffre svp ?", false, true },
+    { "besoin d'un voleur pour crocheter une serrure", false, true },
+    { "Qui peut ouvrir ce coffre ?", false, true },
+    { "VOLEUR S'IL VOUS PLAÎT, COFFRE", false, true },
+    { "Voleur à Orgrimmar pour ouvrir mon coffre ?", false, true },
+    { "salut, tu peux ouvrir mon coffre ?", true, true },
+    -- French: not requests
+    { "Voleur dispo pour ouvrir vos coffres, pourboires bienvenus", false, false },
+    { "Voleur ici, j'ouvre tout, mp moi", false, false },
+    { "Voleur à Orgrimmar, ouvre les coffres", false, false },
+    { "Vends coffre en fer", false, false },
+    { "Cherche groupe donjon et voleur pour coffre", false, false },
+    { "bonjour", true, false },
+    -- Russian requests
+    { "Ищу разбойника открыть сундук", false, true },
+    { "Нужен рога, открыть сундук", false, true },
+    { "кто откроет сундук?", false, true },
+    { "РАЗБОЙНИК, ПОЖАЛУЙСТА, СУНДУК", false, true },
+    { "Нужен разбойник в Оргриммаре открыть сундук?", false, true },
+    { "привет, можешь открыть сундук?", true, true },
+    -- Russian: not requests
+    { "Разбойник открою сундуки за чаевые", false, false },
+    { "Разбойник тут, пишите в лс, открываю сундуки", false, false },
+    { "Продам сундук", false, false },
+    { "Ищу рейд, нужен разбойник, сундук", false, false },
+    { "Разбойник в Оргриммаре, открываю сундуки", false, false },
+    { "привет", true, false },
+    -- one spoiler each: the message is a request except for ONE signal (so every list is needed by a test on its own)
+    { "Busco pícaro para abrir cofre, vendo cosas", false, false },
+    { "Cherche voleur pour ouvrir coffre, vends le contenu", false, false },
+    { "Cherche voleur pour ouvrir coffre, achète le contenu", false, false },
+    { "Voleur dispo pour ouvrir coffres", false, false },
+    { "Разбойник открыть сундуки бесплатно", false, false },
+    { "Pícaro abrir cofres, invítame", false, false },
+    { "Voleur ouvrir coffre, invitez-moi", false, false },
+    { "Разбойник открыть сундуки, пригласи меня", false, false },
+    { "Pícaro aquí para abrir cofres", false, false },
+    { "Разбойник тут открыть сундуки", false, false },
+    { "Pícaro abrir cofres, escríbeme", false, false },
+    { "Voleur ouvrir coffres, mp moi", false, false },
+    { "Разбойник открыть сундуки, шепни", false, false },
+    { "Busco un pícaro; puedo abrir mi cofre pero me falta habilidad", false, true },
+    { "Cherche un voleur, je peux ouvrir mon coffre mais pas assez de skill", false, true },
+    { "Ищу разбойника, могу открыть свой сундук", false, true },
+    { "Algún pícaro, puedo abrir un cofre pero me falta habilidad", false, true },
+    { "Un voleur s'il vous plaît, je peux ouvrir un coffre mais pas plus", false, true },
+    { "Algún abre este cofre", false, true },
+    { "Quelqu’un ouvre ce coffre", false, true },
+    { "Busco abrir este cofre", false, true },
+    { "Cherche quelqu'un pour crocheter cette boîte", false, true },
+    { "Cherche quelqu'un pour un crochetage de coffre", false, true },
+    -- an offer ("I can open") and a place phrase ("rogue in <city>") say "advertisement" unless somebody asks
+    { "Pícaro, puedo abrir cofres", false, false },
+    { "Voleur, je peux ouvrir coffres", false, false },
+    { "Разбойник, могу открыть сундуки", false, false },
+    { "Pícaro en Orgrimmar abrir cofre", false, false },
+    { "¿Pícaro en Orgrimmar abrir cofre?", false, true },
+    { "Voleur à Orgrimmar ouvrir coffre", false, false },
+    { "Voleur à Orgrimmar ouvrir coffre ?", false, true },
+    { "Разбойник в Оргриммаре открыть сундуки", false, false },
+    { "Разбойник в Оргриммаре открыть сундук?", false, true },
+}
+for i, c in ipairs(CHAT_LANG) do
+    T(("chat detection es/fr/ru #%d: %s%s"):format(i, c[2] and "[whisper] " or "", c[1]), function()   -- (the whole text: a cut inside a Cyrillic letter is no valid UTF-8)
+        local ok = LP.Analyze(c[1], c[2])
+        eq(ok and true or false, c[3], "recognized as a request")
+    end)
+end
+
+T("explicit skill: the words for lockpicking and skill in French, Spanish and Russian", function()
+    local cases = {
+        { "Busco pícaro habilidad 150 cofre", 150 }, { "Busco pícaro 175 habilidad cofre", 175 },
+        { "Cherche voleur crochetage 200 coffre", 200 }, { "Cherche voleur 125 crochetage coffre", 125 },
+        { "Ищу разбойника взлом 175 сундук", 175 }, { "Ищу разбойника 225 взлом сундук", 225 },
+        { "Ищу разбойника навык 250 сундук", 250 }, { "Ищу разбойника 275 навык сундук", 275 },
+    }
+    for _, c in ipairs(cases) do
+        local _, req = LP.Analyze(c[1], false)
+        eq(req, c[2], c[1])
+    end
+end)
+T("words: every Spanish, French and Russian word belongs to a built-in list", function()
+    local builtIn = {}
+    for _, g in ipairs(LP.WORD_GROUPS) do
+        if g.key ~= "mats" then
+            for line in LP.ExportWords(g.key):gmatch("[^\n]+") do builtIn[line] = true end   -- the export holds the words of every language
+        end
+    end
+    for _, code in ipairs({ "es", "fr", "ru" }) do
+        local words = LP.WordsOfLang(code)
+        truthy(#words > 20, code .. " has words")
+        for _, w in ipairs(words) do truthy(builtIn[w], code .. " word not found in the lists: " .. w) end
+    end
+end)
 T("chat detection: a link to something that is not a box is no request", function()
     local ok = LP.Analyze("LF rogue " .. LINK_CLOTH, false)
     falsy(ok, "linen cloth")
@@ -2898,7 +3013,7 @@ T("words: every German word is a built-in word, and no other built-in word has a
     end
     for _, w in ipairs(LP.WordsOfLang("de")) do truthy(builtIn[w], "German word not found in the lists: " .. w) end
     for w in pairs(builtIn) do
-        if LP.WordLang(w) ~= "de" then falsy(w:find("[äöüßÄÖÜ]"), "not marked German: " .. w) end
+        if LP.WordLang(w) == "en" then falsy(w:find("[äöüßÄÖÜ]"), "not marked German: " .. w) end
     end
 end)
 T("words: the box materials group lists every known box and chest", function()
@@ -4362,14 +4477,14 @@ T("words: a request word is also a word that says somebody is ASKING (so an offe
     end)
 end)
 
-T("words: a whole language by own words (Russian), also in capital letters", function()
+T("words: a whole language by own words (Polish), also in capital letters", function()
     WithWords(function()
-        falsy(Req("ищу взломщика сундук"), "unknown language")
-        truthy(LP.AddWord("rogue", "взломщик"))
-        truthy(LP.AddWord("lock", "сундук"))
-        truthy(Req("ищу взломщика сундук"), "rogue and box")
-        truthy(Req("ИЩУ ВЗЛОМЩИКА СУНДУК"), "the same in capital letters")
-        truthy(Req("Нужен ВЗЛОМЩИК СУНДУК"), "capital letters inside")
+        falsy(Req("szukam łotrzyka skrzynia"), "unknown language")
+        truthy(LP.AddWord("rogue", "łotrzyk"))
+        truthy(LP.AddWord("lock", "skrzyni"))
+        truthy(Req("szukam łotrzyka skrzynia"), "rogue and box")
+        truthy(Req("SZUKAM ŁOTRZYKA SKRZYNIA"), "the same in capital letters")
+        truthy(Req("Szukam ŁOTRZYKA SKRZYNIA"), "capital letters inside")
     end)
 end)
 

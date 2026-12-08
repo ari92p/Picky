@@ -17,53 +17,134 @@ LP.OnLanguage(function()
 end)
 
 -- Keywords (de + en) ---------------------------------------------------------
-local ROGUE = { "rogue", "rogues", "rouge", "rog", "schurke", "schurken", "schurkin" }
+local ROGUE = { "rogue", "rogues", "rouge", "rog", "schurke", "schurken", "schurkin",
+    -- es
+    "picaro", "picara", "picaros", "picaras",
+    -- fr
+    "voleur", "voleuse", "voleurs", "voleuses" }
 local LOCKTOK = { "lockpick", "lockpicker", "lockpicking", "picklock", "lockbox", "lockboxes", "junkbox", "junkboxes", "lock", "locked",
-    "chest", "chests", "box", "boxes", "kiste", "kisten", "truhe", "truhen", "footlocker", "schloss", "schlösser", "schlüssel" }
+    "chest", "chests", "box", "boxes", "kiste", "kisten", "truhe", "truhen", "footlocker", "schloss", "schlösser", "schlüssel",
+    -- es
+    "cofre", "cofres", "caja", "cajas", "cerradura", "cerraduras", "cerrojo", "cerrojos",
+    -- fr
+    "coffre", "coffres", "coffret", "coffrets", "serrure", "serrures", "verrou", "verrous", "cadenas", "boite", "boites", "crochetage" }
 -- "open / unlock" alone: enough for whispers and together with "rogue"
-local VERB = { "open", "opening", "unlock", "unlocking" }
+local VERB = { "open", "opening", "unlock", "unlocking",
+    -- es
+    "abrir", "abre", "abra", "abrirme", "abrirla", "abrirlo", "abrirlas", "abrirlos", "forzar", "desbloquear",
+    -- fr
+    "ouvrir", "ouvre", "ouvrez", "crocheter", "crochetez", "crochete", "deverrouiller", "forcer" }
 local LOCKSUB = { "lockpick", "pick lock", "schlossknack", "schlösser", "knack", "aufschlie", "schließkass", "schliesskass", "öffnen", "aufmachen", "aufbrechen",
-    "kiste", "truhe", "kassette", "plunder" }   -- German compounds: "Eisenkiste", "Holztruhe", "Stahlschließkassette", "Plunderkiste"
+    "kiste", "truhe", "kassette", "plunder",
+    -- fr
+    "boîte",
+    -- ru
+    "сундук", "ларец", "ларц", "замок", "замк", "шкатулк", "ящик", "взлом", "отмыч" }   -- German compounds: "Eisenkiste", "Holztruhe", "Stahlschließkassette", "Plunderkiste"
 -- Words that say "open / pick this": public chat without the word "rogue" needs one of them, so that
 -- "suche ... sitze auf den Kisten" (a box as furniture) is not taken for a request. Substrings, German umlauts included.
-local ACT_SUB = { "lockpick", "pick lock", "schlossknack", "öffn", "aufmach", "aufbrech", "knack", "aufschlie", "aufsperr" }
+local ACT_SUB = { "lockpick", "pick lock", "schlossknack", "öffn", "aufmach", "aufbrech", "knack", "aufschlie", "aufsperr",
+    -- fr
+    "crochet", "déverrouill" }
 local SEEK = { "lf", "lf1", "suche", "suchen", "sucht", "gesucht", "need", "needs", "brauche", "braucht", "wer", "jemand",
     "anyone", "anybody", "someone", "wtb", "pls", "plz", "bitte", "please", "help", "hilfe", "can", "could", "would",
     "looking", "needed", "wanted", "any",
-    "der mir", "die mir", "meine", "meinen", "meiner", "meinem" }   -- "(a rogue) who ... for ME", "MY chests": a customer, not an offer ("öffne eure")
+    "der mir", "die mir", "meine", "meinen", "meiner", "meinem",
+    -- es
+    "busco", "buscamos", "buscando", "necesito", "necesitamos", "alguien", "quien", "por favor", "porfa", "porfavor", "pf", "pfv", "ayuda", "puede", "puedes", "podria", "podrias",
+    -- fr
+    "cherche", "cherchons", "recherche", "besoin", "qqn", "qqun", "quelqu'un", "quelquun", "svp", "stp", "aide", "aidez", "pouvez", "peut", "qui", "plait" }   -- "(a rogue) who ... for ME", "MY chests": a customer, not an offer ("öffne eure")
 local EXCL = { "lfm", "dps", "tank", "tanks", "healer", "heal", "wts", "wtt", "biete", "bietet", "bieten", "offering",
-    "offers", "boost", "raid", "sell", "verkaufe", "where", "wo", "how", "wie", "quest", "quests" }
+    "offers", "boost", "raid", "sell", "verkaufe", "where", "wo", "how", "wie", "quest", "quests",
+    -- es
+    "vendo", "vendemos", "compro", "mazmorra", "mazmorras", "tanque", "sanador", "sanadora",
+    -- fr
+    "vends", "vendons", "achete", "donjon", "donjons", "soigneur" }
 
 -- Advertisements of OTHER rogues ("Rogue offering lockpicking, tips welcome, invite me"): never a request.
 -- A Pick Lock spell link in public chat is an ad as well (customers do not link the spell).
 local AD_TOK = { "offer", "offers", "offering", "anbieten", "lfw" }
 -- Offer words that a CUSTOMER can say too ("can someone open my chests for free?", "any rogue available?"): they only mark an ad when
 -- nobody is being asked (no "can", "wer", "anyone", "pls" ...)
-local AD_SOFT_TOK = { "free", "available", "service", "services", "hire" }
-local AD_SOFT_SUB = { "kostenlos", "gratis", "umsonst" }   -- substrings: "kostenloses", "gratis" inside longer words
+local AD_SOFT_TOK = { "free", "available", "service", "services", "hire",
+    -- es
+    "gratuito", "disponible", "servicio", "servicios", "ofrezco", "ofrece", "ofreciendo", "ofrecemos",
+    -- fr
+    "propose", "proposons", "dispo", "gratuit", "gratuitement", "gratos" }
+local AD_SOFT_SUB = { "kostenlos", "gratis", "umsonst",
+    -- ru
+    "бесплатн", "безвозмезд", "свободен", "свободна", "доступен", "доступна", "услуг", "предлагаю", "предлагаем" }   -- substrings: "kostenloses", "gratis" inside longer words
 local AD_SUB = { "tips welcome", "tip welcome", "tips appreciated", "tips are welcome", "invite me", "inv me", "just invite", "trinkgeld willkommen",
-    "einfach einladen", "lade mich ein", "ich öffne", "ich knacke", "i open", "i unlock", "looking for work", "for hire" }
+    "einfach einladen", "lade mich ein", "ich öffne", "ich knacke", "i open", "i unlock", "looking for work", "for hire",
+    -- es
+    "invítame", "invitame", "abro cofre", "abro cajas", "abro todo", "abro tus", "abro los", "abro vuestros", "propinas bienvenidas", "propina bienvenida", "se aceptan propinas", "aceptamos propinas",
+    -- fr
+    "invitez-moi", "invite-moi", "invitez moi", "invite moi", "j'ouvre", "j’ouvre", "je crochète", "je crochete", "pourboires bienvenus", "pourboire bienvenu", "pourboires acceptés", "pourboire accepté",
+    -- ru
+    "чаевые приветств", "принимаю чаевые", "принимаем чаевые", "пригласи меня", "приглашай меня", "приглашайте меня", "открою", "вскрою", "открываю", "вскрываю", "взломаю" }
 -- Offer phrases that a customer can say as well ("LF rogue, I tip whatever you want"), so they count only when nobody is really ASKING (ASKER).
 -- A weak word like "can" or "any" does not make a message a request ("Rogue here, can open all lockboxes", "Any box, tip whatever you want").
 local AD_NOASK = { "services are", "now available", "tips are accepted", "tips accepted", "tip whatever", "or nothing at all", "whatever you want" }
 local ASKER = { "lf", "lf1", "suche", "suchen", "sucht", "gesucht", "need", "needs", "needed", "brauche", "braucht", "wer", "jemand", "anyone", "anybody",
-    "someone", "wtb", "pls", "plz", "bitte", "please", "help", "hilfe", "looking", "wanted", "my", "mir", "meine", "meinen", "meiner", "meinem" }
+    "someone", "wtb", "pls", "plz", "bitte", "please", "help", "hilfe", "looking", "wanted", "my", "mir", "meine", "meinen", "meiner", "meinem",
+    -- es
+    "busco", "buscamos", "buscando", "necesito", "necesitamos", "alguien", "quien", "por favor", "porfa", "porfavor", "pf", "pfv", "ayuda", "puede", "puedes", "podria", "podrias", "mi", "mis",
+    -- fr
+    "cherche", "cherchons", "recherche", "besoin", "qqn", "qqun", "quelqu'un", "quelquun", "svp", "stp", "aide", "aidez", "pouvez", "peut", "qui", "plait", "mes", "mon", "ma" }
 
 -- Ad phrases that only count when nobody is being SEARCHED ("rogue here, will open your boxes for tips" is an ad, "lf rogue ... for tips" is a customer)
 local AD_NOSEEK = { "for tips", "for a tip", "for tip", "tip if", "tips if", "tip appreciated", "tips are appreciated", "tips greatly", "rogue here", "rogue in ",
     "schurke hier", "schurke in ", "für trinkgeld", "gegen trinkgeld", "trinkgeld erwünscht", "trinkgeld gern", "trinkgeld willkommen",
-    "öffnet", "knackt", "öffne alle", "öffne eure", "knacke alle", "knacke eure", "flüster mir", "flüstert mir", "anflüstern", "pn an mich" }
+    "öffnet", "knackt", "öffne alle", "öffne eure", "knacke alle", "knacke eure", "flüster mir", "flüstert mir", "anflüstern", "pn an mich",
+    -- es
+    "por propina", "con propina", "a cambio de propina", "pícaro aquí", "picaro aqui", "pícaro en ", "picaro en ", "susúrrame", "susurrame",
+    -- fr
+    "contre pourboire", "pour un pourboire", "pour pourboire", "voleur ici", "voleur à ", "voleur a ", "voleur en ",
+    -- ru
+    "за чаевые", "за чаевых", "за чай", "разбойник тут", "разбойник здесь", "разбойница тут", "разбойница здесь", "разбойник в ", "разбойница в " }
 -- "pm me / whisper me": contact phrases. They only mark an ad when nobody is being SEARCHED ("lf rogue ..., whisper me" is a customer).
-local CONTACT_SUB = { "pm me", "pm for", "pm if", "pm to", "whisper me", "whisper for", "whisper if", "pst me", "dm me", "msg me", "message me", "/w me", "w/ me" }
+local CONTACT_SUB = { "pm me", "pm for", "pm if", "pm to", "whisper me", "whisper for", "whisper if", "pst me", "dm me", "msg me", "message me", "/w me", "w/ me",
+    -- es
+    "escríbeme", "escribeme", "háblame", "hablame", "por privado", "al privado",
+    -- fr
+    "mp moi", "mp-moi", "mp pour", "mp si", "chuchote moi", "chuchote-moi", "chuchotez moi", "chuchotez-moi", "contactez moi", "contactez-moi",
+    -- ru
+    "шепни", "шепните", "шепчи", "в лс", "в личку", "в пм", "пишите мне", "пиши мне", "пишите в", "пиши в" }
 
 -- "can open ..." as a statement is an offer ("Can open all lockboxes"). It is no offer in a question ("any rogue here that can open boxes?")
 -- or when it describes the rogue who is wanted ("rogue that can open", "rogue who can unlock").
-local CAN_OFFER = { "can open", "can unlock" }
+local CAN_OFFER = { "can open", "can unlock", "puedo abrir", "puedo forzar", "je peux ouvrir", "je peux crocheter", "могу открыть", "могу вскрыть", "могу взломать" }
+-- "Rogue in <city>" in every language: it marks an ad only when nobody asks (see Analyze)
+local PLACE = { "schurke in ", "rogue in ", "pícaro en ", "picaro en ", "voleur à ", "voleur a ", "voleur en ", "разбойник в ", "разбойница в " }
 
 -- Substring lists that start (almost) empty: the player's own words go in here (Words.lua). They are substrings, never whole words,
 -- so that words of any language work (the whole-word check only knows ASCII letters).
-local ROGUE_SUB = { "schurk" }
-local VERB_SUB, SEEK_SUB, ASKER_SUB, EXCL_SUB = {}, {}, {}, {}
+local ROGUE_SUB = { "schurk",
+    -- es
+    "pícar",
+    -- ru
+    "разбойник", "разбойниц", "рога", "роги", "рогу" }
+local VERB_SUB = {
+    -- ru
+    "откр", "вскр", "взлом", "разблокир" }
+local SEEK_SUB = {
+    -- es
+    "quién", "algún", "podría", "podrías",
+    -- fr
+    "quelqu’un", "plaît",
+    -- ru
+    "ищу", "ищем", "нужен", "нужна", "нужно", "нужны", "помог", "помощ", "кто", "пожалуйста", "плиз", "пжлст", "может", "можете", "сможет", "сможете" }
+local ASKER_SUB = {
+    -- es
+    "quién", "algún", "podría", "podrías",
+    -- fr
+    "quelqu’un", "plaît",
+    -- ru
+    "ищу", "ищем", "нужен", "нужна", "нужно", "нужны", "помог", "помощ", "кто", "пожалуйста", "плиз", "пжлст", "может", "можете" }
+local EXCL_SUB = {
+    -- fr
+    "achète", "recrut",
+    -- ru
+    "продам", "продаю", "куплю", "рейд", "танк", "хил", "дпс", "лфм", "подземель", "данж" }
 -- The lists the player can look at and extend (Words tab): group, list, whether the player's own words go into this list
 LP.WordList("rogue", ROGUE) LP.WordList("rogue", ROGUE_SUB, true)
 LP.WordList("lock", LOCKTOK) LP.WordList("lock", LOCKSUB, true)
@@ -114,6 +195,8 @@ local SKILL_PATTERNS = {
     "schlossknack%a*%s*:?%s*(%d+)", "(%d+)%+?%s*schlossknack",
     "%f[%a]knacken%s*:?%s*(%d+)", "(%d+)%+?%s*knacken",
     "(%d+)%+?%s*lockbox", "(%d+)%+?%s*junkbox",   -- "Suche Schurke für 175 Lockbox": the number names the box
+    "crochetage%a*%s*:?%s*(%d+)", "(%d+)%+?%s*crochetage", "habilidad%s*:?%s*(%d+)", "(%d+)%+?%s*habilidad",   -- French, Spanish
+    "взлом%S*%s*:?%s*(%d+)", "(%d+)%+?%s*взлом", "навык%s*:?%s*(%d+)", "(%d+)%+?%s*навык",                    -- Russian
 }
 local function ExplicitSkill(s)
     local best
@@ -169,8 +252,12 @@ local function Analyze(msg, isWhisper)
     local offersCan = not asked and HasSub(s:gsub("that can", "that"):gsub("who can", "who"), CAN_OFFER)
     local offerPhrase = not asked and HasSub(s, AD_NOASK)
     -- "Schurke in SW der mit ... öffnen kann?": the place phrase ("schurke in ") only marks an ad when nothing asks; a question mark AFTER it asks
-    local place = s:find("schurke in ", 1, true) or s:find("rogue in ", 1, true)
-    local adText = (place and s:find("?", place, true)) and s:gsub("rogue in ", ""):gsub("schurke in ", "") or s   -- (a question BEFORE the phrase is an ad: "Kisten? Schurke in Og, einfach anschreiben")
+    local place
+    for _, p in ipairs(PLACE) do place = place or s:find(p, 1, true) end
+    local adText = s
+    if place and s:find("?", place, true) then   -- (a question BEFORE the phrase is an ad: "Kisten? Schurke in Og, einfach anschreiben")
+        for _, p in ipairs(PLACE) do adText = adText:gsub(p, "") end
+    end
     local isAd = msg:find("|Hspell:" .. tostring(LP.PICK_SPELL_ID), 1, true) ~= nil or HasTok(s, AD_TOK) or HasSub(s, AD_SUB) or offersCan or offerPhrase
         or (not seek and (HasSub(s, CONTACT_SUB) or HasSub(adText, AD_NOSEEK) or HasTok(s, AD_SOFT_TOK) or HasSub(s, AD_SOFT_SUB)))                    -- "Rogue 300 lockpicking, PM me for lockboxes"
         or (not seek and rogue and ExplicitSkill(s) ~= nil)         -- a rogue stating HIS skill ("Rogue 300 lockpicking"), not asking for one

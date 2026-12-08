@@ -32,7 +32,7 @@ Lockpicking for other players, made easier. Right-click a box, let Duty mode fin
 - Internal log lines (skill scans, hover checks, roster polling) are only written to the developer log while this tab is on; the normal Test log shows just what Picky does and why.
 
 ## Notes
-- Chat detection understands English and German requests (more words can be added in the Words window).
+- Chat detection understands English, German, Spanish, French and Russian requests (more words can be added in the Words window).
 - The texts of the Changelog window are English only; the rest of the interface is English and German.
 - Box list, skill values and the guide are in `Data.lua`, all texts in `Locale.lua`.
 - Saved default messages follow the client language unless you changed them.
