@@ -13,14 +13,16 @@ Lockpicking for other players, made easier. Right-click a box, let Duty mode fin
 ## Use
 - **Right-click** a locked box in your bags or in the trade window to pick it.
 - **Shift-click** the minimap button to post your announcement. The game only allows channel posts from a click, so there is no automatic timed announcement.
-- Turn **Duty** on in the window (`/picky`). It finds players asking for a rogue in chat, invites them, thanks for tips and, if you switch it on, leaves the group afterwards.
+- Turn **Duty** on in the window (`/picky`). It finds players asking for a rogue in chat, invites them, greets everyone who joins, thanks for tips (also for a trade without a tip) and, if you switch it on, leaves the group afterwards. Several customers can be in the group at once: the first is served first, the others wait.
 - Channel menu next to **Announce**: tick the channels to announce in (trade in cities, General elsewhere); a click anywhere else closes it. The choice is remembered per channel name, so it applies again when you return to a city.
 
 - The **Requests** page has two tabs: **Open** and **Done**. Every order is saved permanently (it survives `/reload` and restarts) until you delete it (x per row, or "Delete finished"). Each order shows boxes picked, tip received and how long the customer stayed.
-- While a customer is in the group, the Requests page shows a countdown to the automatic leave and a **Leave** button (thanks + leave immediately).
+- While a customer is in the group, the Requests page shows a **Leave** button (thanks + leave immediately). Leaving by itself is off by default; switch on "Leave the group automatically" in the settings, then Picky leaves when nobody but the customer is in the group.
+- The **Changelog** window shows what changed. It opens once after an update (when you first open the Picky window) and any time from the button in the settings.
+- **Troubleshooting:** the button "Report a problem" in the settings (or `/picky report`) opens one text to copy and send to the author. Player names in it become P1, P2 ... (you are ME) and your own message texts are left out.
 
 ## Commands
-`/picky` opens the window, `/picky duty` turns duty on or off, `/picky stats` prints your totals.
+`/picky` opens the window, `/picky duty` turns duty on or off, `/picky stats` prints your totals, `/picky filter` shows the words the chat detection looks for, `/picky report` opens the problem report. Diagnosis: `/picky guard`, `/picky block`, `/picky taint`, `/picky copy` (the last diagnosis text again in a box).
 
 ## Test mode
 - The **Test** tab has one big switch. On: everything is only simulated (no real invites, whispers or announcements), a log is kept, and the tools below the switch work: simulate requests (chat / whisper), play a whole visit with several customers in the group (customers join one after the other, the target button picks who the buttons act on, a trade with a tip or without one, a customer leaves, reset). Off: Picky works normally.
@@ -30,7 +32,8 @@ Lockpicking for other players, made easier. Right-click a box, let Duty mode fin
 - Internal log lines (skill scans, hover checks, roster polling) are only written to the developer log while this tab is on; the normal Test log shows just what Picky does and why.
 
 ## Notes
-- Chat detection understands English and German requests.
+- Chat detection understands English and German requests (more words can be added in the Words window).
+- The texts of the Changelog window are English only; the rest of the interface is English and German.
 - Box list, skill values and the guide are in `Data.lua`, all texts in `Locale.lua`.
 - Saved default messages follow the client language unless you changed them.
 

@@ -54,6 +54,11 @@ if [ "$1" != "--fast" ]; then
   [ $code = 0 ] || { echo "$out" | grep -E "SURVIVED|STALE" | sed 's/^/   /'; fail=1; }
 fi
 
+step "8. Changelogs agree (News.lua, CHANGELOG.md)"
+out=$(python3 tools/check_changelog.py 2>&1); code=$?
+echo "$out" | head -1
+[ $code = 0 ] || { echo "$out" | tail -n +2 | sed 's/^/   /'; fail=1; }
+
 echo
 echo "Line coverage (information only, not a pass/fail check):"
 luajit tools/run_tests.lua --coverage 2>&1 | sed -n '/^Line coverage/,$p' | tail -n +2
