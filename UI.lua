@@ -950,8 +950,7 @@ local function BuildSettings(p)
         end)
     end
 
-    Section(L["Duty"])
-    do   -- a row of two buttons under the heading, in the same two columns as the other button rows: addon language, Changelog
+    do   -- a row of two buttons above the heading, in the same two columns as the other button rows: addon language, Changelog
         local b = CreateFrame("Button", nil, child, "UIPanelButtonTemplate")
         b:SetSize(178, 24)
         b:SetPoint("TOPLEFT", 196, y)
@@ -975,6 +974,7 @@ local function BuildSettings(p)
             end })
         y = y - 34
     end
+    Section(L["Duty"])
     Check(L["Invite players automatically"], "finder", "autoInvite")
     Check(L["Also invite when no box is mentioned"], "finder", "inviteUnknown")
     Check(L["Accept invites automatically"], "finder", "autoAccept")
