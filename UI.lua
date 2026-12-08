@@ -927,27 +927,12 @@ local function BuildSettings(p)
         b:SetText(L["Chat filter..."])
         b:SetScript("OnClick", NoCombat(function() if LP.ShowWords then LP.ShowWords() end end))
         y = y - 32
-    end
-
-    Section(L["Language"])
-    do
-        local hint = FS(child, "GameFontHighlightSmall", L["Addon language: the texts of Picky (a change reloads the UI). Chat languages: the languages Picky understands in chat messages."])
-        hint:SetPoint("TOPLEFT", 4, y)
-        hint:SetWidth(360)
-        y = y - 44
+        local lh = FS(child, "GameFontHighlightSmall", L["Chat languages: the languages Picky understands in chat messages."])
+        lh:SetPoint("TOPLEFT", 4, y)
+        lh:SetWidth(360)
+        y = y - 30
         rowY = y
-        local function UiLang() return LP.db.lang or "auto" end
-        TickMenu(10,
-            LP.UiLangSources,
-            function(k) return UiLang() == k end,
-            function(k, on)   -- one choice: a tick on another entry changes it, the UI is reloaded for the new texts
-                if on and k ~= UiLang() then
-                    LP.db.lang = (k ~= "auto") and k or nil
-                    if ReloadUI then ReloadUI() end
-                end
-            end,
-            function() return L["Addon language: %s"]:format(LP.UiLangName(UiLang())) end)
-        TickMenu(196, LP.LangSources, LP.LangOn,
+        TickMenu(10, LP.LangSources, LP.LangOn,
             function(k, on)
                 local ok, why = LP.SetLang(k, on)
                 if not ok and why then LP.Print("|cffff5959" .. why .. "|r") end
@@ -1064,6 +1049,27 @@ local function BuildSettings(p)
 
     Section(L["Announcement"])
     Edit(L["Text ({skill} = skill, {pick} = spell link, {zone} = current zone; links can be inserted with Shift-click)"], "ad", "text")
+
+    Section(L["Language"])
+    do
+        local hint = FS(child, "GameFontHighlightSmall", L["Addon language: the texts of Picky. A change reloads the UI."])
+        hint:SetPoint("TOPLEFT", 4, y)
+        hint:SetWidth(360)
+        y = y - 30
+        rowY = y
+        local function UiLang() return LP.db.lang or "auto" end
+        TickMenu(10,
+            LP.UiLangSources,
+            function(k) return UiLang() == k end,
+            function(k, on)   -- one choice: a tick on another entry changes it, the UI is reloaded for the new texts
+                if on and k ~= UiLang() then
+                    LP.db.lang = (k ~= "auto") and k or nil
+                    if ReloadUI then ReloadUI() end
+                end
+            end,
+            function() return L["Addon language: %s"]:format(LP.UiLangName(UiLang())) end)
+        y = y - 34
+    end
 
     -- Reset: its own section at the very end. A click asks, a second click within 4 seconds does it.
     -- Each button is as wide as the longer of its two texts (the question is longer than the name in some languages).
