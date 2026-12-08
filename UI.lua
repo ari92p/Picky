@@ -831,7 +831,7 @@ local function BuildSettings(p)
     -- btnText: a text with (%d/%d) for the ticked and all entries, or a function that gives the text.
     local function TickMenu(x, sources, isOn, setOn, btnText, opts)
         local btn = CreateFrame("Button", nil, child, "UIPanelButtonTemplate")
-        btn:SetSize(178, 24)
+        btn:SetSize(opts and opts.width or 178, 24)
         btn:SetPoint("TOPLEFT", x, rowY)
         -- The list hangs on UIParent, not on the scrolling page: the page cuts everything off at its edge, a list of UIParent can reach out of the
         -- window (over the edge of the window, to the bottom of the screen). It follows its button and is hidden when the page scrolls or closes.
@@ -965,7 +965,7 @@ local function BuildSettings(p)
             function(k) return UiLang() == k end,
             nil,
             L["Addon language"],
-            { single = true, apply = function(choice)   -- the texts are built once: a new language reloads the UI
+            { single = true, width = 140, apply = function(choice)   -- the texts are built once: a new language reloads the UI
                 local pick
                 for k, v in pairs(choice) do if v then pick = k end end
                 if pick and pick ~= UiLang() then
