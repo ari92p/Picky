@@ -114,8 +114,9 @@ function LP.SetLang(code, on)
     LP.RebuildWords()
     return true
 end
--- The window lists the words of the languages that are on: English and the client's language (the detection uses all that are on)
-function LP.ShowWordLang(code) return LP.LangOn(code) and (code == "en" or code == LP.ClientLang()) end
+-- The window lists the words of every language that is on (the detection uses the same ones). Words of a language that is neither
+-- English nor the client's get a short tag in the list (see GroupWords)
+function LP.ShowWordLang(code) return LP.LangOn(code) end
 
 LP.WORD_MAX = 200        -- own words per group
 LP.WORD_MIN_ASCII = 2    -- characters ("uc", "tb": cities). A word of two ASCII letters is only found as a whole word (see LP.FindOwn)
@@ -296,7 +297,10 @@ function LP.GroupWords(group)
         return built, own
     end
     for _, w in ipairs(BuiltIn(group)) do
-        if LP.ShowWordLang(LP.WordLang(w)) then built[#built + 1] = { w = w, off = off[w] and true or false } end
+        local code = LP.WordLang(w)
+        if LP.ShowWordLang(code) then
+            built[#built + 1] = { w = w, off = off[w] and true or false, tag = (code ~= "en" and code ~= LP.ClientLang()) and code or nil }
+        end
     end
     local own = {}
     for _, w in ipairs(g and g.add or {}) do if type(w) == "string" and w ~= "" then own[#own + 1] = w end end

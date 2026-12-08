@@ -42,7 +42,7 @@ local function Flow(f, pool, list, colorOn, colorOff, onClick, hint)
         end
         b.word, b.onClick, b.tip = e.w, (not e.fixed) and onClick or nil, (not e.fixed) and hint or nil
         local c = e.off and colorOff or colorOn
-        b.fs:SetText(e.off and (e.w .. " (off)") or e.w)
+        b.fs:SetText(e.w .. (e.tag and (" [" .. e.tag .. "]") or "") .. (e.off and " (off)" or ""))
         b.fs:SetTextColor(c[1], c[2], c[3])
         b.entry = e
     end

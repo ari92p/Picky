@@ -588,15 +588,19 @@ T("addon language: the menu lists Automatic and the languages in their own names
 end)
 T("chat languages: by default English and the own language are on, the others are off", function()
     local f = LP.db.finder
-    local was = f.langOn
+    local was, keepLang = f.langOn, LP.db.lang
     f.langOn = nil
-    LP.RebuildWords()
     local ok, err = pcall(function()
-        for _, c in ipairs(LP.WORD_LANGS) do
-            eq(LP.LangOn(c), c == "en" or c == LP.lang, c .. ": on only for English and the language of Picky")
-            eq(LP.Analyze(SENT[c], false) and true or false, c == "en" or c == LP.lang, c .. ": the sentence is found only then")
+        for _, own in ipairs({ "en", "de", "fr" }) do   -- English is on whatever the own language is
+            LP.SetLanguage(own)
+            LP.RebuildWords()
+            for _, c in ipairs(LP.WORD_LANGS) do
+                eq(LP.LangOn(c), c == "en" or c == own, own .. " client, " .. c .. ": on only for English and the language of Picky")
+                eq(LP.Analyze(SENT[c], false) and true or false, c == "en" or c == own, own .. " client, " .. c .. ": the sentence is found only then")
+            end
         end
     end)
+    LP.SetLanguage(keepLang)
     f.langOn = was
     LP.RebuildWords()
     if not ok then error(err, 0) end
@@ -677,7 +681,10 @@ T("chat languages: the settings reset switches them all on, the report names the
         local ok, err = pcall(function()
             LP.ResetSettings()
             eq(LP.db.finder.langOn, nil, "back to the default: nothing saved")
-            for _, c in ipairs(LP.WORD_LANGS) do eq(LP.LangOn(c), c == "en" or c == LP.lang, c .. ": the default") end
+            for _, c in ipairs(LP.WORD_LANGS) do
+                eq(LP.LangOn(c), c == "en" or c == LP.lang, c .. ": the default")
+                eq(LP.Analyze(SENT[c], false) and true or false, c == "en" or c == LP.lang, c .. ": the words follow the default")
+            end
         end)
         for g, v in pairs(keep) do
             for k in pairs(LP.db[g]) do LP.db[g][k] = nil end
@@ -3154,7 +3161,7 @@ T("words: damaged saved words do not break anything", function()
         falsy(LP.RemoveWord("mats", "kaputt"), "a damaged entry cannot be removed by name")
     end)
 end)
-T("words: built-in words belong to a language; the window shows English plus the client's own", function()
+T("words: built-in words belong to a language; the window shows every language that is on, foreign ones tagged", function()
     local keepDe, keepLang = LP.isGerman, LP.db.lang
     local ok, err = pcall(function()
         LP.SetLanguage("en")
@@ -3166,19 +3173,28 @@ T("words: built-in words belong to a language; the window shows English plus the
             return set
         end
         LP.isGerman = false
-        truthy(LP.ShowWordLang("en"), "English always shown")
-        falsy(LP.ShowWordLang("de"), "German not shown in an English client")
-        falsy(LP.ShowWordLang("fr"), "French not shown")
-        local en = Shown("rogue")
-        truthy(en.rogue, "English word shown")
-        falsy(en.schurke, "German word hidden in an English client")
+        local function Entry(group, w)
+            for _, e in ipairs((LP.GroupWords(group))) do if e.w == w then return e end end
+        end
+        truthy(LP.ShowWordLang("en"), "English shown")
+        truthy(LP.ShowWordLang("de"), "German shown while on, also in an English client")
+        truthy(LP.ShowWordLang("fr"), "French shown while on")
+        truthy(Shown("rogue").rogue, "English word shown")
+        truthy(Shown("rogue").schurke, "German word shown in an English client")
+        eq(Entry("rogue", "schurke").tag, "de", "a foreign word carries its language")
+        eq(Entry("rogue", "rogue").tag, nil, "an English word has no tag")
         LP.isGerman = true
-        truthy(LP.ShowWordLang("de"), "German shown in a German client")
-        truthy(Shown("rogue").schurke, "German word shown in a German client")
+        eq(Entry("rogue", "schurke").tag, nil, "the client's own words have no tag")
+        eq(Entry("rogue", "rogue").tag, nil, "English words have no tag in a German client either")
         truthy(Shown("rogue").rogue, "English words are still shown in a German client")
         LP.isGerman = false
-        falsy(Shown("lock").kiste, "hidden in the list ...")
-        truthy(Req("schurke kiste"), "... but still used by the detection")
+        WithLangs(function()
+            LP.SetLang("de", false)
+            falsy(LP.ShowWordLang("de"), "German off: not shown")
+            falsy(Shown("rogue").schurke, "German word hidden while German is off ...")
+            falsy(Shown("lock").kiste, "... in every group")
+            falsy(Req("schurke kiste"), "... and the detection does not use it")
+        end)
     end)
     LP.SetLanguage(keepLang)
     LP.isGerman = keepDe
