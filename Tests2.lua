@@ -505,6 +505,89 @@ T("explicit skill: the words for lockpicking and skill in French, Spanish and Ru
         eq(req, c[2], c[1])
     end
 end)
+-- Runs fn with the chat languages as they are and puts them back afterwards
+local function WithLangs(fn)
+    local f = LP.db.finder
+    local was = f.langOff
+    f.langOff = nil
+    LP.RebuildWords()
+    local ok, err = pcall(fn)
+    f.langOff = was
+    LP.RebuildWords()
+    if not ok then error(err, 0) end
+end
+local SENT = { en = "LF rogue open my lockbox", de = "Suche Schurke fuer Kiste", es = "Busco pícaro para abrir un cofre",
+    fr = "Cherche voleur pour ouvrir un coffre", ru = "Ищу разбойника открыть сундук" }
+T("chat languages: all are on by default and each one can be switched off", function()
+    WithLangs(function()
+        for _, c in ipairs(LP.WORD_LANGS) do
+            truthy(LP.LangOn(c), c .. " is on")
+            truthy(LP.Analyze(SENT[c], false), c .. ": the sentence is a request")
+        end
+        for _, off in ipairs(LP.WORD_LANGS) do
+            truthy(LP.SetLang(off, false), off .. " switched off")
+            falsy(LP.LangOn(off), off .. " reports off")
+            for _, c in ipairs(LP.WORD_LANGS) do
+                eq(LP.Analyze(SENT[c], false) and true or false, c ~= off, off .. " off: the sentence of " .. c)
+            end
+            truthy(LP.SetLang(off, true), off .. " switched on")
+            truthy(LP.Analyze(SENT[off], false), off .. " is found again")
+        end
+        eq(LP.db.finder.langOff, nil, "nothing is saved when all are on")
+    end)
+end)
+T("chat languages: the menu lists every language with a name", function()
+    local list = LP.LangSources()
+    eq(#list, #LP.WORD_LANGS, "every language")
+    for i, e in ipairs(list) do
+        eq(e.key, LP.WORD_LANGS[i], "in the order of the list")
+        truthy(type(e.label) == "string" and e.label ~= "", e.key .. " has a name")
+    end
+    eq(list[3].label, LP.L["Spanish"], "the name is translated")
+end)
+T("chat languages: the last language that is on cannot be switched off", function()
+    WithLangs(function()
+        for _, c in ipairs({ "en", "de", "es", "fr" }) do truthy(LP.SetLang(c, false)) end
+        local ok, why = LP.SetLang("ru", false)
+        falsy(ok, "refused")
+        eq(why, LP.L["At least one language must stay on."], "says why")
+        truthy(LP.LangOn("ru"), "still on")
+        truthy(LP.Analyze(SENT.ru, false), "and it still finds")
+        falsy(LP.SetLang("xx", false), "an unknown language")
+        falsy(LP.SetLang("xx", true), "an unknown language, on")
+    end)
+end)
+T("chat languages: the settings reset switches them all on, the report names them, the window shows only languages that are on", function()
+    WithLangs(function()
+        LP.SetLang("de", false)
+        LP.SetLang("fr", false)
+        truthy(LP.BuildReport():find("chat languages on: en es ru", 1, true), "the report lists the languages that are on")
+        falsy(LP.ShowWordLang("de"), "German off: not shown (even on a German client)")
+        local keep = LP.isGerman
+        LP.isGerman = true
+        falsy(LP.ShowWordLang("de"), "German off in a German client")
+        LP.SetLang("de", true)
+        truthy(LP.ShowWordLang("de"), "German on in a German client")
+        LP.isGerman = keep
+        LP.SetLang("en", false)
+        falsy(LP.ShowWordLang("en"), "English off: not shown")
+        LP.SetLang("en", true)
+        local function Copy(v) if type(v) ~= "table" then return v end local c = {} for k, x in pairs(v) do c[k] = Copy(x) end return c end
+        local keep = {}
+        for _, g in ipairs({ "pick", "finder", "ad", "ui" }) do keep[g] = Copy(LP.db[g]) end   -- the reset changes all settings: put them back
+        local ok, err = pcall(function()
+            LP.ResetSettings()
+            truthy(LP.LangOn("fr") and LP.LangOn("de"), "back on")
+            truthy(LP.Analyze(SENT.fr, false), "French is found again after the reset")
+        end)
+        for g, v in pairs(keep) do
+            for k in pairs(LP.db[g]) do LP.db[g][k] = nil end
+            for k, x in pairs(v) do LP.db[g][k] = x end
+        end
+        LP.RebuildWords()
+        if not ok then error(err, 0) end
+    end)
+end)
 T("words: every Spanish, French and Russian word belongs to a built-in list", function()
     local builtIn = {}
     for _, g in ipairs(LP.WORD_GROUPS) do

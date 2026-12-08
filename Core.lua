@@ -196,7 +196,7 @@ end
 local RESET_KEYS = {
     pick = { "hint", "openBoxes" },
     finder = { "autoInvite", "onlyWhenFree", "inviteUnknown", "autoAccept", "tooHighReply", "welcome", "thanks", "thanksDelay", "autoLeave", "leaveDelay",
-        "sound", "readOff", "welcomeText", "thanksText", "thanksNoTipText", "tooHighText" },
+        "sound", "readOff", "langOff", "welcomeText", "thanksText", "thanksNoTipText", "tooHighText" },
     ad = { "text", "channels", "channelMatch", "channelsSeeded" },
     ui = { "toast", "chatLine", "flash", "minimap", "scale", "alertSound" },
 }
@@ -212,6 +212,7 @@ function LP.ResetSettings()
         if type(dst) ~= "table" then dst = {} LP.db[group] = dst end
         for _, k in ipairs(keys) do dst[k] = Copy(def[k]) end
     end
+    if LP.RebuildWords then LP.RebuildWords() end   -- (the languages of the chat words are on again)
     if LP.OnSettingsReset then LP.OnSettingsReset() end
     if LP.UpdateMinimap then LP.UpdateMinimap() end
     if LP.RefreshAll then LP.RefreshAll() end

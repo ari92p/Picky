@@ -70,7 +70,39 @@ function LP.WordsOfLang(code) local t = {} for w, c in pairs(wordLang) do if c =
 local LOCALE_LANG = { esES = "es", esMX = "es", frFR = "fr", ruRU = "ru" }
 function LP.ClientLang() return LP.isGerman and "de" or LOCALE_LANG[GetLocale()] or "en" end
 -- The window lists the English words and those of the client's language, nothing else (the detection still uses all of them)
-function LP.ShowWordLang(code) return code == "en" or code == LP.ClientLang() end
+-- The languages of the chat detection (the player can switch each one off: finder.langOff[code] = true; a new language is on by itself)
+LP.WORD_LANGS = { "en", "de", "es", "fr", "ru" }
+function LP.LangOn(code)
+    local off = LP.db and LP.db.finder and LP.db.finder.langOff
+    return not (off and off[code])
+end
+-- The entries of the language menu in the settings
+function LP.LangSources()
+    local names = { en = L["English"], de = L["German"], es = L["Spanish"], fr = L["French"], ru = L["Russian"] }
+    local t = {}
+    for _, c in ipairs(LP.WORD_LANGS) do t[#t + 1] = { key = c, label = names[c] } end
+    return t
+end
+-- Switches a language on or off. The last language that is on cannot be switched off (then nothing would be found). Returns true, or false and why.
+function LP.SetLang(code, on)
+    local f = LP.db and LP.db.finder
+    if not f then return false end
+    local isLang = false
+    for _, c in ipairs(LP.WORD_LANGS) do if c == code then isLang = true end end
+    if not isLang then return false end
+    if not on then
+        local others = 0
+        for _, c in ipairs(LP.WORD_LANGS) do if c ~= code and LP.LangOn(c) then others = others + 1 end end
+        if others == 0 then return false, L["At least one language must stay on."] end
+    end
+    f.langOff = f.langOff or {}
+    f.langOff[code] = (not on) and true or nil
+    if next(f.langOff) == nil then f.langOff = nil end
+    LP.RebuildWords()
+    return true
+end
+-- The window lists the words of the languages that are on: English and the client's language (the detection uses all that are on)
+function LP.ShowWordLang(code) return LP.LangOn(code) and (code == "en" or code == LP.ClientLang()) end
 
 LP.WORD_MAX = 200        -- own words per group
 LP.WORD_MIN_ASCII = 2    -- characters ("uc", "tb": cities). A word of two ASCII letters is only found as a whole word (see LP.FindOwn)
@@ -158,7 +190,7 @@ function LP.RebuildWords()
             for i = #e.live, 1, -1 do e.live[i] = nil end
             LP.ownWords[e.live] = nil
             for _, w in ipairs(e.def) do
-                if not off[w] then e.live[#e.live + 1] = w end
+                if not off[w] and LP.LangOn(LP.WordLang(w)) then e.live[#e.live + 1] = w end
             end
             if e.user and g and type(g.add) == "table" then
                 for _, w in ipairs(g.add) do

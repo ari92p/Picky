@@ -99,6 +99,9 @@ local function Settings(lines)
         end
     end
     table.sort(words)
+    local langs = {}
+    for _, c in ipairs(LP.WORD_LANGS) do if LP.LangOn(c) then langs[#langs + 1] = c end end
+    lines[#lines + 1] = "chat languages on: " .. table.concat(langs, " ")
     lines[#lines + 1] = "own words (added/switched off): " .. (#words > 0 and table.concat(words, ", ") or "none")
     lines[#lines + 1] = ("test mode %s | live log %s | developer tab %s | ignored players: %d"):format(
         tostring(db.debug), tostring(db.logLive), tostring(db.dev), (function() local n = 0 for _ in pairs(db.ignore or {}) do n = n + 1 end return n end)())

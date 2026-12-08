@@ -840,6 +840,81 @@ local function BuildSettings(p)
     Check(L["Reply to whispers that need a higher skill"], "finder", "tooHighReply")
     Check(L["Invite one customer, the others wait"], "finder", "onlyWhenFree")
 
+    local rowY = 0   -- the row of the two menu buttons (set before each pair)
+    -- Generic tick menu (channels, languages): one button, a list with a tick per source. isOn/setOn decide what a tick means.
+    -- btnText: a text with (%d/%d) for the ticked and all entries, or a function that gives the text.
+    local function TickMenu(x, sources, isOn, setOn, btnText)
+        local btn = CreateFrame("Button", nil, child, "UIPanelButtonTemplate")
+        btn:SetSize(178, 24)
+        btn:SetPoint("TOPLEFT", x, rowY)
+        local menu = CreateFrame("Frame", nil, child, BackdropTemplateMixin and "BackdropTemplate" or nil)
+        menu:SetFrameStrata("FULLSCREEN_DIALOG")
+        menu:SetPoint("TOPLEFT", btn, "BOTTOMLEFT", 0, -2)
+        menu:SetSize(230, 40)
+        menu:EnableMouse(true)
+        menu:Hide()
+        if menu.SetBackdrop then
+            menu:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+            menu:SetBackdropColor(0.05, 0.05, 0.08, 0.97)
+            menu:SetBackdropBorderColor(0.4, 0.4, 0.45, 1)
+        end
+        menu:SetScript("OnUpdate", function(self)   -- a fresh click elsewhere closes it (the choice is saved already)
+            local down = IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton")
+            if down and not self.wasDown and not self:IsMouseOver() and not btn:IsMouseOver() then self:Hide() end
+            self.wasDown = down
+        end)
+        menu:SetScript("OnShow", function(self) self.wasDown = true end)
+        menu.rows = {}
+        menu.empty = menu:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        menu.empty:SetPoint("TOPLEFT", 8, -8)
+        menu.empty:SetText(L["You have not joined any channels yet."])
+        local function Fill()
+            local list = sources()
+            for i, src in ipairs(list) do
+                local row = menu.rows[i]
+                if not row then
+                    row = CreateFrame("CheckButton", nil, menu, "UICheckButtonTemplate")
+                    row:SetSize(22, 22)
+                    row:SetHitRectInsets(0, -180, 0, 0)
+                    row:SetPoint("TOPLEFT", 6, -6 - (i - 1) * 22)
+                    row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                    row.text:SetPoint("LEFT", row, "RIGHT", 2, 0)
+                    row:SetScript("OnClick", function(self) setOn(self.key, self:GetChecked() and true or false) LP.RefreshAll() end)
+                    menu.rows[i] = row
+                end
+                row.key = src.key
+                row.text:SetText(src.label)
+                row:SetChecked(isOn(src.key))
+                row:Show()
+            end
+            for i = #list + 1, #menu.rows do menu.rows[i]:Hide() end
+            menu.empty:SetShown(#list == 0)
+            menu:SetHeight(12 + math.max(1, #list) * 22)
+        end
+        btn:SetScript("OnClick", function() if menu:IsShown() then menu:Hide() else Fill() menu:Show() end end)
+        p:HookScript("OnHide", function() menu:Hide() end)
+        -- Always current: button text and (if open) the list are rebuilt on every refresh, on every channel event and once a second while the menu is open
+        local function Update()
+            if not LP.db then return end
+            local n, total = 0, 0
+            for _, src in ipairs(sources()) do
+                total = total + 1
+                if isOn(src.key) then n = n + 1 end
+            end
+            btn:SetText(type(btnText) == "function" and btnText() or btnText:format(n, total))
+            if menu:IsShown() then Fill() end
+        end
+        refreshers[#refreshers + 1] = Update
+        for _, e in ipairs({ "CHANNEL_UI_UPDATE", "CHAT_MSG_CHANNEL_NOTICE", "CHAT_MSG_CHANNEL_NOTICE_USER", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA" }) do
+            LP.On(e, function() LP.After(0.5, Update) end)   -- the game updates its channel list a moment after the event (through LP.On: it sleeps in combat)
+        end
+        local acc = 0
+        menu:HookScript("OnUpdate", function(_, dt)
+            acc = acc + dt
+            if acc >= 1 then acc = 0 Update() end
+        end)
+    end
+
     Section(L["Chat filter"])
     do
         local hint = FS(child, "GameFontHighlightSmall", L["The words Picky looks for in chat. Look at them, add words of your language and try a sentence."])
@@ -854,82 +929,35 @@ local function BuildSettings(p)
         y = y - 32
     end
 
+    Section(L["Language"])
+    do
+        local hint = FS(child, "GameFontHighlightSmall", L["Addon language: the texts of Picky (a change reloads the UI). Chat languages: the languages Picky understands in chat messages."])
+        hint:SetPoint("TOPLEFT", 4, y)
+        hint:SetWidth(360)
+        y = y - 44
+        rowY = y
+        local function UiLang() return LP.db.lang or "auto" end
+        TickMenu(10,
+            function() return { { key = "auto", label = L["Automatic"] }, { key = "en", label = "English" }, { key = "de", label = "Deutsch" } } end,
+            function(k) return UiLang() == k end,
+            function(k, on)   -- one choice: a tick on another entry changes it, the UI is reloaded for the new texts
+                if on and k ~= UiLang() then
+                    LP.db.lang = (k ~= "auto") and k or nil
+                    if ReloadUI then ReloadUI() end
+                end
+            end,
+            function() local k = UiLang() return L["Addon language: %s"]:format(k == "auto" and L["Automatic"] or (k == "de" and "Deutsch" or "English")) end)
+        TickMenu(196, LP.LangSources, LP.LangOn,
+            function(k, on)
+                local ok, why = LP.SetLang(k, on)
+                if not ok and why then LP.Print("|cffff5959" .. why .. "|r") end
+                if LP.WordsFrame and LP.WordsFrame() and LP.WordsFrame():IsShown() and LP.WordsRefresh then LP.WordsRefresh() end
+            end, L["Chat languages (%d/%d)"])
+        y = y - 34
+    end
+
     Section(L["Channels"])
     do
-        -- Generic channel menu: one button, a list with a tick per source. get/set decide what a tick means.
-        local rowY = y   -- both buttons sit on the same line (below the explanation)
-        local function ChannelMenu(x, sources, isOn, setOn, btnText)
-            local btn = CreateFrame("Button", nil, child, "UIPanelButtonTemplate")
-            btn:SetSize(178, 24)
-            btn:SetPoint("TOPLEFT", x, rowY)
-            local menu = CreateFrame("Frame", nil, child, BackdropTemplateMixin and "BackdropTemplate" or nil)
-            menu:SetFrameStrata("FULLSCREEN_DIALOG")
-            menu:SetPoint("TOPLEFT", btn, "BOTTOMLEFT", 0, -2)
-            menu:SetSize(230, 40)
-            menu:EnableMouse(true)
-            menu:Hide()
-            if menu.SetBackdrop then
-                menu:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-                menu:SetBackdropColor(0.05, 0.05, 0.08, 0.97)
-                menu:SetBackdropBorderColor(0.4, 0.4, 0.45, 1)
-            end
-            menu:SetScript("OnUpdate", function(self)   -- a fresh click elsewhere closes it (the choice is saved already)
-                local down = IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton")
-                if down and not self.wasDown and not self:IsMouseOver() and not btn:IsMouseOver() then self:Hide() end
-                self.wasDown = down
-            end)
-            menu:SetScript("OnShow", function(self) self.wasDown = true end)
-            menu.rows = {}
-            menu.empty = menu:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-            menu.empty:SetPoint("TOPLEFT", 8, -8)
-            menu.empty:SetText(L["You have not joined any channels yet."])
-            local function Fill()
-                local list = sources()
-                for i, src in ipairs(list) do
-                    local row = menu.rows[i]
-                    if not row then
-                        row = CreateFrame("CheckButton", nil, menu, "UICheckButtonTemplate")
-                        row:SetSize(22, 22)
-                        row:SetHitRectInsets(0, -180, 0, 0)
-                        row:SetPoint("TOPLEFT", 6, -6 - (i - 1) * 22)
-                        row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-                        row.text:SetPoint("LEFT", row, "RIGHT", 2, 0)
-                        row:SetScript("OnClick", function(self) setOn(self.key, self:GetChecked() and true or false) LP.RefreshAll() end)
-                        menu.rows[i] = row
-                    end
-                    row.key = src.key
-                    row.text:SetText(src.label)
-                    row:SetChecked(isOn(src.key))
-                    row:Show()
-                end
-                for i = #list + 1, #menu.rows do menu.rows[i]:Hide() end
-                menu.empty:SetShown(#list == 0)
-                menu:SetHeight(12 + math.max(1, #list) * 22)
-            end
-            btn:SetScript("OnClick", function() if menu:IsShown() then menu:Hide() else Fill() menu:Show() end end)
-            p:HookScript("OnHide", function() menu:Hide() end)
-            -- Always current: button text and (if open) the list are rebuilt on every refresh, on every channel event and once a second while the menu is open
-            local function Update()
-                if not LP.db then return end
-                local n, total = 0, 0
-                for _, src in ipairs(sources()) do
-                    total = total + 1
-                    if isOn(src.key) then n = n + 1 end
-                end
-                btn:SetText(btnText:format(n, total))
-                if menu:IsShown() then Fill() end
-            end
-            refreshers[#refreshers + 1] = Update
-            for _, e in ipairs({ "CHANNEL_UI_UPDATE", "CHAT_MSG_CHANNEL_NOTICE", "CHAT_MSG_CHANNEL_NOTICE_USER", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA" }) do
-                LP.On(e, function() LP.After(0.5, Update) end)   -- the game updates its channel list a moment after the event (through LP.On: it sleeps in combat)
-            end
-            local acc = 0
-            menu:HookScript("OnUpdate", function(_, dt)
-                acc = acc + dt
-                if acc >= 1 then acc = 0 Update() end
-            end)
-        end
-
         local hint = FS(child, "GameFontNormalSmall", L["Listen in: Picky only reacts to the ticked chats (whispers are always read). Advertise in: the Announce button posts only into the ticked channels."])
         hint:SetPoint("TOPLEFT", 4, y)
         hint:SetWidth(360)
@@ -938,11 +966,11 @@ local function BuildSettings(p)
         rowY = y
 
         -- 1) Where Picky LISTENS for requests (everything by default, whispers are always read)
-        ChannelMenu(10,
+        TickMenu(10,
             LP.ListenSources, LP.ReadChannelOn, LP.SetReadChannel, L["Listen in (%d/%d)"])
 
         -- 2) Where Picky ADVERTISES (the Announce button, only ticked channels)
-        ChannelMenu(196,
+        TickMenu(196,
             LP.AdvertiseSources, LP.AdSourceOn, LP.SetAdChannel, L["Advertise in (%d/%d)"])
         y = y - 34
     end
