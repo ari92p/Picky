@@ -67,8 +67,8 @@ function LP.WordLang(w) return wordLang[w] or "en" end
 function LP.WordsOfLang(code) local t = {} for w, c in pairs(wordLang) do if c == code then t[#t + 1] = w end end table.sort(t) return t end
 -- The language code of the client: "de" (the texts of the window exist in German and English), or "es", "fr", "ru" by the client locale
 -- (those have built-in words for the chat detection only), else "en"
-local LOCALE_LANG = { esES = "es", esMX = "es", frFR = "fr", ruRU = "ru" }
-function LP.ClientLang() return LP.isGerman and "de" or LOCALE_LANG[GetLocale()] or "en" end
+local UI_WORD_LANG = { es = "es", fr = "fr", ru = "ru" }
+function LP.ClientLang() return LP.isGerman and "de" or UI_WORD_LANG[LP.lang] or "en" end
 -- The window lists the English words and those of the client's language, nothing else (the detection still uses all of them)
 -- The languages of the chat detection (the player can switch each one off: finder.langOff[code] = true; a new language is on by itself)
 LP.WORD_LANGS = { "en", "de", "es", "fr", "ru" }

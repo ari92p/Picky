@@ -413,13 +413,22 @@ local DE = {
     ["Paste your words here, one per line (commas also work). Materials: the word and the skill, for example bronzo 25. Lines that start with # are ignored."] = "Füge deine Wörter hier ein, eines pro Zeile (Kommas gehen auch). Material: das Wort und der Skill, zum Beispiel bronzo 25. Zeilen, die mit # beginnen, werden ignoriert.",
 }
 
-local isGerman = (GetLocale() == "deDE")
+-- The other languages are in LocaleES.lua, LocaleFR.lua and LocaleRU.lua (they register themselves here).
+LP.TRANSLATIONS = { de = DE }
+function LP.RegisterLocale(code, t) LP.TRANSLATIONS[code] = t end
+LP.UI_LANGS = { "en", "de", "es", "fr", "ru" }   -- the languages of Picky's own texts
+local LOCALE_CODE = { deDE = "de", esES = "es", esMX = "es", frFR = "fr", ruRU = "ru" }
+function LP.LangOfLocale(locale) return LOCALE_CODE[locale] or "en" end   -- the language of Picky's texts for a client locale
+local lang = LP.LangOfLocale(GetLocale())
+LP.lang = lang
+local isGerman = (lang == "de")
 LP.isGerman = isGerman
 LP.LOCALE = { EN = EN, DE = DE }   -- for the self tests
 
 local L = setmetatable({}, {
     __index = function(_, key)
-        if isGerman and DE[key] then return DE[key] end
+        local t = lang ~= "en" and LP.TRANSLATIONS[lang]
+        if t and t[key] then return t[key] end
         return EN[key] or key
     end,
 })
@@ -427,21 +436,45 @@ LP.L = L
 
 -- Language can be switched at runtime (Developer tab). Texts that are built once at load time register a builder with
 -- LP.OnLanguage(fn): it runs immediately and again whenever the language changes.
--- code: "en", "de" or nil (= automatic, by client language)
+-- code: "en", "de", "es", "fr", "ru" or nil (= automatic, by client language)
 LP.langHooks = {}
 function LP.OnLanguage(fn)
     LP.langHooks[#LP.langHooks + 1] = fn
     fn()
 end
 function LP.SetLanguage(code)
-    if code == "de" then isGerman = true
-    elseif code == "en" then isGerman = false
-    else isGerman = (GetLocale() == "deDE") end
+    lang = nil
+    for _, c in ipairs(LP.UI_LANGS) do if c == code then lang = c end end
+    lang = lang or LP.LangOfLocale(GetLocale())
+    LP.lang = lang
+    isGerman = (lang == "de")
     LP.isGerman = isGerman
     for _, fn in ipairs(LP.langHooks) do pcall(fn) end
+end
+
+-- The language menu of the settings: Automatic and the languages of Picky's texts, each in its own language. Russian is only offered on a
+-- Russian client (or when it is chosen already): the fonts of the other clients have no Cyrillic letters.
+local NATIVE = { en = "English", de = "Deutsch", es = "Español", fr = "Français", ru = "Русский" }
+function LP.UiLangName(code)
+    if code == "auto" then return L["Automatic"] end
+    if code == "ru" and GetLocale() ~= "ruRU" then return "Russian" end
+    return NATIVE[code] or code
+end
+function LP.UiLangSources()
+    local t = { { key = "auto", label = L["Automatic"] } }
+    for _, c in ipairs(LP.UI_LANGS) do
+        if c ~= "ru" or GetLocale() == "ruRU" or (LP.db and LP.db.lang == "ru") then t[#t + 1] = { key = c, label = LP.UiLangName(c) } end
+    end
+    return t
 end
 
 -- Both language versions of a text (to carry saved default texts along when the language changes)
 function LP.Both(key)
     return EN[key] or key, DE[key] or EN[key] or key
+end
+-- The text of a key in every language (a saved default text in any of them is still a default)
+function LP.AllVersions(key)
+    local t = { EN[key] or key }
+    for _, tr in pairs(LP.TRANSLATIONS) do if tr[key] then t[#t + 1] = tr[key] end end
+    return t
 end

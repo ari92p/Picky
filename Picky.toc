@@ -12,6 +12,9 @@
 ## X-Curse-Project-ID: 1820051
 
 Locale.lua
+LocaleES.lua
+LocaleFR.lua
+LocaleRU.lua
 Core.lua
 Data.lua
 Words.lua

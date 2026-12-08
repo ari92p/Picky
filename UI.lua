@@ -938,7 +938,7 @@ local function BuildSettings(p)
         rowY = y
         local function UiLang() return LP.db.lang or "auto" end
         TickMenu(10,
-            function() return { { key = "auto", label = L["Automatic"] }, { key = "en", label = "English" }, { key = "de", label = "Deutsch" } } end,
+            LP.UiLangSources,
             function(k) return UiLang() == k end,
             function(k, on)   -- one choice: a tick on another entry changes it, the UI is reloaded for the new texts
                 if on and k ~= UiLang() then
@@ -946,7 +946,7 @@ local function BuildSettings(p)
                     if ReloadUI then ReloadUI() end
                 end
             end,
-            function() local k = UiLang() return L["Addon language: %s"]:format(k == "auto" and L["Automatic"] or (k == "de" and "Deutsch" or "English")) end)
+            function() return L["Addon language: %s"]:format(LP.UiLangName(UiLang())) end)
         TickMenu(196, LP.LangSources, LP.LangOn,
             function(k, on)
                 local ok, why = LP.SetLang(k, on)

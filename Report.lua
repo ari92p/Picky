@@ -114,8 +114,8 @@ function LP.BuildReport()
     if GetBuildInfo then gv, gb, gd, gt = GetBuildInfo() end
     local _, class = UnitClass("player")
     Add("Picky report (names are replaced by P1, P2 ... and ME; your own message texts are not in it)")
-    Add(("Picky %s | client %s build %s (%s) interface %s | locale %s | german texts %s"):format(
-        tostring(LP.version), tostring(gv), tostring(gb), tostring(gd), tostring(gt), tostring(GetLocale()), tostring(LP.isGerman)))
+    Add(("Picky %s | client %s build %s (%s) interface %s | locale %s | texts %s"):format(
+        tostring(LP.version), tostring(gv), tostring(gb), tostring(gd), tostring(gt), tostring(GetLocale()), tostring(LP.lang)))
     Add(("class %s | level %s | rogue %s | Pick Lock known %s | skill %s (source %s, estimated %s)"):format(
         tostring(class), tostring(UnitLevel("player")), YesNo(LP.IsRogue()), tostring(LP.PickLockKnown()), tostring(LP.Skill and LP.Skill()),
         tostring(LP.skillSource), YesNo(LP.skillEstimated)))

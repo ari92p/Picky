@@ -518,6 +518,72 @@ local function WithLangs(fn)
 end
 local SENT = { en = "LF rogue open my lockbox", de = "Suche Schurke fuer Kiste", es = "Busco pícaro para abrir un cofre",
     fr = "Cherche voleur pour ouvrir un coffre", ru = "Ищу разбойника открыть сундук" }
+T("addon language: every language gives its own texts, the others fall back to English", function()
+    local keep = LP.db.lang
+    local ok, err = pcall(function()
+        local want = { en = "Settings", de = "Einstellungen", es = "Ajustes", fr = "Paramètres", ru = "Настройки" }
+        for _, c in ipairs(LP.UI_LANGS) do
+            LP.SetLanguage(c)
+            eq(LP.lang, c, c .. " is the language now")
+            eq(LP.L["Settings"], want[c], c .. ": the text")
+            eq(LP.isGerman, c == "de", c .. ": only German counts as German")
+            eq(LP.ClientLang(), (c == "en") and "en" or c, c .. ": the words of the window follow the language")
+        end
+        for loc, want2 in pairs({ deDE = "de", esES = "es", esMX = "es", frFR = "fr", ruRU = "ru", enUS = "en", enGB = "en", koKR = "en" }) do
+            eq(LP.LangOfLocale(loc), want2, loc .. " client")
+        end
+        LP.SetLanguage("es")
+        truthy(LP.BuildReport():find("| texts es", 1, true), "the report names the language of the texts")
+        LP.SetLanguage(nil)
+        local auto = LP.lang
+        LP.SetLanguage("xx")
+        eq(LP.lang, auto, "an unknown code: the language of the client")
+        LP.SetLanguage("es")
+        eq(LP.L["a text that nobody translated"], "a text that nobody translated", "a missing text is the key itself")
+    end)
+    LP.SetLanguage(keep)
+    if not ok then error(err, 0) end
+end)
+T("addon language: a saved default text of any language follows the language", function()
+    local keep = LP.db.lang
+    local ok, err = pcall(function()
+        for _, from in ipairs(LP.UI_LANGS) do
+            LP.SetLanguage(from)
+            local old = LP.L["default.welcome"]
+            for _, to in ipairs(LP.UI_LANGS) do
+                if to ~= from then
+                    LP.SetLanguage(to)
+                    local tbl = { a = old, b = "my own text" }
+                    LP.FollowLocale(tbl, "a", "default.welcome")
+                    LP.FollowLocale(tbl, "b", "default.welcome")
+                    eq(tbl.a, LP.L["default.welcome"], from .. " default becomes the " .. to .. " one")
+                    eq(tbl.b, "my own text", "own text stays")
+                end
+            end
+        end
+        eq(#LP.AllVersions("default.welcome"), 5, "one text per language")
+    end)
+    LP.SetLanguage(keep)
+    if not ok then error(err, 0) end
+end)
+T("addon language: the menu lists Automatic and the languages in their own names; Russian only on a Russian client", function()
+    local keep = LP.db.lang
+    local ok, err = pcall(function()
+        LP.db.lang = nil
+        local list = LP.UiLangSources()
+        local keys = {}
+        for _, e in ipairs(list) do keys[#keys + 1] = e.key end
+        eq(table.concat(keys, " "), GetLocale() == "ruRU" and "auto en de es fr ru" or "auto en de es fr", "Russian only on a Russian client")
+        eq(LP.UiLangName("es"), "Español", "own name")
+        eq(LP.UiLangName("fr"), "Français", "own name")
+        eq(LP.UiLangName("de"), "Deutsch", "own name")
+        eq(LP.UiLangName("ru"), GetLocale() == "ruRU" and "Русский" or "Russian", "no Cyrillic letters on a client without them")
+        LP.db.lang = "ru"
+        eq(#LP.UiLangSources(), 6, "Russian is listed when it is chosen (or on a Russian client)")
+    end)
+    LP.db.lang = keep
+    if not ok then error(err, 0) end
+end)
 T("chat languages: all are on by default and each one can be switched off", function()
     WithLangs(function()
         for _, c in ipairs(LP.WORD_LANGS) do
@@ -3056,8 +3122,9 @@ T("words: damaged saved words do not break anything", function()
     end)
 end)
 T("words: built-in words belong to a language; the window shows English plus the client's own", function()
-    local keepDe = LP.isGerman
+    local keepDe, keepLang = LP.isGerman, LP.db.lang
     local ok, err = pcall(function()
+        LP.SetLanguage("en")
         for _, w in ipairs({ "kiste", "schurke", "öffn", "der mir", "schurke hier", "trinkgeld willkommen", "suche", "bitte" }) do eq(LP.WordLang(w), "de", w .. " is German") end
         for _, w in ipairs({ "rogue", "chest", "lf", "please", "rogue here", "tips welcome", "pm me", "open" }) do eq(LP.WordLang(w), "en", w .. " is English") end
         local function Shown(group)
@@ -3080,6 +3147,7 @@ T("words: built-in words belong to a language; the window shows English plus the
         falsy(Shown("lock").kiste, "hidden in the list ...")
         truthy(Req("schurke kiste"), "... but still used by the detection")
     end)
+    LP.SetLanguage(keepLang)
     LP.isGerman = keepDe
     if not ok then error(err, 0) end
 end)
@@ -4758,10 +4826,10 @@ T("words: the sentence check names the reason", function()
         local x = LP.ExplainSentence("wts rogue lockbox")
         falsy(x.public, "sale")
         truthy(x.flags.excl, "ignore word")
-        truthy(x.why:find("sales", 1, true) or x.why:find("Verk", 1, true), "reason: ignore word")
+        eq(x.why, LP.L["An ignore word for groups and sales is in it."], "reason: ignore word")
         local a = LP.ExplainSentence("rogue tips welcome lockbox")
         truthy(a.flags.ad, "ad")
-        truthy(a.why:find("offer", 1, true) or a.why:find("Angebot", 1, true), "reason: ad")
+        eq(a.why, LP.L["It looks like an offer of another rogue."], "reason: ad")
         local n = LP.ExplainSentence("hello there")
         falsy(n.flags.lock, "no box")
         eq(n.why, LP.L["No box word (or open word and rogue word) found."], "reason: nothing found")

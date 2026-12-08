@@ -828,13 +828,14 @@ end
 function LP.Skill() return LP.skill or LP.RefreshSkill() end
 
 -- Start ----------------------------------------------------------------------
--- Saved default texts follow the game language: if the text still matches one of the two
--- bundled default texts (German/English), it is replaced by the one for the current language.
+-- Saved default texts follow the game language: if the text still matches one of the bundled
+-- default texts (any language), it is replaced by the one for the current language.
 -- Custom-written texts are left untouched.
 local function FollowLocale(tbl, key, id)
-    local en, de = LP.Both(id)
     local v = tbl[key]
-    if v == en or v == de then tbl[key] = L[id] end
+    for _, text in ipairs(LP.AllVersions(id)) do
+        if v == text then tbl[key] = L[id] return end
+    end
 end
 LP.FollowLocale = FollowLocale
 

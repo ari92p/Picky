@@ -344,16 +344,40 @@ local function count(s, pat)
     for _ in s:gmatch(pat) do n = n + 1 end
     return n
 end
-T("translations: same format placeholders in English and German", function()
-    local en, de = LP.LOCALE.EN, LP.LOCALE.DE
+T("translations: every language has every text, with the same placeholders, colour codes and line breaks as the English one", function()
+    local en = LP.LOCALE.EN
+    local function Tokens(s)
+        local t = {}
+        for tok in s:gmatch("%%[%-+ #0]*%d*%.?%d*[sdfxX]") do t[#t + 1] = tok end
+        for tok in s:gmatch("{%w+}") do t[#t + 1] = tok end
+        for tok in s:gmatch("|c%x%x%x%x%x%x%x%x") do t[#t + 1] = tok end
+        for _ in s:gmatch("|r") do t[#t + 1] = "|r" end
+        for _ in s:gmatch("\n") do t[#t + 1] = "\\n" end
+        table.sort(t)
+        return table.concat(t, " ")
+    end
     local bad = {}
-    for key, val in pairs(de) do
-        local ref = en[key] or key
-        if count(val, "%%[sd]") ~= count(ref, "%%[sd]") then bad[#bad + 1] = key end
-        if count(val, "|c") ~= count(ref, "|c") or count(val, "|r") ~= count(ref, "|r") then bad[#bad + 1] = key .. " (color codes)" end
-        if val == "" then bad[#bad + 1] = key .. " (empty)" end
+    local de = LP.TRANSLATIONS.de
+    for code, tr in pairs(LP.TRANSLATIONS) do
+        for key, val in pairs(tr) do
+            local ref = en[key] or key
+            if Tokens(val) ~= Tokens(ref) then bad[#bad + 1] = code .. ": " .. key .. " (placeholders)" end
+            if val == "" then bad[#bad + 1] = code .. ": " .. key .. " (empty)" end
+            if (ref:sub(-1) == " ") ~= (val:sub(-1) == " ") then bad[#bad + 1] = code .. ": " .. key .. " (space at the end)" end
+        end
+        if code ~= "de" then
+            for key in pairs(de) do
+                if not tr[key] then bad[#bad + 1] = code .. ": missing " .. key end
+            end
+            for key in pairs(tr) do
+                if not de[key] then bad[#bad + 1] = code .. ": not in the German list " .. key end
+            end
+        end
     end
     if #bad > 0 then fail("mismatch in: " .. table.concat(bad, "; ")) end
+    for _, code in ipairs(LP.UI_LANGS) do
+        if code ~= "en" then truthy(LP.TRANSLATIONS[code], code .. " is registered") end
+    end
 end)
 T("translations: ad/welcome defaults keep their placeholders", function()
     local en, de = LP.Both("default.ad")

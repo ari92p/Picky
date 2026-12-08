@@ -43,9 +43,11 @@ bad=0
 for seed in 1 2 3 4 5 6 7 8 9 10; do
   out=$(luajit tools/run_tests.lua --seed $seed 2>&1) || { echo; echo "   seed $seed:"; echo "$out" | sed 's/^/   /'; bad=1; }
 done
-# ... and once with a German game client (a test that looks for English words in a text fails there: the author plays German)
-out=$(luajit tools/run_tests.lua --locale deDE 2>&1) || { echo; echo "   --locale deDE:"; echo "$out" | sed 's/^/   /'; bad=1; }
-[ $bad = 0 ] && echo "ok (10 different orders, once with a German client)" || fail=1
+# ... and once with each other game client (a test that looks for English words in a text fails there: the author plays German)
+for loc in deDE esES frFR ruRU; do
+  out=$(luajit tools/run_tests.lua --locale $loc 2>&1) || { echo; echo "   --locale $loc:"; echo "$out" | sed 's/^/   /'; bad=1; }
+done
+[ $bad = 0 ] && echo "ok (10 different orders, once with a German, Spanish, French and Russian client)" || fail=1
 
 if [ "$1" != "--fast" ]; then
   step "7. Mutation test"
