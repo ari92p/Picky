@@ -90,9 +90,8 @@ function LP.ApplyLangs(choice)
 end
 -- The entries of the language menu in the settings
 function LP.LangSources()
-    local names = { en = L["English"], de = L["German"], es = L["Spanish"], fr = L["French"], ru = L["Russian"] }
     local t = {}
-    for _, c in ipairs(LP.WORD_LANGS) do t[#t + 1] = { key = c, label = names[c] } end
+    for _, c in ipairs(LP.WORD_LANGS) do t[#t + 1] = { key = c, label = LP.UiLangName(c) } end   -- each language in its own name, like the addon language menu
     return t
 end
 -- Switches a language on or off. The last language that is on cannot be switched off (then nothing would be found). Returns true, or false and why.

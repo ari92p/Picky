@@ -576,6 +576,8 @@ T("addon language: the menu lists Automatic and the languages in their own names
         local keys = {}
         for _, e in ipairs(list) do keys[#keys + 1] = e.key end
         eq(table.concat(keys, " "), "auto en de es fr ru", "Russian is offered on every client")
+        eq(LP.UiLangName("auto"), "Auto", "Automatic is never translated")
+        eq(list[1].label, "Auto", "the first entry")
         eq(LP.UiLangName("es"), "Español", "own name")
         eq(LP.UiLangName("fr"), "Français", "own name")
         eq(LP.UiLangName("de"), "Deutsch", "own name")
@@ -630,7 +632,8 @@ T("chat languages: the menu lists every language with a name", function()
         eq(e.key, LP.WORD_LANGS[i], "in the order of the list")
         truthy(type(e.label) == "string" and e.label ~= "", e.key .. " has a name")
     end
-    eq(list[3].label, LP.L["Spanish"], "the name is translated")
+    eq(list[3].label, "Español", "each language is named in its own language")
+    eq(list[5].label, "Русский", "also Russian")
 end)
 T("chat languages: a whole choice is applied at once (the Apply button of the menu)", function()
     WithLangs(function()

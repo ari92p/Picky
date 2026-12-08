@@ -145,11 +145,11 @@ local DE = {
     ["Invite"] = "Einladen",
     ["Free - waiting for requests"] = "Frei - warte auf Anfragen",
     ["Queue"] = "Warteschlange",
-    ["Picked %d   ·   Tips %s"] = "Geknackt %d   ·   Trinkgeld %s",
+    ["Picked %d   -   Tips %s"] = "Geknackt %d   -   Trinkgeld %s",
     ["needs"] = "braucht",
     ["Lockpicking %d%s / %d"] = "Schlossknacken %d%s / %d",
     ["Lockpicking %d%s / %d%s"] = "Schlossknacken %d%s / %d%s",
-    ["Current stage %s  ·  %d points to the next"] = "Aktuelle Stufe %s  ·  noch %d Punkte bis zur nächsten",
+    ["Current stage %s  -  %d points to the next"] = "Aktuelle Stufe %s  -  noch %d Punkte bis zur nächsten",
     ["Practice on these boxes"] = "Übe an diesen Kisten",
     ["Where to find them?"] = "Wo findest du sie?",
     ["Hint"] = "Tipp",
@@ -169,7 +169,7 @@ local DE = {
     ["Off duty"] = "Dienst AUS",
     ["on"] = "an",
     ["off"] = "aus",
-    ["Picked %d  ·  Tips %s"] = "Geknackt %d  ·  Trinkgeld %s",
+    ["Picked %d  -  Tips %s"] = "Geknackt %d  -  Trinkgeld %s",
     ["Click"] = "Klick",
     ["Shift-click"] = "Umschalt-Klick",
     ["announce"] = "ankündigen",
@@ -309,6 +309,8 @@ local DE = {
     ["Target: %s"] = "Ziel: %s",
     ["2. Invite a customer (several possible), target = active one"] = "2. Kunde einladen (mehrere möglich), Ziel = aktiver Kunde",
     ["3. Lockpicking: trade with and without a tip"] = "3. Lockpicking: Handel mit und ohne Trinkgeld",
+    ["Changelog"] = "Changelog",
+    ["Reset"] = "Reset",
     ["Reset settings"] = "Einstellungen zurücksetzen",
     ["Reset statistics"] = "Statistik zurücksetzen",
     ["Really? Click again"] = "Wirklich? Nochmal klicken",
@@ -457,11 +459,11 @@ end
 -- The language menu of the settings: Automatic and the languages of Picky's texts, each in its own language.
 local NATIVE = { en = "English", de = "Deutsch", es = "Español", fr = "Français", ru = "Русский" }
 function LP.UiLangName(code)
-    if code == "auto" then return L["Automatic"] end
+    if code == "auto" then return "Auto" end   -- never translated: whoever ends up in a language they cannot read still finds the way back
     return NATIVE[code] or code
 end
 function LP.UiLangSources()
-    local t = { { key = "auto", label = L["Automatic"] } }
+    local t = { { key = "auto", label = LP.UiLangName("auto") } }
     for _, c in ipairs(LP.UI_LANGS) do
         t[#t + 1] = { key = c, label = LP.UiLangName(c) }
     end

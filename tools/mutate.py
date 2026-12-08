@@ -662,7 +662,7 @@ M = [
     ("chat languages: the reset switches them on", "Core.lua", "\"sound\", \"readOff\", \"langOn\", \"welcomeText\"", "\"sound\", \"readOff\", \"welcomeText\""),
     ("chat languages: the reset rebuilds the words", "Core.lua", "    if LP.RebuildWords then LP.RebuildWords() end   -- (the languages of the chat words are on again)\n", ""),
     ("chat languages: the report names them", "Report.lua", "lines[#lines + 1] = \"chat languages on: \" .. table.concat(langs, \" \")", ""),
-    ("chat languages: the menu has every language", "Words.lua", "for _, c in ipairs(LP.WORD_LANGS) do t[#t + 1] = { key = c, label = names[c] } end", "for _, c in ipairs(LP.WORD_LANGS) do if c ~= \"ru\" then t[#t + 1] = { key = c, label = names[c] } end end"),
+    ("chat languages: the menu has every language", "Words.lua", "for _, c in ipairs(LP.WORD_LANGS) do t[#t + 1] = { key = c, label = LP.UiLangName(c) } end", "for _, c in ipairs(LP.WORD_LANGS) do if c ~= \"ru\" then t[#t + 1] = { key = c, label = LP.UiLangName(c) } end end"),
     ("lang es: offers (puedo abrir)", "Finder.lua", "\"puedo abrir\", \"puedo forzar\", ", ""),
     ("lang fr: offers (je peux ouvrir)", "Finder.lua", "\"je peux ouvrir\", \"je peux crocheter\", ", ""),
     ("lang ru: offers (могу открыть)", "Finder.lua", ", \"могу открыть\", \"могу вскрыть\", \"могу взломать\"", ""),

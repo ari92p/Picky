@@ -144,7 +144,7 @@ end
 -- New request: large area. Depending on status: click = invite, or info only.
 function T.Request(req)
     local box = req.label or (req.req and L["Box, skill %d"]:format(req.req)) or L["Box unknown"]
-    local item = { key = "req:" .. req.name, reqName = req.name, title = L["New request"], line = req.name .. "  ·  " .. box }
+    local item = { key = "req:" .. req.name, reqName = req.name, title = L["New request"], line = req.name .. "  -  " .. box }
     local st = req.status
     -- relevant while the request is still in the list with the same status (invited -> joined/timeout, removed, expired ...)
     item.valid = function()
@@ -173,7 +173,7 @@ end
 -- Tip received. From the customer in the group this is part of the "trade complete" toast.
 function T.Tip(name, copper, how)
     if LP.partner and LP.SameName(name, LP.partner) then return T.Trade(name, copper) end
-    T.Push({ title = L["Tip"], line = (name or "?") .. "  ·  |cffffd100" .. LP.Money(copper) .. "|r",
+    T.Push({ title = L["Tip"], line = (name or "?") .. "  -  |cffffd100" .. LP.Money(copper) .. "|r",
         hint = (how == "later" and L["Thank-you follows when you leave"]) or (how == "sent" and L["Thank-you message sent"]) or "", icon = "Interface\\Icons\\INV_Misc_Coin_01",
         maxAge = 10 })
 end
@@ -188,7 +188,7 @@ function T.Trade(name, copper)
     local f = LP.db and LP.db.finder
     local thankPending = f and f.thanks and not (r and r.thanked) and LP.ThanksText(r) ~= nil   -- a tip, or a box without one and a text for that
     T.Push({ key = "trade:" .. tostring(name), title = L["Trade complete"],
-        line = tostring(name) .. "  ·  " .. (tip and ("|cffffd100" .. LP.Money(total) .. "|r") or L["No tip"]),
+        line = tostring(name) .. "  -  " .. (tip and ("|cffffd100" .. LP.Money(total) .. "|r") or L["No tip"]),
         hint = LP.OthersInGroup() and (thankPending and L["Click: thank"] or L["Click: close"])   -- others in the group: a click never leaves
             or (thankPending and L["Click: thank & leave group"] or L["Click: leave group"]),
         icon = tip and "Interface\\Icons\\INV_Misc_Coin_01" or nil,

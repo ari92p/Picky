@@ -229,7 +229,7 @@ end
 local view, offset, armedAt = "open", 0, nil
 local RefreshRequests
 
--- Line 2 of an order: date (Done only) · boxes · tip · duration, otherwise the original message
+-- Line 2 of an order: date (Done only) - boxes - tip - duration, otherwise the original message
 local function Summary(r)
     local parts = {}
     if not LP.OPEN_STATUS[r.status] and r.stamp then parts[#parts + 1] = date("%d.%m. %H:%M", r.stamp) end
@@ -237,7 +237,7 @@ local function Summary(r)
     if (r.tipTotal or 0) > 0 then parts[#parts + 1] = "|cffffd100" .. LP.Money(r.tipTotal) .. "|r" end
     if r.joinStamp and r.endStamp then parts[#parts + 1] = LP.Mmss(r.endStamp - r.joinStamp) end
     if (r.boxes or 0) == 0 and (r.tipTotal or 0) == 0 and r.msg then parts[#parts + 1] = r.msg end
-    return table.concat(parts, "  ·  ")
+    return table.concat(parts, "  -  ")
 end
 
 local function BuildRequests(p)
@@ -348,7 +348,7 @@ function RefreshRequests()
     local st = LP.GetState()
     if st.phase == "grouped" then
         local r = st.current
-        p.now:SetText("|cff4de88a" .. L["In group"] .. ":|r " .. r.name .. (r.joinedAt and ("  ·  " .. LP.Mmss(GetTime() - r.joinedAt)) or "") .. ((LP.leaveAt and LP.leaveAt > GetTime()) and ("  ·  |cffffd100" .. L["Leaving in %d s"]:format(math.ceil(LP.leaveAt - GetTime())) .. "|r") or ""))
+        p.now:SetText("|cff4de88a" .. L["In group"] .. ":|r " .. r.name .. (r.joinedAt and ("  -  " .. LP.Mmss(GetTime() - r.joinedAt)) or "") .. ((LP.leaveAt and LP.leaveAt > GetTime()) and ("  -  |cffffd100" .. L["Leaving in %d s"]:format(math.ceil(LP.leaveAt - GetTime())) .. "|r") or ""))
     elseif st.phase == "invited" then
         p.now:SetText("|cff00bdf2" .. L["Invited"] .. ":|r " .. st.current.name)
     elseif st.on then
@@ -358,7 +358,7 @@ function RefreshRequests()
     end
     p.leave:SetShown(st.phase == "grouped")
     p.queue:SetText(st.waiting > 0 and (L["Queue"] .. ": " .. table.concat(st.waitingNames, ", ")) or "")
-    if win and win.stats then win.stats:SetText(L["Picked %d   ·   Tips %s"]:format(st.picked or 0, LP.Money(st.tips or 0))) end
+    if win and win.stats then win.stats:SetText(L["Picked %d   -   Tips %s"]:format(st.picked or 0, LP.Money(st.tips or 0))) end
 
     -- Split orders into Open / Done (LP.requests is newest first)
     local open, done = LP.OrderLists()
@@ -379,7 +379,7 @@ function RefreshRequests()
         r.req = q
         if q then
             local s = LP.STATUS[q.status] or LP.STATUS.new
-            local need = q.req and ("  |cff9aa0ad· " .. L["needs"] .. " " .. q.req .. "|r") or ""
+            local need = q.req and ("  |cff9aa0ad- " .. L["needs"] .. " " .. q.req .. "|r") or ""
             local box = q.label and ("  |cff00bdf2" .. q.label .. "|r") or ""
             r.name:SetText(q.name .. "  |cff" .. s[2] .. s[1] .. "|r" .. need .. box)
             r.msg:SetText(Summary(q))
@@ -675,7 +675,7 @@ local function RefreshGuide()
     guideStage = guideStage or cur
     local f = LP.Game.Faction()
     guideFaction = (f == "Alliance" or f == "Horde") and f or nil
-    p.sub:SetText(L["Current stage %s  ·  %d points to the next"]:format(LP.GUIDE[cur].title, math.max(0, LP.GUIDE[cur].to - skill)))
+    p.sub:SetText(L["Current stage %s  -  %d points to the next"]:format(LP.GUIDE[cur].title, math.max(0, LP.GUIDE[cur].to - skill)))
     for i, c in ipairs(p.chips) do
         local st = LP.GUIDE[i]
         local label = st and st.title or L["All boxes"]
@@ -1601,12 +1601,12 @@ function RefreshDev()
         for i, lang in ipairs(p.langDefs) do p.langBtns[i]:SetText(lang[2] .. (lang[1] == LP.db.lang and "*" or "")) end
     end
 end-- Assemble the window ----------------------------------------------------------------------------------
--- Window title: "Picky · <tab>", plus a red TEST MODE marker on every tab while test mode is on
+-- Window title: "Picky - <tab>", plus a red TEST MODE marker on every tab while test mode is on
 local function UpdateTitle()
     if not win then return end
     local titles = { L["Requests"], "Guide", L["Settings"], L["Test mode"], "Developer" }
-    local t = "Picky  ·  " .. (titles[currentTab] or "")
-    if LP.db.debug and currentTab ~= 4 then t = t .. "  ·  |cffff5959" .. L["Test mode"] .. "|r" end
+    local t = "Picky  -  " .. (titles[currentTab] or "")
+    if LP.db.debug and currentTab ~= 4 then t = t .. "  -  |cffff5959" .. L["Test mode"] .. "|r" end
     win:SetTitle(t)
 end
 
@@ -1999,7 +1999,7 @@ local function MinimapTooltip(self)
     end
     if st.waiting > 0 then LP.Tip():AddLine(L["Queue"] .. ": " .. st.waiting, 1, 1, 1) end
     if LP.boxes and #LP.boxes > 0 then LP.Tip():AddLine("|cffffd100" .. L["%d boxes in your bags"]:format(#LP.boxes) .. "|r", 1, 1, 1) end
-    LP.Tip():AddLine(L["Picked %d  ·  Tips %s"]:format(st.picked or 0, LP.Money(st.tips or 0)), 0.7, 0.7, 0.7)
+    LP.Tip():AddLine(L["Picked %d  -  Tips %s"]:format(st.picked or 0, LP.Money(st.tips or 0)), 0.7, 0.7, 0.7)
     LP.Tip():AddLine(" ")
     LP.Tip():AddLine("|cffffd100" .. L["Click"] .. "|r " .. L["open window"], 1, 1, 1)
     LP.Tip():AddLine("|cffffd100" .. L["Right-click"] .. "|r " .. L["toggle duty"], 1, 1, 1)
