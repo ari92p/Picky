@@ -974,6 +974,38 @@ local function BuildSettings(p)
         y = y - 32
     end
 
+    Section(L["Language"])
+    do
+        local hint = FS(child, "GameFontHighlightSmall", L["Addon language: the texts of Picky. A change reloads the UI."] .. "\n" .. L["Chat languages: the languages Picky understands in chat messages."])
+        hint:SetPoint("TOPLEFT", 4, y)
+        hint:SetWidth(360)
+        y = y - 40
+        rowY = y
+        local function UiLang() return LP.db.lang or "auto" end
+        TickMenu(10,
+            LP.UiLangSources,
+            function(k) return UiLang() == k end,
+            nil,
+            function() return L["Addon language: %s"]:format(LP.UiLangName(UiLang())) end,
+            { single = true, apply = function(choice)   -- the texts are built once: a new language reloads the UI
+                local pick
+                for k, v in pairs(choice) do if v then pick = k end end
+                if pick and pick ~= UiLang() then
+                    LP.db.lang = (pick ~= "auto") and pick or nil
+                    if ReloadUI then ReloadUI() end
+                end
+                return true
+            end })
+        TickMenu(196, LP.LangSources, LP.LangOn, nil, L["Chat languages (%d/%d)"],
+            { apply = function(choice)
+                local ok, why = LP.ApplyLangs(choice)
+                if not ok then LP.Print("|cffff5959" .. why .. "|r") return false end
+                if LP.WordsFrame and LP.WordsFrame() and LP.WordsFrame():IsShown() and LP.WordsRefresh then LP.WordsRefresh() end
+                return true
+            end })
+        y = y - 34
+    end
+
     Section(L["Channels"])
     do
         local hint = FS(child, "GameFontNormalSmall", L["Listen in: Picky only reacts to the ticked chats (whispers are always read). Advertise in: the Announce button posts only into the ticked channels."])
@@ -1082,38 +1114,6 @@ local function BuildSettings(p)
 
     Section(L["Announcement"])
     Edit(L["Text ({skill} = skill, {pick} = spell link, {zone} = current zone; links can be inserted with Shift-click)"], "ad", "text")
-
-    Section(L["Language"])
-    do
-        local hint = FS(child, "GameFontHighlightSmall", L["Addon language: the texts of Picky. A change reloads the UI."] .. "\n" .. L["Chat languages: the languages Picky understands in chat messages."])
-        hint:SetPoint("TOPLEFT", 4, y)
-        hint:SetWidth(360)
-        y = y - 40
-        rowY = y
-        local function UiLang() return LP.db.lang or "auto" end
-        TickMenu(10,
-            LP.UiLangSources,
-            function(k) return UiLang() == k end,
-            nil,
-            function() return L["Addon language: %s"]:format(LP.UiLangName(UiLang())) end,
-            { single = true, apply = function(choice)   -- the texts are built once: a new language reloads the UI
-                local pick
-                for k, v in pairs(choice) do if v then pick = k end end
-                if pick and pick ~= UiLang() then
-                    LP.db.lang = (pick ~= "auto") and pick or nil
-                    if ReloadUI then ReloadUI() end
-                end
-                return true
-            end })
-        TickMenu(196, LP.LangSources, LP.LangOn, nil, L["Chat languages (%d/%d)"],
-            { apply = function(choice)
-                local ok, why = LP.ApplyLangs(choice)
-                if not ok then LP.Print("|cffff5959" .. why .. "|r") return false end
-                if LP.WordsFrame and LP.WordsFrame() and LP.WordsFrame():IsShown() and LP.WordsRefresh then LP.WordsRefresh() end
-                return true
-            end })
-        y = y - 34
-    end
 
     -- Reset: its own section at the very end. A click asks, a second click within 4 seconds does it.
     -- Each button is as wide as the longer of its two texts (the question is longer than the name in some languages).
