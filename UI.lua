@@ -847,7 +847,10 @@ local function BuildSettings(p)
         local btn = CreateFrame("Button", nil, child, "UIPanelButtonTemplate")
         btn:SetSize(178, 24)
         btn:SetPoint("TOPLEFT", x, rowY)
-        local menu = CreateFrame("Frame", nil, child, BackdropTemplateMixin and "BackdropTemplate" or nil)
+        -- The list hangs on UIParent, not on the scrolling page: the page cuts everything off at its edge, a list of UIParent can reach out of the
+        -- window (over the edge of the window, to the bottom of the screen). It follows its button and is hidden when the page scrolls or closes.
+        local menu = CreateFrame("Frame", nil, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+        menu:SetClampedToScreen(true)
         menu:SetFrameStrata("FULLSCREEN_DIALOG")
         menu:SetPoint("TOPLEFT", btn, "BOTTOMLEFT", 0, -2)
         menu:SetSize(230, 40)
@@ -938,6 +941,7 @@ local function BuildSettings(p)
         end)
         menu:HookScript("OnHide", function() pending = nil end)   -- closed without "Apply": the choice is dropped
         p:HookScript("OnHide", function() menu:Hide() end)
+        sf:HookScript("OnVerticalScroll", function() menu:Hide() end)   -- the button moves away from the list: close it
         -- Always current: button text and (if open) the list are rebuilt on every refresh, on every channel event and once a second while the menu is open
         local function Update()
             if not LP.db then return end
