@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0
+- Added: chat detection in Spanish, French and Russian (words for rogue, box, request, ignore and advertisement, offers, place phrases like "voleur à <city>", skill words). The Russian words are found inside other words (no word boundaries for Cyrillic).
+- Added: chat languages. Each built-in word belongs to a language; by default English and the language of Picky's texts are on. The button "Chat languages" in the chat filter window (with "Apply") chooses them, at least one stays on. The window lists the words of every language that is on, words of a language that is neither English nor the client's carry a tag like [fr]. "Reset settings" goes back to the default, the problem report names the languages.
+- Added: the texts of Picky in Spanish, French and Russian (LocaleES.lua, LocaleFR.lua, LocaleRU.lua). The button "Addon language" at the top of the settings chooses Auto or a language (each named in its own language, a change reloads the UI). Place and item names in the guide stay English.
+- Changed: no middle dot in texts (the Russian font has no such glyph).
+- Tools: check_all.sh runs the tests with a German, Spanish, French and Russian client; mutations for every language list; check_changelog.py.
+
 ## 1.5.7
 - Added: a "Report a problem" button in the settings (section Troubleshooting) that opens the report, like `/picky report` (also `bug`, `debug`, `log`): one copyable text with version, client, settings (own texts only as "default" or "own text"), loaded addons, state, the last orders, the history and the black box. Names become P1, P2 ..., your own name ME.
 - Added: the black box: Picky always keeps the last 400 log lines (also with test mode and live log off), plus chat near misses and blocked actions. The last 150 survive a /reload or logout.

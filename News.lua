@@ -5,6 +5,16 @@ local ADDON, LP = ...
 
 -- Per version, per language: three lists, "new", "changed", "fixed"; every point is one sentence for the player.
 LP.NEWS = {
+    { version = "1.6.0",
+      en = {
+        new = {
+          "Picky understands requests in Spanish, French and Russian too. The button \"Chat languages\" in the Chat filter window chooses the languages (by default English and your own) and the list shows their words.",
+          "The texts of Picky are available in Spanish, French and Russian. The button \"Addon language\" at the top of the settings switches the language (a change reloads the UI).",
+        },
+        changed = {},
+        fixed = {},
+      },
+    },
     { version = "1.5.7",   -- (from here on only English: the window shows it on a German client too)
       en = {
         new = {
