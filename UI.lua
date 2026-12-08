@@ -959,7 +959,7 @@ local function BuildSettings(p)
         b:SetScript("OnClick", function() LP.ShowNews() end)
         rowY = y
         local function UiLang() return LP.db.lang or "auto" end
-        TickMenu(84,
+        TickMenu(10,
             LP.UiLangSources,
             function(k) return UiLang() == k end,
             nil,
