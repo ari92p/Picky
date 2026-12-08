@@ -650,8 +650,6 @@ M = [
     ("addon language: only German counts as German", "Locale.lua", "    isGerman = (lang == \"de\")\n    LP.isGerman = isGerman", "    isGerman = (lang ~= \"en\")\n    LP.isGerman = isGerman"),
     ("addon language: a saved default of any language follows", "Locale.lua", "for _, tr in pairs(LP.TRANSLATIONS) do if tr[key] then t[#t + 1] = tr[key] end end", "for _, tr in pairs({ de = LP.TRANSLATIONS.de }) do if tr[key] then t[#t + 1] = tr[key] end end"),
     ("addon language: the words of the window follow the language", "Words.lua", "LP.isGerman and \"de\" or UI_WORD_LANG[LP.lang] or \"en\"", "LP.isGerman and \"de\" or \"en\""),
-    ("addon language: Russian only on a Russian client", "Locale.lua", "if c ~= \"ru\" or GetLocale() == \"ruRU\" or", "if true or"),
-    ("addon language: Russian without Cyrillic on other clients", "Locale.lua", "if code == \"ru\" and GetLocale() ~= \"ruRU\" then return \"Russian\" end", ""),
     ("addon language: own names in the menu", "Locale.lua", "es = \"Español\", fr = \"Français\"", "es = \"Spanish\", fr = \"French\""),
     ("addon language: the report names the texts language", "Report.lua", "tostring(GetLocale()), tostring(LP.lang)))", "tostring(GetLocale()), \"?\"))"),
     ("chat languages: a switched-off language is left out of the live lists", "Words.lua", "if not off[w] and LP.LangOn(LP.WordLang(w)) then", "if not off[w] then"),

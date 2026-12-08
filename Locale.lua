@@ -454,18 +454,16 @@ function LP.SetLanguage(code)
     for _, fn in ipairs(LP.langHooks) do pcall(fn) end
 end
 
--- The language menu of the settings: Automatic and the languages of Picky's texts, each in its own language. Russian is only offered on a
--- Russian client (or when it is chosen already): the fonts of the other clients have no Cyrillic letters.
+-- The language menu of the settings: Automatic and the languages of Picky's texts, each in its own language.
 local NATIVE = { en = "English", de = "Deutsch", es = "Español", fr = "Français", ru = "Русский" }
 function LP.UiLangName(code)
     if code == "auto" then return L["Automatic"] end
-    if code == "ru" and GetLocale() ~= "ruRU" then return "Russian" end
     return NATIVE[code] or code
 end
 function LP.UiLangSources()
     local t = { { key = "auto", label = L["Automatic"] } }
     for _, c in ipairs(LP.UI_LANGS) do
-        if c ~= "ru" or GetLocale() == "ruRU" or (LP.db and LP.db.lang == "ru") then t[#t + 1] = { key = c, label = LP.UiLangName(c) } end
+        t[#t + 1] = { key = c, label = LP.UiLangName(c) }
     end
     return t
 end

@@ -568,20 +568,20 @@ T("addon language: a saved default text of any language follows the language", f
     LP.SetLanguage(keep)
     if not ok then error(err, 0) end
 end)
-T("addon language: the menu lists Automatic and the languages in their own names; Russian only on a Russian client", function()
+T("addon language: the menu lists Automatic and the languages in their own names, Russian included", function()
     local keep = LP.db.lang
     local ok, err = pcall(function()
         LP.db.lang = nil
         local list = LP.UiLangSources()
         local keys = {}
         for _, e in ipairs(list) do keys[#keys + 1] = e.key end
-        eq(table.concat(keys, " "), GetLocale() == "ruRU" and "auto en de es fr ru" or "auto en de es fr", "Russian only on a Russian client")
+        eq(table.concat(keys, " "), "auto en de es fr ru", "Russian is offered on every client")
         eq(LP.UiLangName("es"), "Español", "own name")
         eq(LP.UiLangName("fr"), "Français", "own name")
         eq(LP.UiLangName("de"), "Deutsch", "own name")
-        eq(LP.UiLangName("ru"), GetLocale() == "ruRU" and "Русский" or "Russian", "no Cyrillic letters on a client without them")
+        eq(LP.UiLangName("ru"), "Русский", "own name")
         LP.db.lang = "ru"
-        eq(#LP.UiLangSources(), 6, "Russian is listed when it is chosen (or on a Russian client)")
+        eq(#LP.UiLangSources(), 6, "Russian stays listed when it is chosen")
     end)
     LP.db.lang = keep
     if not ok then error(err, 0) end
