@@ -82,6 +82,7 @@ local function Refresh()
         b:SetText(GroupTitle(k) .. (k.key == current and "*" or ""))
     end
     frame.help:SetText(g.help())
+    if frame.UpdateLangBtn then frame.UpdateLangBtn() end
     local built, own = LP.GroupWords(current)
     local ownEntries = {}
     for i, w in ipairs(own) do ownEntries[i] = { w = w } end
@@ -322,6 +323,77 @@ local function Build()
     imp:SetPoint("LEFT", exp, "RIGHT", 4, 0)
     imp:SetText(L["Import"])
     imp:SetScript("OnClick", function() ShowImport() end)
+    -- Chat languages: which languages of built-in words Picky uses (and this window lists). The ticks are a choice until "Apply".
+    -- The list hangs on UIParent, so nothing of this window cuts it off.
+    local langBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    langBtn:SetSize(190, 22)
+    langBtn:SetPoint("LEFT", imp, "RIGHT", 10, 0)
+    local langMenu = CreateFrame("Frame", nil, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    langMenu:SetClampedToScreen(true)
+    langMenu:SetFrameStrata("FULLSCREEN_DIALOG")
+    langMenu:SetPoint("TOPLEFT", langBtn, "BOTTOMLEFT", 0, -2)
+    langMenu:SetSize(190, 12 + #LP.WORD_LANGS * 22 + 32)
+    langMenu:EnableMouse(true)
+    langMenu:Hide()
+    if langMenu.SetBackdrop then
+        langMenu:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+        langMenu:SetBackdropColor(0.05, 0.05, 0.08, 0.97)
+        langMenu:SetBackdropBorderColor(0.4, 0.4, 0.45, 1)
+    end
+    local pending
+    langMenu.rows = {}
+    local function FillLangs()
+        for i, src in ipairs(LP.LangSources()) do
+            local row = langMenu.rows[i]
+            if not row then
+                row = CreateFrame("CheckButton", nil, langMenu, "UICheckButtonTemplate")
+                row:SetSize(22, 22)
+                row:SetHitRectInsets(0, -140, 0, 0)
+                row:SetPoint("TOPLEFT", 6, -6 - (i - 1) * 22)
+                row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                row.text:SetPoint("LEFT", row, "RIGHT", 2, 0)
+                row:SetScript("OnClick", function(self) if pending then pending[self.key] = self:GetChecked() and true or false end end)
+                langMenu.rows[i] = row
+            end
+            row.key = src.key
+            row.text:SetText(src.label)
+            row:SetChecked(pending and pending[src.key] or false)
+        end
+    end
+    local langApply = CreateFrame("Button", nil, langMenu, "UIPanelButtonTemplate")
+    langApply:SetSize(110, 22)
+    langApply:SetPoint("BOTTOMLEFT", 8, 6)
+    langApply:SetText(L["Apply"])
+    langApply:SetScript("OnClick", function()
+        if not pending then return end
+        local ok, why = LP.ApplyLangs(pending)
+        if not ok then LP.Print("|cffff5959" .. why .. "|r") return end
+        langMenu:Hide()
+        Refresh()
+        Tester()
+    end)
+    langBtn:SetScript("OnClick", function()
+        if langMenu:IsShown() then langMenu:Hide() return end
+        pending = {}
+        for _, c in ipairs(LP.WORD_LANGS) do pending[c] = LP.LangOn(c) and true or false end
+        FillLangs()
+        langMenu:Show()
+    end)
+    langMenu:SetScript("OnShow", function(self) self.wasDown = true end)
+    langMenu:SetScript("OnUpdate", function(self)   -- a fresh click elsewhere closes it (without applying)
+        local down = IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton")
+        if down and not self.wasDown and not self:IsMouseOver() and not langBtn:IsMouseOver() then self:Hide() end
+        self.wasDown = down
+    end)
+    langMenu:HookScript("OnHide", function() pending = nil end)
+    f:HookScript("OnHide", function() langMenu:Hide() end)
+    f.langBtn = langBtn
+    function f.UpdateLangBtn()
+        local n = 0
+        for _, c in ipairs(LP.WORD_LANGS) do if LP.LangOn(c) then n = n + 1 end end
+        langBtn:SetText(L["Chat languages (%d/%d)"]:format(n, #LP.WORD_LANGS))
+    end
+
     f.error = FS(f, "GameFontHighlightSmall")
     f.error:SetPoint("TOPLEFT", 16, -442)
     f.error:SetWidth(396)

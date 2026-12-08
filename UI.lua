@@ -980,7 +980,7 @@ local function BuildSettings(p)
 
     Section(L["Language"])
     do
-        local hint = FS(child, "GameFontHighlightSmall", L["Addon language: the texts of Picky. A change reloads the UI."] .. "\n" .. L["Chat languages: the languages Picky understands in chat messages."])
+        local hint = FS(child, "GameFontHighlightSmall", L["Addon language: the texts of Picky. A change reloads the UI."] .. "\n" .. L["The chat languages are set in the chat filter window."])
         hint:SetPoint("TOPLEFT", 4, y)
         hint:SetWidth(360)
         y = y - 40
@@ -998,13 +998,6 @@ local function BuildSettings(p)
                     LP.db.lang = (pick ~= "auto") and pick or nil
                     if ReloadUI then ReloadUI() end
                 end
-                return true
-            end })
-        TickMenu(196, LP.LangSources, LP.LangOn, nil, L["Chat languages (%d/%d)"],
-            { apply = function(choice)
-                local ok, why = LP.ApplyLangs(choice)
-                if not ok then LP.Print("|cffff5959" .. why .. "|r") return false end
-                if LP.WordsFrame and LP.WordsFrame() and LP.WordsFrame():IsShown() and LP.WordsRefresh then LP.WordsRefresh() end
                 return true
             end })
         y = y - 34
