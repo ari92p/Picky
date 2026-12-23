@@ -198,7 +198,7 @@ local RESET_KEYS = {
     finder = { "autoInvite", "onlyWhenFree", "inviteUnknown", "autoAccept", "tooHighReply", "welcome", "thanks", "thanksDelay", "autoLeave", "leaveDelay",
         "sound", "readOff", "langOn", "welcomeText", "thanksText", "thanksNoTipText", "tooHighText" },
     ad = { "text", "channels", "channelMatch", "channelsSeeded" },
-    ui = { "toast", "chatLine", "flash", "minimap", "scale", "alertSound" },
+    ui = { "toast", "chatLine", "flash", "minimap", "scale", "alertSound", "toastPos" },
 }
 local function Copy(v)
     if type(v) ~= "table" then return v end

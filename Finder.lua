@@ -1176,29 +1176,39 @@ function LP.SetAdChannel(key, on)
         end
     end
 end
-function LP.PostAd(manual)
+-- Every target (a channel key, "guild", "yell") has its own pause of 60 seconds, so one announcement can be spread over time and channels
+LP.adSent = {}
+function LP.AdWait(key)
+    local t = LP.adSent[key]
+    local left = t and 60 - (GetTime() - t) or 0
+    return left > 0 and math.ceil(left) or 0
+end
+-- only = one target key (the list next to "Announce"), otherwise every ticked target that is not still pausing
+function LP.PostAd(manual, only)
     if LP.SleepsNow(not manual) then return end   -- no chat message in combat
     local ad = LP.db.ad
     local now = GetTime()
-    if LP.lastAd and now - LP.lastAd < 60 then
+    local text = LP.ExpandAd(ad.text)
+    local sent, blocked, waiting = 0, false, 0
+    local done = {}
+    local function Wanted(key, ticked)
+        if only then
+            if key ~= only then return false end
+        elseif not ticked then return false end
+        if LP.AdWait(key) > 0 then waiting = waiting + 1 return false end
+        return true
+    end
+    local function Count(key, ok, why)
+        if ok then sent = sent + 1 done[#done + 1] = key elseif why == "blocked" then blocked = true end   -- only successful sends count
+    end
+    for _, ch in ipairs(LP.ChannelList()) do
+        if Wanted(ch.key, LP.AdChannelOn(ch)) then Count(ch.key, LP.SendChannel(text, ch.id)) end
+    end
+    if LP.InGuild() and Wanted("guild", LP.AdGuildOn()) then Count("guild", LP.SendGuild(text)) end
+    if Wanted("yell", LP.AdYellOn()) then Count("yell", LP.SendYell(text)) end
+    if sent == 0 and not blocked and waiting > 0 then
         if manual then LP.Print(L["Please wait (at least 60 seconds between announcements)."]) end
         return
-    end
-    local text = LP.ExpandAd(ad.text)
-    local sent, blocked = 0, false
-    for _, ch in ipairs(LP.ChannelList()) do
-        if LP.AdChannelOn(ch) then
-            local ok, why = LP.SendChannel(text, ch.id)
-            if ok then sent = sent + 1 elseif why == "blocked" then blocked = true end   -- only successful sends count
-        end
-    end
-    if LP.AdGuildOn() and LP.InGuild() then
-        local ok, why = LP.SendGuild(text)
-        if ok then sent = sent + 1 elseif why == "blocked" then blocked = true end
-    end
-    if LP.AdYellOn() then
-        local ok, why = LP.SendYell(text)
-        if ok then sent = sent + 1 elseif why == "blocked" then blocked = true end
     end
     if sent == 0 and blocked then
         -- The game only lets addons post to channels from a click (hardware event). Announcing is click-only (button, Shift-click on the minimap button, /picky ad).
@@ -1215,6 +1225,7 @@ function LP.PostAd(manual)
             end
         else
             LP.lastAd = now
+            for _, key in ipairs(done) do LP.adSent[key] = now end
             LP.Feed("ad", L["Announcement posted"])
             if manual then LP.Print(L["Announced in %d channel(s)."]:format(sent)) end
         end
@@ -1231,14 +1242,14 @@ function LP.AdTest()
     if LP.IsDry() then LP.Print("adtest: test mode is on, nothing would be sent. Turn it off first (Test tab).") return end
     LP.Print("adtest: posting the announcement from a timer in 3 seconds ...")
     LP.After(3, function()
-        LP.lastAd = nil   -- ignore the 60 s limit for this test
+        LP.lastAd, LP.adSent = nil, {}   -- ignore the 60 s limit for this test
         -- The game reports a blocked call as the event ADDON_ACTION_BLOCKED, and events arrive AFTER the sending call has returned.
         -- So the verdict has to wait a moment, otherwise a blocked post is reported as "posted".
         local before = LP.blockCount or 0
         local res = LP.PostAd(false)
         LP.After(1, function()
             if res == "blocked" or (LP.blockCount or 0) > before then
-                LP.lastAd = nil   -- nothing was posted: do not count it for the 60 s limit or the 10 minute "recently announced" check
+                LP.lastAd, LP.adSent = nil, {}   -- nothing was posted: do not count it for the 60 s limit or the 10 minute "recently announced" check
                 LP.Print("adtest: |cffff5959BLOCKED|r by the game - timer posts are not allowed, announcing needs a click.")
             elseif res == "sent" then LP.Print("adtest: |cff4de88aposted|r - timer posts are allowed.")
             else LP.Print("adtest: nothing posted (no matching channel - tick channels with the Channels button).") end

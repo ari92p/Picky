@@ -80,6 +80,7 @@ LP.RegisterLocale("ru", {
     ["Announcement posted"] = "Объявление отправлено",
     ["Right-click to pick"] = "Правый клик, чтобы взломать",
     ["Announce"] = "Объявить",
+    ["Announce in one channel"] = "Объявить в одном канале",
     ["%s needs lockpicking %d, you have %d"] = "%s нужен взлом замков %d, у тебя %d",
     ["Box too high"] = "Сундук слишком высокого уровня",
     ["Reply to whispers that need a higher skill"] = "Отвечать на личные сообщения, когда не хватает навыка",

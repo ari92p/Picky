@@ -14,6 +14,7 @@ Lockpicking for other players, made easier. Right-click a box, let Duty mode fin
 - **Right-click** a locked box in your bags or in the trade window to pick it.
 - **Shift-click** the minimap button to post your announcement. The game only allows channel posts from a click, so there is no automatic timed announcement.
 - Turn **Duty** on in the window (`/picky`). It finds players asking for a rogue in chat, invites them, greets everyone who joins, thanks for tips (also for a trade without a tip) and, if you switch it on, leaves the group afterwards. Several customers can be in the group at once: the first is served first, the others wait.
+- The arrow next to **Announce** posts into a single channel (each channel pauses 60 seconds on its own). The notification popup can be dragged; its place is remembered.
 - Channel menu next to **Announce**: tick the channels to announce in (trade in cities, General elsewhere); a click anywhere else closes it. The choice is remembered per channel name, so it applies again when you return to a city.
 
 - The **Requests** page has two tabs: **Open** and **Done**. Every order is saved permanently (it survives `/reload` and restarts) until you delete it (x per row, or "Delete finished"). Each order shows boxes picked, tip received and how long the customer stayed.

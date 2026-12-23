@@ -1451,7 +1451,7 @@ end)
 T("announce: not twice within 60 seconds", function()
     local db = LP.db
     local ad = db.ad
-    local keep = { ch = ad.channels, seeded = ad.channelsSeeded, last = LP.lastAd, debug = db.debug, dry = LP.forceDry }
+    local keep = { ch = ad.channels, seeded = ad.channelsSeeded, last = LP.lastAd, sent = LP.adSent, debug = db.debug, dry = LP.forceDry }
     local function posted()
         local before = #LP.debugLog
         LP.lastDebugKey = nil
@@ -1465,15 +1465,16 @@ T("announce: not twice within 60 seconds", function()
         db.debug, LP.forceDry = true, true
         ad.channels = { guild = true }
         WithGame({ IsInGuild = function() return true end, GetChannelList = function() return end }, function()
-            LP.lastAd = GetTime() - 10
+            LP.adSent = { guild = GetTime() - 10 }
             falsy(posted(), "10 seconds after the last announcement: nothing is posted")
-            LP.lastAd = GetTime() - 61
+            LP.adSent = { guild = GetTime() - 61 }
             truthy(posted(), "61 seconds after: posted (simulated)")
-            LP.lastAd = nil
+            LP.adSent = {}
             truthy(posted(), "no announcement before: posted (simulated)")
         end)
     end)
     ad.channels, ad.channelsSeeded, LP.lastAd, db.debug, LP.forceDry = keep.ch, keep.seeded, keep.last, keep.debug, keep.dry
+    LP.adSent = keep.sent
     if not ok then error(err, 0) end
 end)
 T("decide: exactly enough skill is enough, one point less is not", function()
@@ -2779,6 +2780,65 @@ T("combat sleep: timers that waited run after the fight even when Picky was not 
         eq(ran, 1, "a waiting timer hung until the next fight")
     end)
 end)
+T("announce in one channel: only that one is posted to, and each target pauses on its own", function()
+    local db = LP.db
+    local ad = db.ad
+    local keep = { ch = ad.channels, last = LP.lastAd, sent = LP.adSent, debug = db.debug, dry = LP.forceDry, chan = LP.SendChannel, yell = LP.SendYell, guild = LP.SendGuild }
+    local log = {}
+    LP.SendChannel = function(_, id) log[#log + 1] = "c" .. id return true end
+    LP.SendYell = function() log[#log + 1] = "yell" return true end
+    LP.SendGuild = function() log[#log + 1] = "guild" return true end
+    local function took() local r = table.concat(log, " ") log = {} return r end
+    local ok, err = pcall(function()
+        ad.channels = { trade = true }
+        LP.lastAd, LP.adSent = nil, {}
+        db.debug, LP.forceDry = false, false   -- the senders are stand-ins, nothing leaves the test
+        WithGame({ IsInGuild = function() return true end, GetChannelList = function() return 1, "General - City", false, 2, "Trade - City", false end }, function()
+            eq(LP.PostAd(true, "general"), "sent", "an unticked channel can be picked")
+            eq(took(), "c1", "only that channel")
+            eq(LP.AdWait("general"), 60, "it pauses")
+            eq(LP.AdWait("trade"), 0, "the other one does not")
+            eq(LP.PostAd(true, "general"), nil, "not again within 60 seconds")
+            eq(took(), "", "nothing sent")
+            eq(LP.PostAd(true, "guild"), "sent", "guild alone")
+            eq(took(), "guild", "only the guild")
+            eq(LP.PostAd(true, "yell"), "sent", "yell alone")
+            eq(took(), "yell", "only the yell")
+            ad.channels = { trade = true, general = true }
+            eq(LP.PostAd(true), "sent", "Announce posts to what is not pausing")
+            eq(took(), "c2", "general still pauses")
+            LP.adSent.general = GetTime() - 61
+            eq(LP.AdWait("general"), 0, "the pause ends")
+            eq(LP.PostAd(true), "sent", "general again")
+            eq(took(), "c1", "trade pauses now")
+            db.debug, LP.forceDry = true, true
+            LP.adSent = {}
+            eq(LP.PostAd(true, "trade"), "dry", "test mode")
+            eq(LP.AdWait("trade"), 0, "nothing was sent: no pause")
+        end)
+    end)
+    LP.SendChannel, LP.SendYell, LP.SendGuild = keep.chan, keep.yell, keep.guild
+    ad.channels, LP.lastAd, LP.adSent, db.debug, LP.forceDry = keep.ch, keep.last, keep.sent, keep.debug, keep.dry
+    if not ok then error(err, 0) end
+end)
+T("popup position: the saved place is used, a damaged one is not", function()
+    local ui = LP.db.ui
+    local was = ui.toastPos
+    local ok, err = pcall(function()
+        local function pos() local a, b, x, y = LP.Toast.Position() return a .. " " .. b .. " " .. x .. " " .. y end
+        ui.toastPos = nil
+        local default = pos()
+        truthy(default:find("^BOTTOM BOTTOM 0 "), "default place")
+        LP.Toast.SavePosition("TOPLEFT", "TOPLEFT", 12, -34)
+        eq(pos(), "TOPLEFT TOPLEFT 12 -34", "saved place")
+        for _, bad in ipairs({ "x", {}, { "TOP" }, { "TOP", "TOP", "1", 2 }, { 1, "TOP", 1, 2 }, { "TOP", "TOP", 1 } }) do
+            ui.toastPos = bad
+            eq(pos(), default, "damaged: default")
+        end
+    end)
+    ui.toastPos = was
+    if not ok then error(err, 0) end
+end)
 T("combat sleep: the Picky window is neither built nor opened in combat, no announcement is sent", function()
     local win = _G.PickyFrame
     local wasShown = win and win:IsShown()
@@ -3751,7 +3811,7 @@ T("reset: the settings of the settings window go back to the defaults, everythin
                 thanks = false, autoLeave = true, leaveDelay = 9, sound = false, readOff = { say = true }, welcomeText = "A", thanksText = "B",
                 thanksNoTipText = "C", tooHighText = "D", langOn = { en = true } },
             ad = { text = "E", channels = { trade = true }, channelMatch = "x", channelsSeeded = true },
-            ui = { toast = false, chatLine = true, flash = false, minimap = false, scale = 80, alertSound = "S" },
+            ui = { toast = false, chatLine = true, flash = false, minimap = false, scale = 80, alertSound = "S", toastPos = { "TOP", "TOP", 1, 2 } },
         }
         for group, keys in pairs(changed) do for k, v in pairs(keys) do db[group][k] = v end end
         -- and what must stay

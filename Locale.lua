@@ -113,6 +113,7 @@ local DE = {
 
     -- UI: window
     ["Announce"] = "Ankündigen",
+    ["Announce in one channel"] = "In einem Kanal ankündigen",
     ["%s needs lockpicking %d, you have %d"] = "%s braucht Schlossknacken %d, du hast %d.",
     ["Box too high"] = "Kiste zu hoch",
     ["Reply to whispers that need a higher skill"] = "Auf Flüstern antworten, wenn der Skill nicht reicht",

@@ -78,13 +78,47 @@ local function Ensure()
     end)
     frame:SetScript("OnUpdate", function() T.OnUpdate() end)
 
-    -- Position: about 20% above the bottom edge, as in GearQuest
-    frame:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, math.floor((UIParent:GetHeight() or 768) * 0.20))
+    -- Holding the left button moves the popup, the place is remembered. A plain click keeps its action (a drag does not click)
+    frame:SetMovable(true)
+    frame:SetClampedToScreen(true)
+    frame:RegisterForDrag("LeftButton")
+    frame:SetScript("OnDragStart", function(self)
+        self.dragging = true
+        self:StartMoving()
+    end)
+    frame:SetScript("OnDragStop", function() T.StopDrag() end)
+    T.Place()
     return frame
+end
+
+-- Where the popup sits: the saved place, else about 20% above the bottom edge (as in GearQuest)
+function T.Position()
+    local p = LP.db and LP.db.ui.toastPos
+    if type(p) == "table" and type(p[1]) == "string" and type(p[2]) == "string" and type(p[3]) == "number" and type(p[4]) == "number" then
+        return p[1], p[2], p[3], p[4]
+    end
+    return "BOTTOM", "BOTTOM", 0, math.floor((UIParent:GetHeight() or 768) * 0.20)
+end
+function T.SavePosition(point, relPoint, x, y)
+    if LP.db and point then LP.db.ui.toastPos = { point, relPoint or point, x or 0, y or 0 } end
+end
+function T.Place()
+    if not frame or frame.dragging then return end
+    local point, relPoint, x, y = T.Position()
+    frame:ClearAllPoints()
+    frame:SetPoint(point, UIParent, relPoint, x, y)
+end
+function T.StopDrag()
+    if not frame or not frame.dragging then return end
+    frame.dragging = nil
+    frame:StopMovingOrSizing()
+    local point, _, relPoint, x, y = frame:GetPoint()
+    T.SavePosition(point, relPoint, x, y)
 end
 
 local function Finish()
     local f = Ensure()
+    T.StopDrag()
     f:Hide()
     f:SetAlpha(0)
     f.onClick, f.key, f.reqName, f.valid, f.maxAge = nil, nil, nil, nil, nil
@@ -108,6 +142,7 @@ end
 local lastCheck = 0
 function T.OnUpdate()
     if not frame or not frame:IsShown() or LP.Game.InCombat() then return end
+    if frame.dragging then return end   -- not taken away while you move it
     if anim == "in" then
         local t = GetTime() - animStart
         frame:SetAlpha(math.min(1, t / FADE_IN))
@@ -134,6 +169,7 @@ function T.Push(item)
     f.onClick, f.key, f.reqName = item.onClick, item.key, item.reqName
     f.valid, f.maxAge, f.shownAt = item.valid, item.maxAge, GetTime()
     lastCheck = 0   -- a new toast is checked at the next update, not up to half a second later
+    T.Place()
     if not f:IsShown() then
         f:SetAlpha(0)
         f:Show()

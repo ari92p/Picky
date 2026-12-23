@@ -247,7 +247,70 @@ local function BuildRequests(p)
     p.ad:SetText(L["Announce"])
     p.ad:SetScript("OnClick", function() LP.PostAd(true) end)
 
-    p.ad:SetSize(110, 24)   -- the channel choices are in the settings (Channels)
+    -- The arrow left of "Announce": a list of all targets, a click posts only there (which targets "Announce" itself uses is set in the settings)
+    p.adPick = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
+    p.adPick:SetSize(24, 24)
+    p.adPick:SetPoint("RIGHT", p.ad, "LEFT", -2, 0)
+    local arrow = p.adPick:CreateTexture(nil, "OVERLAY")
+    arrow:SetSize(20, 20)
+    arrow:SetPoint("CENTER", 0, -1)
+    arrow:SetTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up")
+    local menu = CreateFrame("Frame", nil, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    menu:SetClampedToScreen(true)
+    menu:SetFrameStrata("FULLSCREEN_DIALOG")
+    menu:SetPoint("TOPRIGHT", p.ad, "BOTTOMRIGHT", 0, -2)
+    menu:SetSize(230, 40)
+    menu:EnableMouse(true)
+    menu:Hide()
+    if menu.SetBackdrop then
+        menu:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+        menu:SetBackdropColor(0.05, 0.05, 0.08, 0.97)
+        menu:SetBackdropBorderColor(0.4, 0.4, 0.45, 1)
+    end
+    menu.rows = {}
+    local function Fill()
+        local list = LP.AdvertiseSources()
+        for i, src in ipairs(list) do
+            local row = menu.rows[i]
+            if not row then
+                row = CreateFrame("Button", nil, menu, "UIPanelButtonTemplate")
+                row:SetSize(218, 22)
+                row:SetPoint("TOPLEFT", 6, -6 - (i - 1) * 24)
+                row:SetScript("OnClick", function(self) menu:Hide() LP.PostAd(true, self.key) end)   -- a click may post to a channel
+                menu.rows[i] = row
+            end
+            local wait = LP.AdWait(src.key)
+            row.key = src.key
+            row:SetText(wait > 0 and (src.label .. " (" .. wait .. "s)") or src.label)
+            row:SetEnabled(wait == 0)
+            row:Show()
+        end
+        for i = #list + 1, #menu.rows do menu.rows[i]:Hide() end
+        menu:SetHeight(10 + #list * 24)
+    end
+    local acc = 0
+    menu:SetScript("OnShow", function(self) self.wasDown, acc = true, 0 end)
+    menu:SetScript("OnUpdate", function(self, dt)
+        acc = acc + (dt or 0)
+        if acc >= 1 then acc = 0 Fill() end   -- the countdowns
+        local down = IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton")
+        if down and not self.wasDown and not self:IsMouseOver() and not p.adPick:IsMouseOver() then self:Hide() end
+        self.wasDown = down
+    end)
+    p:HookScript("OnHide", function() menu:Hide() end)
+    p.adPick:SetScript("OnClick", function()
+        if menu:IsShown() then menu:Hide() return end
+        Fill()
+        menu:Show()
+    end)
+    p.adPick:SetScript("OnEnter", function(self)
+        if LP.Game.InCombat() then return end
+        LP.Tip():SetOwner(self, "ANCHOR_RIGHT")
+        LP.Tip():SetText(L["Announce in one channel"], 1, 1, 1, 1, true)
+        LP.Tip():Show()
+    end)
+    p.adPick:SetScript("OnLeave", function(self) if LP.Tip():GetOwner() == self then LP.Tip():Hide() end end)
+    p.adMenu = menu
     p.leave = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
     p.leave:SetSize(70, 20)
     p.leave:SetPoint("TOPRIGHT", 0, -28)
@@ -1516,9 +1579,9 @@ local function BuildDev(p)
         Capture(function()
             local old = LP.forceDry
             LP.forceDry = true   -- walks through the whole announcement path but sends NOTHING to any channel
-            local ok, err = pcall(function() LP.lastAd = nil LP.PostAd(true) end)
+            local ok, err = pcall(function() LP.lastAd, LP.adSent = nil, {} LP.PostAd(true) end)
             LP.forceDry = old
-            LP.lastAd = nil
+            LP.lastAd, LP.adSent = nil, {}
             if not ok then error(err, 0) end
         end)
     end)

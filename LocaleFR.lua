@@ -80,6 +80,7 @@ LP.RegisterLocale("fr", {
     ["Announcement posted"] = "Annonce publiée",
     ["Right-click to pick"] = "Clic droit pour crocheter",
     ["Announce"] = "Annoncer",
+    ["Announce in one channel"] = "Annoncer dans un canal",
     ["%s needs lockpicking %d, you have %d"] = "%s a besoin de crochetage %d, tu as %d",
     ["Box too high"] = "Coffre trop élevé",
     ["Reply to whispers that need a higher skill"] = "Répondre aux chuchotements qui demandent une compétence plus haute",

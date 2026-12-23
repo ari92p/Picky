@@ -80,6 +80,7 @@ LP.RegisterLocale("es", {
     ["Announcement posted"] = "Anuncio publicado",
     ["Right-click to pick"] = "Clic derecho para forzar",
     ["Announce"] = "Anunciar",
+    ["Announce in one channel"] = "Anunciar en un canal",
     ["%s needs lockpicking %d, you have %d"] = "%s necesita forzar cerraduras %d, tú tienes %d",
     ["Box too high"] = "Cofre demasiado alto",
     ["Reply to whispers that need a higher skill"] = "Responder a los susurros que necesitan más habilidad",
