@@ -5,6 +5,16 @@ local ADDON, LP = ...
 
 -- Per version, per language: three lists, "new", "changed", "fixed"; every point is one sentence for the player.
 LP.NEWS = {
+    { version = "1.6.1",
+      en = {
+        new = {
+          "A small arrow next to \"Announce\" opens a list of your channels: a click posts only there. Each channel pauses 60 seconds on its own.",
+          "The notification popup can be dragged with the left mouse button and stays where you put it. A click still does the usual action.",
+        },
+        changed = {},
+        fixed = {},
+      },
+    },
     { version = "1.6.0",
       en = {
         new = {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.1
+- Added: an arrow right of "Announce" opens a list of all targets; a click posts only there. Each target has its own 60-second pause, shown as a countdown.
+- Added: the notification popup can be dragged; its position is saved and reset by "Reset settings".
+
 ## 1.6.0
 - Added: chat detection in Spanish, French and Russian (words for rogue, box, request, ignore and advertisement, offers, place phrases like "voleur à <city>", skill words). The Russian words are found inside other words (no word boundaries for Cyrillic).
 - Added: chat languages. Each built-in word belongs to a language; by default English and the language of Picky's texts are on. The button "Chat languages" in the chat filter window (with "Apply") chooses them, at least one stays on. The window lists the words of every language that is on, words of a language that is neither English nor the client's carry a tag like [fr]. "Reset settings" goes back to the default, the problem report names the languages.
